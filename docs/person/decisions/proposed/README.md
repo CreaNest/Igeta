@@ -17,5 +17,6 @@ owners: [eng]
 > 階層は frontmatter `depends_on` から生成 (親 = 上流、子 = その下流)。「← 上流」は他ディレクトリの上流。上流も下流も無い文書は `docs-check` で落ちる (一覧に足すだけでは登録にならない)。
 
 - [0013-decision-status-folders.md](0013-decision-status-folders.md) — **ADR-0013 決定の状態は承認の記録だけが変える — 状態でフォルダを分け、索引に印・根拠・持ち主を出す** `adr` _(proposed)_ — ADR の状態 (承認待ち・承認済・却下・置換) は、igeta decision-* の 1 つの書き込み口だけが変える。 ← 上流: [adr-0007-fingerprint-link-normalization](../accepted/2026/0007-fingerprint-link-normalization.md), [adr-0008-human-approval-scope](../accepted/2026/0008-human-approval-scope.md)
+- [0015-trace-check.md](0015-trace-check.md) — **ADR-0015 設計書のつながり (ID の上流・下流) を検査する — 新設の TraceCheck が既存の部品を import し、基準ファイルで段階的に厳しくする** `adr` _(proposed)_ — 決定 (DEC)・要件 (REQ)・機能 (FN)・画面 (SCR)・API・表 (TBL)・テスト (TST)・コードの ID が、上流と下流で届くかを機械で見る。 ← 上流: [adr-0002-role-boundary-invariants](../accepted/2026/0002-role-boundary-invariants.md), [adr-0004-folder-internal-structure-and-growth](../accepted/2026/0004-folder-internal-structure-and-growth.md)
 
 <!-- AUTOGEN:dir-index:end -->

@@ -16,6 +16,7 @@ import { DecisionStatusCheck } from './DecisionStatusCheck.js';
 import { DocGraphCheck } from './DocGraphCheck.js';
 import { FolderSizeCheck } from './FolderSizeCheck.js';
 import { RoleBoundaryCheck } from './RoleBoundaryCheck.js';
+import { TraceCheck } from './TraceCheck.js';
 
 export class DocsCheck implements Check {
   readonly name = 'docs-check';
@@ -25,6 +26,7 @@ export class DocsCheck implements Check {
   readonly #folderSize = new FolderSizeCheck();
   readonly #agentsEntrypoint = new AgentsEntrypointCheck();
   readonly #decisionStatus: DecisionStatusCheck;
+  readonly #trace = new TraceCheck();
   #warnings: string[] = [];
 
   constructor(options: DecisionStatusOptions = {}) {
@@ -43,6 +45,8 @@ export class DocsCheck implements Check {
     if (!existsSync(join(ctx.targetRoot, 'docs'))) return violations;
     violations.push(...this.#roleBoundary.run(ctx), ...this.#folderSize.run(ctx), ...this.#agentsEntrypoint.run(ctx), ...this.#decisionStatus.run(ctx));
     this.#warnings.push(...this.#roleBoundary.warnings, ...this.#decisionStatus.warnings);
+    violations.push(...this.#trace.run(ctx));
+    this.#warnings.push(...this.#trace.warnings);
     return violations;
   }
 }
