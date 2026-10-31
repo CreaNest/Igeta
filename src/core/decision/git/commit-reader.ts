@@ -55,14 +55,15 @@ function extractTree(root: string, commit: string, into: string): Result<string>
 export function createGitCommitReader(root: string): CommitReader {
   const shallow = readIsShallow(root);
   const isShallow = !shallow.ok || shallow.value;
-  const trees = new Map<string, Result<{ readonly dir: string; readonly fingerprint: (relPath: string, text: string) => string }>>();
+  const trees = new Map<string, Result<{ readonly dir: string; readonly index: ReturnType<typeof buildSourceIndex>; readonly fingerprint: (relPath: string, text: string) => string }>>();
   const treeAt = (commit: string) => {
     const cached = trees.get(commit);
     if (cached !== undefined) return cached;
     const dir = mkdtempSync(join(tmpdir(), 'igeta-decision-'));
     const extracted = extractTree(root, commit, dir);
     if (!extracted.ok) rmSync(dir, { recursive: true, force: true });
-    const made = extracted.ok ? succeed({ dir, fingerprint: fingerprinter(dir) }) : extracted;
+    // 索引は木ごとに 1 回だけ作る (fingerprintAt は呼ぶたびに作り直さない)
+    const made = extracted.ok ? succeed({ dir, index: buildSourceIndex(dir, join(dir, 'docs')), fingerprint: fingerprinter(dir) }) : extracted;
     trees.set(commit, made);
     return made;
   };
@@ -73,7 +74,7 @@ export function createGitCommitReader(root: string): CommitReader {
       if (reach !== 'reachable') return { status: reach, reason: `根拠 commit ${commit.slice(0, 12)} を HEAD の履歴から辿れない` };
       const tree = treeAt(commit);
       if (!tree.ok) return { status: 'unverifiable', reason: tree.reason };
-      const doc = buildSourceIndex(tree.value.dir, join(tree.value.dir, 'docs'))?.byId.get(id);
+      const doc = tree.value.index?.byId.get(id);
       if (doc === undefined) return { status: 'missing', reason: `根拠 commit ${commit.slice(0, 12)} に ${id} が無い` };
       return { status: 'found', fingerprint: tree.value.fingerprint(doc.relPath, readFileSync(doc.file, 'utf8')) };
     },
