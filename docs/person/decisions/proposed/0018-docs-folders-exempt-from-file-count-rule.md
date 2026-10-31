@@ -57,3 +57,14 @@ relates_to: []
 
 - 良い方向: 検査の範囲が、コードの凝集と文書の型で分かれる
 - 代償: 無し
+
+## Confirmation
+
+| 手段 | 対象 | 落ちる条件 |
+|---|---|---|
+| `npm run check:templates-layout` | 登録制の検査 (templates/ だけを数える) | `docs/` が数え上げの対象に入ると落ちる |
+| `npm run docs:check` | `docs/ai/specs/shared/tests/` の 11 本ほか | 行数・TL;DR・文書の型の規則で落ちる |
+
+## 再検討トリガ
+
+- 番号付きの文書が、フォルダの中で読む順を保てなくなったら、フォルダ分けを見直す (この ADR を覆す)

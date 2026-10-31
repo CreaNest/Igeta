@@ -58,3 +58,14 @@ ADR-0014 の登録制の検査は、`mobile/ios` を検査対象外の葉とし�
 
 - 良い方向: 検査が前提に合う雛形だけを対象にし、対象外の理由が登録に残る
 - 代償: ios の雛形は CI で検証されない。使う案件が出たときに、検証の方法を決める必要がある
+
+## Confirmation
+
+| 手段 | 対象 | 落ちる条件 |
+|---|---|---|
+| `npm run check:templates-layout` | 登録 (`TEMPLATES_REGISTRY`) の変種 | `mobile/ios` を検査対象に入れると落ちる |
+| `src/checks/TemplatesRegistry.test.ts` | 登録の置き場の一覧 | 変種の一覧が 4 つ以外になると落ちる |
+
+## 再検討トリガ
+
+- `templates/mobile/ios` を使う案件が出たら、4 層へ入れるか、検証の方法を決め直す (この ADR を覆す)

@@ -58,3 +58,14 @@ Igeta 自身は顧客に提出する文書を持たない。Igeta の docs は�
 
 - 良い方向: Igeta の docs の区分が、実際の文書と一致する
 - 代償: 無し。雛形は `client/` を含んだまま配るので、利用 repo は必要なときに作れる
+
+## Confirmation
+
+| 手段 | 対象 | 落ちる条件 |
+|---|---|---|
+| `npm run docs:check` | Igeta の `docs/` (`client/` は無い) | `client/` の無さを理由に落ちる |
+| `npm run docs:template-check` | `templates/docs/client/` の雛形 | 雛形の節が必須の節を欠く |
+
+## 再検討トリガ
+
+- 顧客と合意する文書を Igeta 自身が持つことになったら、`client/` を置く (この ADR を覆す)
