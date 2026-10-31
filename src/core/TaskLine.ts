@@ -14,8 +14,8 @@ export interface ParsedTaskLine {
 /** 箇条書きの行頭のチェックボックスの状態 */
 export type CheckboxState = 'checked' | 'empty' | 'none';
 
-// 行末の `(path)` は path らしい形 (空白を含まず、`/` か `.` を含む) だけを受ける。`(並列にしない)` のような括弧書きをタスクにしない
-const TASK_LINE_RE = /^-\s*(?:\[[ xX]\]\s*)?(T\d+)\s*(?:\[P\]\s*)?((?:\[[A-Z0-9-]+\]\s*)*)(.*?)\s*\(([^)\s]*[/.][^)\s]*)\)\s*$/;
+const TASK_LINE_RE = /^-\s*(?:\[[ xX]\]\s*)?(T\d+)\s*(?:\[P\]\s*)?((?:\[[A-Z0-9-]+\]\s*)*)(.*?)\s*\(([^)]+)\)\s*$/;
+const PATH_SEPARATOR_RE = /[,、・\s]+/;
 const BRACKET_ID_RE = /\[([A-Z]{2,8}-\d{3})\]/g;
 const LEGACY_MARKER_RE = /^-\s*\[[ xX]\]/;
 // T 番号で始まる箇条書きは全部タスク行の候補にする。読めなければ解析の失敗として出し、黙って消える行を作らない
@@ -27,12 +27,23 @@ export function parseTaskLine(trimmed: string): ParsedTaskLine | undefined {
   const matched = TASK_LINE_RE.exec(trimmed);
   if (matched === null) return undefined;
   const [, taskId, refsRaw, description, path] = matched;
+  if (!isPathLike(path ?? '')) return undefined;
   return {
     taskId: taskId ?? '',
     refs: [...(refsRaw ?? '').matchAll(BRACKET_ID_RE)].map((match) => match[1] ?? ''),
     description: (description ?? '').trim(),
     path: (path ?? '').trim(),
   };
+}
+
+/**
+ * 行末の括弧が path の並びか。`,`・`、`・`・`・空白で区切った語が全部 `/` か `.` を含めば path とみなす。
+ * 波括弧の中 (`src/{a,b}.ts` の glob) は区切らない
+ * (`(src/a.ts, src/b.ts)` は読み、`(並列にしない)`・`(3 の表)` は読まない)
+ */
+function isPathLike(text: string): boolean {
+  const words = text.replace(/\{[^{}]*\}/g, '{}').split(PATH_SEPARATOR_RE).filter((word) => word !== '');
+  return words.length > 0 && words.every((word) => /[/.]/.test(word));
 }
 
 /** タスク行に見える行 (行形式に合わなければ、解析の失敗として数える対象) */

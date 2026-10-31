@@ -165,4 +165,17 @@ describe('DiffTraceModule', () => {
     assert.deepEqual(result.impactedReqIds, ['requirements/REQ-101']);
     assert.deepEqual(result.untrackedChangedFiles, []);
   });
+
+  it('[TST-111] 旧い `- [ ] T001`・`- [x] T002` と新しい `- T003` が混ざった文書の path を全部辿る (テスト仕様 15)', () => {
+    writeDoc(
+      root,
+      'design/basic/function-list.md',
+      ['---', 'id: function-list', 'kind: function-list', '---', '', '| FN-001 | REQ-101 |', '| FN-002 | REQ-101 |', '| FN-003 | REQ-101 |', ''].join('\n'),
+    );
+    const body = ['- [ ] T001 [FN-001] 旧い空 (src/a.ts)', '- [x] T002 [FN-002] 旧い済 (src/b.ts)', '- T003 [FN-003] 新しい形 (src/c.ts)'];
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', ...body, ''].join('\n'));
+    const result = new DiffTraceModule({ targetRoot: root }).trace(['src/a.ts', 'src/b.ts', 'src/c.ts'], ['requirements/REQ-101']);
+    assert.deepEqual(result.untrackedChangedFiles, [], result.markdown);
+    assert.deepEqual(result.impactedReqIds, ['requirements/REQ-101']);
+  });
 });

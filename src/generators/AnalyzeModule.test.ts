@@ -235,4 +235,18 @@ describe('AnalyzeModule', () => {
     assert.equal(hit?.location, ['docs/design/tasks/feature.md:6', 'docs/design/tasks/feature.md:7'].map((p) => p.split('/').join(sep)).join(', '));
     assert.doesNotMatch(result.markdown, /完了後も番号を再利用しない/);
   });
+
+  it('[TST-111] 旧い `- [ ] T001`・`- [x] T002` と新しい `- T003` が混ざった文書を全部読む (テスト仕様 15)', () => {
+    writeDoc(root, 'product/requirements.md', ['---', 'id: requirements', 'kind: requirements', '---', '', '| REQ-001 |', ''].join('\n'));
+    writeDoc(
+      root,
+      'design/basic/function-list.md',
+      ['---', 'id: function-list', 'kind: function-list', '---', '', '| FN-001 | REQ-001 |', '| FN-002 | REQ-001 |', '| FN-003 | REQ-001 |', ''].join('\n'),
+    );
+    const body = ['- [ ] T001 [FN-001] 旧い空 (src/a.ts)', '- [x] T002 [FN-002] 旧い済 (src/b.ts)', '- T003 [FN-003] 新しい形 (src/c.ts)'];
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', ...body, ''].join('\n'));
+    const result = new AnalyzeModule({ targetRoot: root }).analyze();
+    assert.ok(!result.findings.some((f) => f.kind === 'パース失敗'), result.markdown);
+    assert.match(result.markdown, /FN → タスク: 3\/3/);
+  });
 });
