@@ -53,7 +53,7 @@ relates_to: [test-persistence-library]
 | `src/testing/fixtures/` | memo.ts・in-memory-memo-parts.ts・firestore-memo-parts.ts・postgres-memo-parts.ts | 契約に渡す memo の fixture と、各実装の部品 (テスト用 table には CHECK 制約を置かない。C9 で壊れた行を置くため) |
 | `src/testing/harness/` | emulator.ts・postgres.ts・integration-suite.ts・capture-thrown.ts | describeEmulator / describePostgres / 走らせる・飛ばす・落とすの判定 / 投げられた値の取得 |
 | `test/` | readability.spec.ts・build.spec.ts・consumer/ | test-persistence-library/TST-604〜609 / test-persistence-library/TST-601〜603 の fixture (bundler・nodenext) |
-| `src/**` | *.spec.ts | 各 .ts の隣 (フォルダ構成の規則は MD-11: 本体 7 つまで・接頭辞 3 つ以上でフォルダ・utils を作らない。`igeta-check-layout` が `npm run lint` で検査する。別フォルダは `package.json` の `imports` (`#core/…`) で読む)。表の行 (test-persistence-library/TST-101〜120・402〜406・504〜506) |
+| `src/**` | *.spec.ts | 各 .ts の隣 (フォルダ構成の規則は、本体 7 つまで・接頭辞を共有する 3 つ以上はフォルダにする (『Clean Code』の高凝集)・utils を作らない。`igeta-check-layout` が `npm run lint` で検査する。別フォルダは `package.json` の `imports` (`#core/…`) で読む)。表の行 (test-persistence-library/TST-101〜120・402〜406・504〜506) |
 
 ## 2. package.json
 
