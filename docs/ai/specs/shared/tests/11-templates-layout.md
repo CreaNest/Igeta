@@ -35,7 +35,7 @@ relates_to: [test-init-scaffold]
 | L1 | `templates/` の直下は登録名 (`.github`・`backend`・`docs`・`frontend`・`mobile`・`README.md`) だけで、8 エントリ以内。登録外・登録して実体の無い名前は違反 |
 | L2 | 第 2 階層も登録制: `backend` = hono・nestjs・rust / `frontend` = admin / `mobile` = ios。登録外は違反 |
 | L3 | 登録した `backend`・`frontend` の変種は、`check-templates` の `ALL_VARIANTS` と過不足なく一致する。自己検査が無い変種 (`mobile/ios`) は、登録に理由 (macOS が要る) を書いた物だけ許す |
-| L4 | 各雛形の中は `igeta-check-layout` を通す (MD-11)。rs は引数 `--ext rs` で足す (swift・mjs は掛ける先が無いので足さない。`--ext` は既定の ts・tsx に足す。`check:templates-layout` が変種ごとに `--ext` 付きで呼ぶ。`library/eslint-config` は minor 版で出し、既存の利用 repo は版を上げても新しく落ちない)。`*_test.rs` は本体に数えず、`mod.rs` は `index.ts` と同じ扱い |
+| L4 | 各雛形の中は `igeta-check-layout` を通す (フォルダの本体は 7 つまで・接頭辞でフォルダにする。出典: 『Clean Code』の高凝集)。rs は引数 `--ext rs` で足す (swift・mjs は掛ける先が無いので足さない。`--ext` は既定の ts・tsx に足す。`check:templates-layout` が変種ごとに `--ext` 付きで呼ぶ。`library/eslint-config` は minor 版で出し、既存の利用 repo は版を上げても新しく落ちない)。`*_test.rs` は本体に数えず、`mod.rs` は `index.ts` と同じ扱い |
 | L5 | 禁止名 `shared` は、直下の子が層 (domain・application・infrastructure・presentation) と `test-support` (rust は `test_support`) だけで、直下の本体は `index.ts`・`mod.rs` だけのときに許す。他の禁止名は例外なし。rust の `src/shared` は `mod.rs` と層 3 つ + `test_support` で、この形に当たる |
 | L6 | ファイル名に、置かれたフォルダが言う名前を繰り返さない (`<feature>/domain/model.ts`)。接頭辞の共有は L4 が機械で、繰り返しの有無は人が見る |
 | L7 | 退役した名前 (`api-module`・`api-shared-kernel`・`web-feature`・`ios-app`・`store-screenshots`) は `templates/` の直下に戻せない (L1 が落とす)。`scaffold` コマンドと、`igeta init` が書く `scaffold` の npm script も無い |
@@ -72,7 +72,7 @@ relates_to: [test-init-scaffold]
 | `web-feature` | No | 0 | 退役 |
 | `store-screenshots` | No | 0 | 手で当てた。`scripts/` 5 本・`editor/scripts/` 3 本 |
 
-答え: 現行の `backend`・`frontend` は層で分かれていて、平置きではない。ただし各 `shared/` と `firestore-*`・`__feature__.*`・`use-*`・`ui/` の 9 本が MD-11 の違反。平置きに近いのは `ios-app` だけ。
+答え: 現行の `backend`・`frontend` は層で分かれていて、平置きではない。ただし各 `shared/` と `firestore-*`・`__feature__.*`・`use-*`・`ui/` の 9 本がフォルダの上限 (本体 7 つまで) の違反。平置きに近いのは `ios-app` だけ。
 
 ## 3. テストケース一覧
 

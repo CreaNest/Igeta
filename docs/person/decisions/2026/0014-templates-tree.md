@@ -31,7 +31,7 @@ flowchart TB
 
 ## 関連
 
-- **上流 (depends_on)**: なし (CEO の点検依頼 2026-10-22 が起点)。規約は company-person の MD-01・MD-07・MD-08・MD-11
+- **上流 (depends_on)**: なし (CEO の点検依頼 2026-10-22 が起点)。規約の出典は『A Philosophy of Software Design』(深いモジュール・情報隠蔽)、『Clean Code』(高凝集)、『Refactoring』第 2 版 (Remove Dead Code)
 - **下流**: ai 側の検査仕様 (索引が出す)。人の文書は ai の文書を指さない (ADR-0002)
 
 ## Status
@@ -41,7 +41,7 @@ flowchart TB
 ## Context
 
 - `templates/` 直下に 10 個が平置きで、3 つの世代が混ざる。現行の `backend`・`frontend` (PR #21、Firestore の 4 層)、旧世代の `api-module`・`api-shared-kernel`・`web-feature` (NestJS + Prisma・Next.js)、道具の `store-screenshots`、`ios-app` (PR #9、層が無い)。
-- 足すときに古いものを退かせる規則が無かった。置き場の検査 `check-layout` (MD-11) は `library/` にしか掛けておらず、`templates/` の根にも各雛形にも掛けていない。
+- 足すときに古いものを退かせる規則が無かった。置き場の検査 `check-layout` (フォルダ分けの規則) は `library/` にしか掛けておらず、`templates/` の根にも各雛形にも掛けていない。
 - 実測 (check-layout を手で当てた): hono 2 件・nestjs 3 件・frontend 5 件・rust 1 件・旧世代 2 件の違反 (件数は ai 側の仕様)。
 
 ## Decision Drivers
