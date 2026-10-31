@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { IGETA_ROOT } from './core/Paths.js';
+import { createDecisionCommands } from '#decision/cli';
 import { Cli } from './cli/Cli.js';
 import { AgreementApproveCommand, AgreementCheckCommand } from './cli/commands/AgreementCommands.js';
 import { AnalyzeCommand } from './cli/commands/AnalyzeCommand.js';
 import { CheckTemplatesCommand } from './cli/commands/CheckTemplatesCommand.js';
+import { CheckTemplatesLayoutCommand } from './cli/commands/CheckTemplatesLayoutCommand.js';
 import { ContextBoundaryCheckCommand, ContextFilesCommand, ContextSizeCommand } from './cli/commands/ContextCommands.js';
 import { DiscrepancyAddCommand, DiscrepancyReportCommand } from './cli/commands/DiscrepancyCommands.js';
 import { DoctorCommand } from './cli/commands/DoctorCommand.js';
@@ -23,7 +25,6 @@ import {
 } from './cli/commands/ProvenanceCommands.js';
 import { TraceCommand } from './cli/commands/TraceCommand.js';
 import { ReviewSheetCommand } from './cli/commands/ReviewSheetCommand.js';
-import { ScaffoldCommand } from './cli/commands/ScaffoldCommand.js';
 import {
   DocsCheckCommand,
   DocsGraphCommand,
@@ -56,9 +57,9 @@ const cli = new Cli()
   .register(new DiscrepancyAddCommand())
   .register(new DiscrepancyReportCommand())
   .register(new MermaidCheckCommand())
-  .register(new ScaffoldCommand())
   .register(new ExpandCommand())
   .register(new CheckTemplatesCommand())
+  .register(new CheckTemplatesLayoutCommand())
   .register(new ExportCommand())
   .register(new ReviewSheetCommand())
   .register(new AnalyzeCommand())
@@ -68,6 +69,7 @@ const cli = new Cli()
   .register(new DoctorCommand())
   .register(new VersionCheckCommand())
   .register(new UpgradeCommand());
+for (const command of createDecisionCommands()) cli.register(command);
 
 const exitCode = await cli.run(process.argv.slice(2), {
   cwd: process.cwd(),

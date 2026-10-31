@@ -50,7 +50,7 @@ flowchart TB
 | REQ-101 | Ubiquitous | システムは docs/ 直下を、`person`・`ai`・`client` の 3 ディレクトリと生成索引の 2 本だけに制限しなければならない | REQ-001 | 新しい構成の repo で、docs/ 直下に他のディレクトリや文書があると検査が落ちる (ADR-0005 決定 1) | 仮 |
 | REQ-102 | Ubiquitous | システムは kind → 置き場所の対応を 1 か所の正本から導出しなければならない | REQ-001 | 対応の正本は本書 §7 の 1 か所。`src/core/Role.ts` の表がガイドの表と一致し、`ARC42_BY_KIND` の全 kind を含む (ADR-0002 条件 1、ADR-0005 決定 2) | 仮 |
 | REQ-103 | Unwanted | 文書の kind・`context` から導く置き場所と、実際の置き場所が食い違う場合、システムは検査で違反として検出しなければならない | REQ-001 | 食い違う文書を置くと検査が落ちる。kind の無い文書は移行のときに一覧で止める (ADR-0003 決定 4) | 仮 |
-| REQ-104 | Event | `igeta init` / scaffold で repo を起こしたとき、システムは 3 ディレクトリの構成の docs を生成しなければならない | REQ-001 | 生成直後の repo で全検査が通り、索引が新しいパスを指す | 仮 |
+| REQ-104 | Event | `igeta init` で repo を起こしたとき、システムは 3 ディレクトリの構成の docs を生成しなければならない | REQ-001 | 生成直後の repo で全検査が通り、索引が新しいパスを指す | 仮 |
 | REQ-105 | Event | 旧い構成の repo を移行するとき、システムは移す段を適用まで機械的に行わなければならない | REQ-002 | 移す段の完了条件 (C1〜C5) を満たし、残る違反を書き直す段の作業の列として出す | 仮 |
 | REQ-106 | State | 旧い構成の repo が残っている間、システムは既存の検査を動かし、移行を促す警告を出さなければならない | REQ-001 | 旧い構成の repo で既存の検査が通り、毎回警告が出る。次のメジャー版で違反になる (ADR-0005 決定 1) | 仮 |
 | REQ-107 | Ubiquitous | §8 の kind の人の文書は、許す図種の Mermaid の図を冒頭に 1 枚以上持たなければならない | REQ-003 | 図が無い・空・別図種・閉じていない・冒頭の外のどれかなら検査が落ちる | 仮 |
@@ -103,7 +103,7 @@ kind → 置き場所の対応の正本 (REQ-102)。決定の記録は ADR-0009�
 | person | function-list / solution-strategy / nonfunctional / permission-matrix / data-management / as-is-overview / risks-tech-debt / operations / migration-plan | `person/design/shared/NN-*.md` (固定番号)。100 行を超えたら `person/design/<c>/NN-<kind>.md` にも置ける | ○ |
 | person | business-flow / screen-spec / feature-brief | `person/design/<c>/{flows,screens,features}/NN-slug.md` | ○ / ○ / — |
 | person | glossary | `person/design/shared/NN-glossary.md` | — |
-| person | adr / decision-log | `person/decisions/<year>/NNNN-slug.md` / `person/decisions/01-decisions.md` | — |
+| person | adr / decision-log | `person/decisions/{proposed/NNNN-slug.md,accepted/<year>/NNNN-slug.md,rejected/<year>/NNNN-slug.md,retired/<year>/NNNN-slug.md}` (状態でフォルダを分ける。旧い `person/decisions/<year>/NNNN-slug.md` は移行するまで許し、docs-check が警告にする) / `person/decisions/01-decisions.md` | — |
 | ai | crosscutting / code-definitions / messages / i18n / infra-design / secrets-management / external-integration / test-plan / domain-overview / aggregate-map | `ai/specs/shared/NN-*.md` (固定番号) | — |
 | ai | context-contract | `ai/specs/<c>/contract.md` | — |
 | ai | api-spec / table-spec / domain-model / sequence-spec / state-machine / module-spec / job / test-spec | `ai/specs/<c>/{api,tables,domain,sequences,state-machines,modules,jobs,tests}/NN-slug.md` | — |
@@ -117,7 +117,7 @@ kind → 置き場所の対応の正本 (REQ-102)。決定の記録は ADR-0009�
 | 決まり | 内容 |
 |---|---|
 | 置ける場所 | 上の表のパスと、生成索引 (docs/ 直下の 2 本、各フォルダの README.md) だけ |
-| 15 本の対象外 | `person/decisions/<year>/`・`client/proposals/<year>/`・`client/delivery/<提出物名>/` |
+| 15 本の対象外 | `person/decisions/{proposed,accepted/<year>,rejected/<year>,retired/<year>,<year>}/`・`client/proposals/<year>/`・`client/delivery/<提出物名>/` |
 | `person/design/<c>/` と `ai/specs/<c>/` の下が 15 本を超えた | まとまりを分ける合図。下位フォルダは足さない |
 | `person/design/shared/` の固定の文書が 100 行を超えた | 行を、属するまとまりの `person/design/<c>/NN-<kind>.md` へ移す (行の移動の扱いは ADR-0006 決定 7) |
 | `person/requirements/01-requirements.md` が 150 行を超えた | まとまりごとに `person/requirements/NN-<c>.md` へ分ける (同上) |
