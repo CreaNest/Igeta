@@ -1,0 +1,41 @@
+{
+  "name": "uniform-map",
+  "version": "0.1.0",
+  "private": true,
+  "description": "サッカーユニフォーム販売店マップ (Igeta の PRD → spec → E2E のサンプル)",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n api,web \"tsx watch server/main.ts\" \"vite\"",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "start": "tsx server/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "e2e": "bddgen && playwright test",
+    "e2e:wip": "bddgen --tags @wip && playwright test"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.1.5",
+    "@playwright/test": "^1.64.1",
+    "@types/leaflet": "^1.9.22",
+    "@types/node": "^22.20.5",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "concurrently": "^10.0.6",
+    "hono": "^4.13.14",
+    "leaflet": "^1.9.4",
+    "playwright-bdd": "^9.2.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-leaflet": "^4.2.1",
+    "react-router-dom": "^6.30.6",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.5",
+    "vitest": "^3.2.7"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true
+  }
+}
