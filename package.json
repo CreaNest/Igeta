@@ -15,6 +15,7 @@
   "files": [
     "dist",
     "templates",
+    "skills",
     "tools",
     "library/eslint-config/check-layout.js",
     ".markdownlint.yaml",

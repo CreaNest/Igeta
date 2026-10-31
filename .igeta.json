@@ -3,6 +3,7 @@
     "src/**",
     "templates/**",
     "library/**",
+    "skills/**",
     "package.json",
     "package-lock.json",
     "tsconfig.json",
