@@ -287,7 +287,7 @@ graph LR
 - **adr-0011-person-diagram-first** _(accepted)_ — [ADR-0011 人の文書は冒頭に kind ごとの図を置く — 図種は要件の表で決め、PersonFormCheck が図種と位置を見る](person/decisions/accepted/2026/0011-person-diagram-first.md)
 - **adr-0012-persistence-library** _(accepted)_ — [ADR-0012 DB 層は雛形の写しをやめ、ライブラリ @igeta/persistence に置く — 受入条件は Firestore と Postgres の同じ契約テスト](person/decisions/accepted/2026/0012-persistence-library.md)
 - **adr-0013-decision-status-folders** _(proposed)_ — [ADR-0013 決定の状態は承認の記録だけが変える — 状態でフォルダを分け、索引に印・根拠・持ち主を出す](person/decisions/proposed/0013-decision-status-folders.md)
-- **adr-0014-templates-tree** _(proposed)_ — [ADR-0014 templates/ の第 1 階層は「利用 repo のどこへ写すか」で分け、足すときは同じ PR で古いものを退かす](person/decisions/2026/0014-templates-tree.md)
+- **adr-0014-templates-tree** _(proposed)_ — [ADR-0014 templates/ の第 1 階層は「利用 repo のどこへ写すか」で分け、足すときは同じ PR で古いものを退かす](person/decisions/proposed/0014-templates-tree.md)
 - **adr-0015-trace-check** _(proposed)_ — [ADR-0015 設計書のつながり (ID の上流・下流) を検査する — 新設の TraceCheck が既存の部品を import し、基準ファイルで段階的に厳しくする](person/decisions/proposed/0015-trace-check.md)
 
 ### design

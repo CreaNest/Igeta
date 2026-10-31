@@ -10,6 +10,7 @@ owners: [eng]
 created: 2026-10-22
 depends_on: []
 relates_to: [adr-0012-persistence-library]
+awaiting: CEO
 ---
 
 # ADR-0014: templates/ の第 1 階層は「利用 repo のどこへ写すか」で分け、足すときは同じ PR で古いものを退かす
