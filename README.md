@@ -27,6 +27,7 @@
 | **検査スクリプト** (`src/`) | 必須節・ID 形式・上流下流の参照・索引の鮮度・図 ↔ 実装のズレを CI で落とす |
 | **コード雛形** (`templates/backend` / `frontend`) | 図と実装を契約でつなぐ参考実装。`backend` は Firestore の 4 層モジュラーモノリスで Hono / NestJS / Rust の 3 変種、`frontend` は React + Vite の管理画面 (4 層) |
 | **ストアスクショの型** (`tools/store-screenshots/`) | iOS/Android アプリの提出用スクリーンショットを「状態注入で撮る → ブラウザで額装」で自動化するパイプライン |
+| **作法スキル** (`skills/`) | AI エージェントに渡す書き方の手順 4 本。`create-prd-overview` (アプリ全体の PRD 概要と機能別 PRD の雛形)・`specify` (PRD から spec・E2E シナリオ・打鍵テスト仕様)・`prd-to-basic-design` (PRD からエンティティ・バッチ・対向システム・帳票の一覧)・`plan-by-feature` (spec から Feature 単位の縦切りの実装計画とタスク) |
 
 ## 名前の由来
 
@@ -279,6 +280,13 @@ npm run docs:graph
 - `AGENTS.md` と `.github/CODEOWNERS` が既にある repo では、足りない分だけを足す (CODEOWNERS は先頭に足すので、既にある割り当ては変わらない)
 - `docs/` に既に文書がある repo では、`init` は何も書かずに止まる。旧い構成 (`docs/product`・`docs/design` など) の repo は、`igeta docs-migrate` で 3 フォルダへ移す (下の検査の表の行)。移すまで、旧い構成の検査はいままでのまま動き、警告を 1 件出す
 
+作法スキル (`skills/`) は `init` では置かない。使うスキルだけを、利用者 repo の `.claude/skills/` にコピーするか symlink を張る (版を上げたときに追従させるなら symlink)。
+
+```bash
+mkdir -p .claude/skills
+ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピーなら cp -R node_modules/igeta/skills/specify .claude/skills/
+```
+
 ### 既存の repo を移す
 
 旧い構成 (`docs/product`・`docs/design` など) か、v3 の構成 (`docs/common/` がある) の repo は、移す段と書き直す段の 2 段で移す。両方を 1 本の PR で済ませてから merge する ([ADR-0003](docs/person/decisions/accepted/2026/0003-docs-model-migration-and-dogfooding.md))。
@@ -357,6 +365,7 @@ Igeta/
 │   ├── backend/            バックエンド。Firestore の 4 層モジュラーモノリス (hono・nestjs・rust の 3 変種)
 │   ├── frontend/           フロントエンド (admin)。React + Vite の管理画面 (4 層)
 │   └── mobile/             モバイル (`ios/`。xcodegen + SwiftUI)
+├── skills/                 AI エージェントに渡す作法スキル 4 本。パッケージに同梱し、使う人が `.claude/skills/` にコピーか symlink する
 ├── tools/                  雛形でなく道具。パッケージに同梱する (`store-screenshots/`)
 ├── docs/                   【Igeta 自身の背景】採用した外部標準と、採らなかった理由の解説
 ├── src/                    CLI 本体 (TypeScript、実行時依存ゼロ)
