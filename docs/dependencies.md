@@ -56,7 +56,7 @@ graph LR
   class adr-0016-igeta-docs-no-client-dir adr
   adr-0017-mobile-ios-is-unchecked-leaf["ADR-0017 templates/mobile/ios は 4 層の鏡の木の検査対象外の葉 — 使う案件が出たときに決め直す (proposed)"]
   class adr-0017-mobile-ios-is-unchecked-leaf adr
-  adr-0018-docs-folders-exempt-from-file-count-rule["ADR-0018 docs フォルダには 1 フォルダの本体 7 ファイルの規則を掛けない — 文書は文書モデルの規則で管理する (proposed)"]
+  adr-0018-docs-folders-exempt-from-file-count-rule["ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す (proposed)"]
   class adr-0018-docs-folders-exempt-from-file-count-rule adr
   agreement-ledger["顧客との合意台帳の形 (提出・承認・その後の変更)"]
   class agreement-ledger explanation
@@ -302,7 +302,7 @@ graph LR
 - **adr-0015-trace-check** _(proposed)_ — [ADR-0015 設計書のつながり (ID の上流・下流) を検査する — 新設の TraceCheck が既存の部品を import し、基準ファイルで段階的に厳しくする](person/decisions/proposed/0015-trace-check.md)
 - **adr-0016-igeta-docs-no-client-dir** _(proposed)_ — [ADR-0016 Igeta 自身の docs に client/ を置かない — 顧客と合意する文書を持つ repo だけが作る](person/decisions/proposed/0016-igeta-docs-no-client-dir.md)
 - **adr-0017-mobile-ios-is-unchecked-leaf** _(proposed)_ — [ADR-0017 templates/mobile/ios は 4 層の鏡の木の検査対象外の葉 — 使う案件が出たときに決め直す](person/decisions/proposed/0017-mobile-ios-is-unchecked-leaf.md)
-- **adr-0018-docs-folders-exempt-from-file-count-rule** _(proposed)_ — [ADR-0018 docs フォルダには 1 フォルダの本体 7 ファイルの規則を掛けない — 文書は文書モデルの規則で管理する](person/decisions/proposed/0018-docs-folders-exempt-from-file-count-rule.md)
+- **adr-0018-docs-folders-exempt-from-file-count-rule** _(proposed)_ — [ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す](person/decisions/proposed/0018-docs-folders-exempt-from-file-count-rule.md)
 
 ### design
 
