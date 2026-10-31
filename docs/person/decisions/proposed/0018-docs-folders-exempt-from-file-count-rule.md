@@ -1,6 +1,6 @@
 ---
 id: adr-0018-docs-folders-exempt-from-file-count-rule
-title: ADR-0018 docs フォルダには 1 フォルダの本体 7 ファイルの規則を掛けない — 文書は文書モデルの規則で管理する
+title: ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す
 type: adr
 kind: adr
 arc42: 9
@@ -14,9 +14,9 @@ depends_on: [adr-0004-folder-internal-structure-and-growth, adr-0014-templates-t
 relates_to: []
 ---
 
-# ADR-0018: docs フォルダには 1 フォルダの本体 7 ファイルの規則を掛けない — 文書は文書モデルの規則で管理する
+# ADR-0018: docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す
 
-> **TL;DR**: 「1 フォルダの本体は 7 ファイルまで・接頭辞を共有する 3 つ以上はフォルダにする」は、コードのモジュールの凝集のための規則。`docs/` と `templates/docs/` には掛けない。文書は文書モデル (型別の行数上限・TL;DR・docs-check) で管理する。
+> **TL;DR**: 「1 フォルダの本体は 7 ファイルまで・接頭辞を共有する 3 つ以上はフォルダにする」は、コードのモジュールの凝集のための規則。`docs/` と `templates/docs/` は、この規則と `check:templates-layout` の数え上げの対象外。FolderSizeCheck の 15 本の上限と文書モデル (行数上限・TL;DR・docs-check) は引き続き掛かる。
 > - 検査 (`check:templates-layout`) は docs を数え上げの対象にしない (対象外であることを実装で確かめる)
 > - 代償は無い。検査の範囲が明文化される
 
@@ -43,9 +43,9 @@ relates_to: []
 
 ## Decision
 
-**採用: `docs/` と `templates/docs/` は、フォルダ分けの規則と `check:templates-layout` の数え上げの対象にしない。文書は文書モデルの規則 (型別の行数上限・TL;DR・docs-check) で管理する。**
+**採用: `docs/` と `templates/docs/` は、フォルダ分けの規則 (本体 7 本まで・接頭辞を共有する 3 つ以上はフォルダにする) と `check:templates-layout` の数え上げの対象外とする。FolderSizeCheck の 15 本の上限と、文書モデル (行数上限・TL;DR・docs-check) は引き続き掛かる。**
 
-- 対象外であることを、実装で確かめる (数え上げの対象に docs が入っていないことを、テストで固定する)
+- 対象外であることは、実装で確かめた (`check:templates-layout` は templates/ の登録だけを数え、`docs` は葉として登録されている)
 - 既存の文書の並び (`shared/tests/` の 11 本など) は、この決定で動かさない
 
 ## 却下した選択肢
@@ -63,7 +63,8 @@ relates_to: []
 | 手段 | 対象 | 落ちる条件 |
 |---|---|---|
 | `npm run check:templates-layout` | 登録制の検査 (templates/ だけを数える) | `docs/` が数え上げの対象に入ると落ちる |
-| `npm run docs:check` | `docs/ai/specs/shared/tests/` の 11 本ほか | 行数・TL;DR・文書の型の規則で落ちる |
+| `npm run docs:check` | `docs/` の各フォルダ (FolderSizeCheck) | 1 フォルダの文書が 15 本を超えると落ちる |
+| `npm run docs:check` | 行数・TL;DR・文書の型 | 文書モデルの規則で落ちる |
 
 ## 再検討トリガ
 
