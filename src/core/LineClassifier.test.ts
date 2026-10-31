@@ -1,7 +1,7 @@
 // node --test dist
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyLines, hasLiveMatch, hasLiveOccurrence, isNegatedOrHearsayAfter, isQuotedAt } from './LineClassifier.js';
+import { bodyTextOf, classifyLines, hasLiveMatch, hasLiveOccurrence, isNegatedOrHearsayAfter, isQuotedAt } from './LineClassifier.js';
 
 describe('classifyLines', () => {
   it('コードフェンス内 (開始/終了行を含む) は code-fence', () => {
@@ -118,5 +118,12 @@ describe('hasLiveMatch', () => {
 
   it('否定直後の出現は false', () => {
     assert.equal(hasLiveMatch('これは CEO が決定ではない。', patterns), false);
+  });
+});
+
+describe('bodyTextOf', () => {
+  it('[TST-108] 行の途中で開くコメントの前と、閉じて開き直す間は本文として返す (テスト仕様 15)', () => {
+    const lines = ['- [x] T001 <!-- 理由', '続き', '-->', '```', '- [x] 例', '```', 'a <!-- b --> c', '<!--', '終わり --> - [x] <!-- 例', '-->'];
+    assert.deepEqual(bodyTextOf(lines), ['- [x] T001 ', '', '', '', '', '', 'a  c', '', ' - [x] ', '']);
   });
 });

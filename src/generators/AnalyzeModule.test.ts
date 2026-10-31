@@ -197,7 +197,7 @@ describe('AnalyzeModule', () => {
     assert.match(hit?.location ?? '', /design[\\/]tasks[\\/]feature\.md:6/);
   });
 
-  it('旧い `- [ ] T001` と `- [x] T001` の行も、移行の間はタスクとして読む (ADR-0019 移行)', () => {
+  it('[TST-111] 旧い `- [ ] T001` と `- [x] T001` の行も、移行の間はタスクとして読む (テスト仕様 15)', () => {
     writeDoc(root, 'product/requirements.md', ['---', 'id: requirements', 'kind: requirements', '---', '', '| REQ-001 |', ''].join('\n'));
     writeDoc(
       root,
@@ -214,10 +214,15 @@ describe('AnalyzeModule', () => {
     assert.match(result.markdown, /FN → タスク: 2\/2/);
   });
 
-  it('チェックボックスの無い `- T001` の行が行形式から外れたら、パース失敗として数える', () => {
-    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T001 path が無い', ''].join('\n'));
+  it('[TST-112] チェックボックスの無い `- T001 [` の行が行形式から外れたら、パース失敗として数える (テスト仕様 15)', () => {
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T001 [FN-001] path が無い', ''].join('\n'));
     const hit = new AnalyzeModule({ targetRoot: root }).analyze().findings.find((f) => f.kind === 'パース失敗');
     assert.ok(hit);
     assert.match(hit?.location ?? '', /feature\.md:6/);
+  });
+
+  it('[TST-113] `- T004 の後に T007` のような散文はパース失敗にしない (テスト仕様 15)', () => {
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T004 の後に T007 を進める', ''].join('\n'));
+    assert.ok(!new AnalyzeModule({ targetRoot: root }).analyze().findings.some((f) => f.kind === 'パース失敗'));
   });
 });

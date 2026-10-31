@@ -22,7 +22,7 @@ relates_to: [sequence-spec, test-spec]
 
 **Issue**: 未起票
 
-<!-- 承認前は「未起票」、計画が承認されたら Issue の URL (https://github.com/<owner>/<repo>/issues/<番号>) に置き換える。PBI が複数なら PBI ごとに 1 行。値は docs-check が見る -->
+<!-- 承認前は「未起票」。計画の PR が merge されたら、Issue を作った担当がすぐ Issue の URL に置き換える PR を出す。形は <https://github.com/<owner>/<repo>/issues/<番号>> か Markdown のリンクで、後ろに空白で区切ったラベル (PBI-11 など) を付けてよい。PBI が複数なら PBI ごとに 1 行。引用 (>) の外に置く。値は docs-check が見る -->
 
 ## 関連
 

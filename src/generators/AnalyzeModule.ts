@@ -2,6 +2,7 @@ import type { Dirent } from 'node:fs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { collectRowDefinedTokens } from '../core/IdDefinitions.js';
+import { isTaskLineCandidate, parseTaskLine } from '../core/TaskLine.js';
 
 /**
  * 読み取り専用・非破壊の整合レポート (spec-kit /analyze 相当)。
@@ -13,8 +14,6 @@ import { collectRowDefinedTokens } from '../core/IdDefinitions.js';
 
 const SKIP_DIR = new Set(['node_modules', 'dist', 'coverage', '.git']);
 const ID_TOKEN_RE = /\b([A-Z]{2,8})-(\d{3})\b/g;
-const TASK_LINE_RE = /^-\s*(?:\[[ xX]\]\s*)?(T\d+)\s*(?:\[P\]\s*)?((?:\[[A-Z0-9-]+\]\s*)*)(.*?)\s*\(([^)]+)\)\s*$/;
-const BRACKET_ID_RE = /\[([A-Z]{2,8}-\d{3})\]/g;
 
 /** 曖昧語の既定値。「速い」「適切に」等、検証不能な要件文になりがちな語彙。プロジェクトで上書き可能 */
 export const DEFAULT_AMBIGUOUS_WORDS: readonly string[] = [
@@ -128,9 +127,6 @@ interface ParseTasksResult {
   readonly parseFailures: readonly { readonly relPath: string; readonly line: number }[];
 }
 
-/** タスク行の見た目 (`- T001`・旧いチェックボックス) はあるが、行形式には一致しない行を検出する */
-const TASK_MARKER_RE = /^-\s*(?:\[[ xX]\]|T\d+\b)/;
-
 function parseTasks(docs: readonly DocRecord[]): ParseTasksResult {
   const tasks: TaskRecord[] = [];
   const parseFailures: Array<{ relPath: string; line: number }> = [];
@@ -138,21 +134,12 @@ function parseTasks(docs: readonly DocRecord[]): ParseTasksResult {
     if (doc.kind !== 'tasks') continue;
     for (let i = 0; i < doc.lines.length; i += 1) {
       const raw = (doc.lines[i] ?? '').trim();
-      const matched = TASK_LINE_RE.exec(raw);
-      if (matched === null) {
-        if (TASK_MARKER_RE.test(raw)) parseFailures.push({ relPath: doc.relPath, line: i + 1 });
+      const parsed = parseTaskLine(raw);
+      if (parsed === undefined) {
+        if (isTaskLineCandidate(raw)) parseFailures.push({ relPath: doc.relPath, line: i + 1 });
         continue;
       }
-      const [, taskId, refsRaw, description, path] = matched;
-      const refs = [...(refsRaw ?? '').matchAll(BRACKET_ID_RE)].map((m) => m[1] ?? '');
-      tasks.push({
-        taskId: taskId ?? '',
-        refs,
-        description: (description ?? '').trim(),
-        path: (path ?? '').trim(),
-        relPath: doc.relPath,
-        line: i + 1,
-      });
+      tasks.push({ ...parsed, relPath: doc.relPath, line: i + 1 });
     }
   }
   return { tasks, parseFailures };

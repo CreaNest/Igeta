@@ -75,6 +75,30 @@ export function classifyLines(lines: readonly string[]): readonly LineKind[] {
   });
 }
 
+/**
+ * 各行のうち本文として読む部分を返す (コードフェンスと AUTOGEN の行は空)。classifyLines は行を丸ごと
+ * html-comment にするので、`- [x] T001 済 <!-- 理由` のように行の途中で開くコメントの前や、`終わり --> <!-- 例`
+ * の `-->` と `<!--` の間を読めない。区間の判定は classifyLines に任せ、コメントの行だけ、閉じる前と開いた後を削る。
+ */
+export function bodyTextOf(lines: readonly string[]): readonly string[] {
+  const kinds = classifyLines(lines);
+  let isCommentOpen = false;
+  return lines.map((line, index) => {
+    const kind = kinds[index];
+    if (kind === 'code-fence' || kind === 'autogen') return '';
+    let rest = line;
+    if (isCommentOpen) {
+      const closeIndex = rest.indexOf('-->');
+      if (closeIndex === -1) return '';
+      rest = rest.slice(closeIndex + '-->'.length);
+    }
+    const withoutClosed = rest.replace(/<!--[\s\S]*?-->/g, '');
+    const openIndex = withoutClosed.indexOf('<!--');
+    isCommentOpen = openIndex !== -1;
+    return isCommentOpen ? withoutClosed.slice(0, openIndex) : withoutClosed;
+  });
+}
+
 // --- 本文中の引用・否定・伝聞 (code-reviewer B2 / round 3 C2) ---
 // 「」『』内に完全に収まる語は引用 (置き換え前の表記の引用・訂正の記録) であって現在の主張ではない。
 // 語の直後の否定・伝聞は「そう主張していない」ことの表明なので除外する。

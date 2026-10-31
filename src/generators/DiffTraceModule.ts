@@ -2,6 +2,7 @@ import type { Dirent } from 'node:fs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { collectRowDefinedTokens } from '../core/IdDefinitions.js';
+import { isTaskLineCandidate, parseTaskLine } from '../core/TaskLine.js';
 
 /**
  * 差分からの追跡 (spec-kit には無い、arch レビューの核心)。既存の tasks 行形式
@@ -14,8 +15,6 @@ import { collectRowDefinedTokens } from '../core/IdDefinitions.js';
  */
 
 const SKIP_DIR = new Set(['node_modules', 'dist', 'coverage', '.git']);
-const TASK_LINE_RE = /^-\s*(?:\[[ xX]\]\s*)?(T\d+)\s*(?:\[P\]\s*)?((?:\[[A-Z0-9-]+\]\s*)*)(.*?)\s*\(([^)]+)\)\s*$/;
-const BRACKET_ID_RE = /\[([A-Z]{2,8}-\d{3})\]/g;
 
 interface DocRecord {
   readonly relPath: string;
@@ -95,8 +94,6 @@ function readId(lines: readonly string[]): string | undefined {
   return undefined;
 }
 
-const TASK_MARKER_RE = /^-\s*(?:\[[ xX]\]|T\d+\b)/;
-
 interface ParseTasksResult {
   readonly tasks: readonly TaskRecord[];
   /** タスク行に見えるが行形式に一致しなかった行数 (non-blocking N-c) */
@@ -110,14 +107,12 @@ function parseTasks(docs: readonly DocRecord[]): ParseTasksResult {
     if (doc.kind !== 'tasks') continue;
     for (const line of doc.lines) {
       const raw = line.trim();
-      const matched = TASK_LINE_RE.exec(raw);
-      if (matched === null) {
-        if (TASK_MARKER_RE.test(raw)) parseFailureCount += 1;
+      const parsed = parseTaskLine(raw);
+      if (parsed === undefined) {
+        if (isTaskLineCandidate(raw)) parseFailureCount += 1;
         continue;
       }
-      const [, taskId, refsRaw, , path] = matched;
-      const refs = [...(refsRaw ?? '').matchAll(BRACKET_ID_RE)].map((m) => m[1] ?? '');
-      tasks.push({ taskId: taskId ?? '', refs, path: (path ?? '').trim(), relPath: doc.relPath });
+      tasks.push({ taskId: parsed.taskId, refs: parsed.refs, path: parsed.path, relPath: doc.relPath });
     }
   }
   return { tasks, parseFailureCount };

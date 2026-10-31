@@ -155,7 +155,7 @@ describe('DiffTraceModule', () => {
     assert.match(result.cannotCheckReason ?? '', /docs が無い/);
   });
 
-  it('旧い `- [x] T001` の行も、移行の間は path を辿る (ADR-0019 移行)', () => {
+  it('[TST-111] 旧い `- [x] T001` の行も、移行の間は path を辿る (テスト仕様 15)', () => {
     writeDoc(
       root,
       'design/tasks/feature.md',
