@@ -14,7 +14,7 @@ owners: [eng]
 
 <!-- 文言の正本は src/core/Audience.ts の AUDIENCE_ENTRANCE (REQ-103)。AUTOGEN:dir-index 区間の外。 -->
 
-- **人が決める** — `person/`: 全体の地図 (`person/design/shared/00-map.md`) から読む。決めを待つ行は決定台帳 (`person/decisions/01-decisions.md`)、変わった行は `igeta review-sheet --diff` で読む
+- **人が決める** — `person/`: 全体の地図 (`person/design/shared/00-map.md`) から読む。決めを待つ行は決定の索引 (`person/decisions/README.md`)、変わった行は `igeta review-sheet --diff` で読む
 - **AI が使う** — `ai/`: 入口は repo 直下の `AGENTS.md`。読む範囲は `igeta context-files <まとまり>` で得る
 - **顧客に渡す** — `client/`: 提出物の章を `igeta export` で束ねた PDF を渡す
 
