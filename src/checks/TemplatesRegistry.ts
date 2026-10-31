@@ -1,6 +1,5 @@
-import { relative, sep } from 'node:path';
 import type { TemplateVariant } from '../generators/TemplateExpandModule.js';
-import { templateBaseDir } from '../generators/TemplateExpandModule.js';
+import { VARIANT_FOLDERS } from '../generators/TemplateExpandModule.js';
 
 /** check-templates の matrix に載る 1 変種の置き場。extensions は igeta-check-layout の --ext に渡す */
 export interface RegisteredVariant {
@@ -17,8 +16,8 @@ export interface TemplatesRegistry {
   readonly exempt: Readonly<Record<string, string>>;
 }
 
-/** 変種の置き場 (templates/ からの相対)。expand が使う templateBaseDir と同じ対応から導く */
-const folderOf = (variant: TemplateVariant): string => relative('templates', templateBaseDir('.', variant)).split(sep).join('/');
+/** 変種の置き場 (templates/ からの相対)。expand が使うのと同じ VARIANT_FOLDERS を読む */
+const folderOf = (variant: TemplateVariant): string => VARIANT_FOLDERS[variant];
 
 export const TEMPLATES_REGISTRY: TemplatesRegistry = {
   root: {
