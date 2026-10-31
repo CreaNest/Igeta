@@ -122,7 +122,7 @@ plan.md には方針、ファイル構成、API の一覧、異常系のバリ�
 
 ### 8. 承認を得たら、PBI ごとに Issue を作り Projects に載せる
 
-承認された PBI ごとに Issue を 1 件作り、Projects に載せ、PBI ファイルの先頭に URL を書く。
+承認された PBI ごとに Issue を 1 件作り、Projects に載せ、PBI ファイルの先頭に URL を書く (`<URL>` の後ろに `(PBI-11)` のようなラベルを付けてよい)。
 状態 (未着手・作業中・完了など) は Projects の項目だけが持つ。Issue を作るのは承認の後 (却下された計画の Issue を残さないため)。PBI の PR の本文に `Closes #<番号>` を書き、merge で閉じる。
 
 ```bash
@@ -137,6 +137,7 @@ gh project item-add <Project の番号> --owner "$owner" --url "$url"
 - Project の番号は、プロジェクトの規約か人の指示に書かれたものを使う。候補が複数あって決まらなければ、推測で選ばず人に聞く。
 - Project が 1 つも無い repo は、Issue だけを作って進めてよい (状態は Issue の open / closed だけになる)。Project が無いことを人への報告に書く。Project を作るかは人が決める。
 - `gh` が失敗したら、その PBI を `未起票` のまま止め、失敗した PBI とエラーを人に返す。ファイルの URL を推測で埋めない。
+- Issue を作ったら、全 PBI ファイルの `未起票` を URL に置き換えた commit を 1 本の PR にして、Issue を作った担当が計画の PR の merge の直後に出す。各 PBI の実装の PR には任せない (並行と後回しで `未起票` が残り続けるため)。
 - タスク行にチェックボックスを置かない。PBI ファイル内の `- [x] 対象:` のような確認項目のチェックも置かず、確認の事実は Issue に書く。
 
 ## 再計画のとき
