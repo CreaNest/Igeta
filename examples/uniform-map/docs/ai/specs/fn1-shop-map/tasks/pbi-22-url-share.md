@@ -14,15 +14,15 @@ meta:
 **対応 FR**: FR-17, FR-18, FR-19, FR-W-05, FR-W-06
 **対応 E2E シナリオ**: 2.2.1.1〜2.2.1.3
 **依存**: PBI-21
-**DoD**: 配下タスクが全て PASS ＋ Scenario 2.2.1.1〜2.2.1.3 の @wip を解除 ＋ 打鍵 TM-14 が期待結果どおり ＋ この PBI 単独で PR を出せる
+**DoD**: 配下タスクが全て PASS ＋ Scenario 2.2.1.1〜2.2.1.3 の @wip を解除 (済み) ＋ 打鍵 TM-14 が期待結果どおり ＋ この PBI 単独で PR を出せる
 
-参考にする既存の実装: PBI-21 の `server/domain/shops.ts` (検索)・`src/features/shop-map/SearchForm.tsx`。
+参考にする既存の実装: PBI-21 の `server/domain/shops.ts` (検索)・`src/features/shop-map/MapPage.tsx`。
 
 ## タスク
 
 ### T020 URL の範囲外の値
 
-- [ ] 対象: `server/domain/shops.ts`、`tests/unit/domain/shops.test.ts`
+- [x] 対象: `server/domain/shops.ts` (`parseShopQuery`)、`tests/unit/shops.test.ts`
 
 **RED**
 
@@ -43,7 +43,7 @@ meta:
 
 ### T021 URL と検索条件の行き来
 
-- [ ] 対象: `src/features/shop-map/ShopMapPage.tsx`、`src/features/shop-map/SearchForm.tsx`
+- [x] 対象: `src/features/shop-map/MapPage.tsx`
 
 **RED** (E2E と打鍵で確かめる)
 
@@ -58,15 +58,15 @@ meta:
 
 1. 開いたとき、URL の `q`・`pref`・`team` を検索条件に入れ、その条件で `GET /api/shops` を呼ぶ
 2. URL の `pref`・`team` が選択肢に無い値なら、選択を「すべての都道府県」「すべてのチーム」にする。API は T020 で同じ値を条件なしと扱う
-3. 検索が通ったら、検索した条件を URL の `?q=&pref=&team=` に書く。値の無い条件を書くかは spec.md §9 U-06 で、決まるまで RED に入れない
+3. 検索が通ったら、検索した条件を URL の `?q=&pref=&team=` に書く。値の無い条件は書かない (spec.md §9 U-06)。URL が今と同じなら取り直しだけをする
 4. 「条件をクリア」は、キーワードを空、都道府県を「すべての都道府県」、チームを「すべてのチーム」に戻し、URL から検索条件を消し、全店舗を取り直す
-5. URL の `q` が 51 文字以上のときの扱いは spec.md §9 U-05 で、決まるまで RED に入れない
+5. URL の `q` が 51 文字以上のときは、API の 400 を取得の失敗として出している (spec.md §9 U-05。未確定)
 
 **REFACTOR**: `npm test` が PASS、`npm run typecheck` のエラーが 0 件
 
 ### T022 E2E のステップと打鍵
 
-- [ ] 対象: `e2e/steps/fn1-shop-map/url.steps.ts`、`e2e/features/fn1-shop-map.feature` (`@wip` を外すだけ)
+- [x] 対象: `e2e/steps/ui.steps.ts` (「今の URL を開き直す」「URL「…」を開く」)、`e2e/steps/shop.steps.ts` (「URL に検索条件が無い」)、`e2e/features/fn1-shop-map.feature` (`@wip` は外し済み)
 
 **RED**
 
@@ -74,10 +74,10 @@ meta:
 
 **GREEN**
 
-1. 「そのときの URL を開き直す」は、アドレスバーの URL を取り、新しく開く
-2. 「URL から検索条件が消える」は、URL に `q`・`pref`・`team` のどれも無いかで確かめる
-3. 「URL `/?pref=48` を開く」は、その URL を直接開く
-4. 3 本の Scenario の `@wip` を外す。Scenario の文言は変えない
+1. 「今の URL を開き直す」は、今の URL を取り、新しく開く
+2. 「URL に検索条件が無い」は、URL に `q`・`pref`・`team` のどれも無いかで確かめる
+3. 「URL「/?pref=48」を開く」は、その URL を直接開く
+4. 3 本の Scenario の `@wip` を外した。Scenario の文言は変えない
 5. [test-manual.md](../test-manual.md) の TM-14 を打鍵する
 
-**REFACTOR**: `npm run e2e` で `@wip` を外した Scenario が全て PASS、`npm test` が PASS
+**REFACTOR**: `npm run e2e` で Scenario 2.2.1.1〜2.2.1.3 が PASS、`npm test` が PASS

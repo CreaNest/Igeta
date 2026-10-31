@@ -14,7 +14,7 @@ meta:
 **対応 FR**: FR-20, FR-21, FR-22, FR-23, FR-24, FR-25, FR-26, FR-29 (SCR-FN1-02), FR-W-08, FR-W-09
 **対応 E2E シナリオ**: 3.1.1.1〜3.1.3.3
 **依存**: PBI-00
-**DoD**: 配下タスクが全て PASS ＋ Scenario 3.1.1.1〜3.1.3.3 の @wip を解除 ＋ 打鍵 TM-16〜TM-20 が期待結果どおり ＋ この PBI 単独で PR を出せる
+**DoD**: 配下タスクが全て PASS ＋ Scenario 3.1.1.1〜3.1.3.3 の @wip を解除 (済み) ＋ 打鍵 TM-16〜TM-20 が期待結果どおり ＋ この PBI 単独で PR を出せる
 
 参考にする既存の実装: PBI-00 の `server/domain/rating.ts`・`src/format.ts`・`src/api.ts`。
 
@@ -22,7 +22,9 @@ meta:
 
 ### T007 店舗詳細の組み立てと取扱ユニフォームの並び
 
-- [ ] 対象: `server/domain/shops.ts`、`tests/unit/domain/shops.test.ts`
+- [ ] 対象: `server/routes/shops.ts` (取扱ユニフォームの並びは `GET /api/shops/:id` の中に置いた)、`server/store.ts` (`shopSummary`・`uniformView`)、`tests/unit/domain/shops.test.ts`
+
+実装は済み。並びは E2E (Scenario 3.1.3.1) で確かめている。並びの単体テストは無い
 
 **RED**
 
@@ -41,13 +43,15 @@ meta:
 3. 取扱ユニフォーム ID からユニフォームを引き、チーム名の昇順、同じチームは種別をホーム・アウェイ・サード・GK の順に並べる
 4. 平均評価と件数は `server/domain/rating.ts` (T003) で求める
 5. 営業時間・電話番号・取扱チームが無いときは、値なしのまま返す。「未登録」の文言は画面が出す
-6. 店舗名・チーム名の比較方法、同じチーム・同じ種別でシーズンが違うときの並びは spec.md §9 U-07 で、決まるまで RED に入れない
+6. チーム名の比較は `localeCompare(…, 'ja')`。シーズンはマスタに 2026 しか無い (spec.md §9 U-07)
 
 **REFACTOR**: `npm test` が PASS、`npm run typecheck` のエラーが 0 件
 
 ### T008 店舗詳細の API
 
 - [ ] 対象: `server/routes/shops.ts`、`server/app.ts`、`tests/unit/routes/shops.test.ts`
+
+実装は済み。404 の本文は `{ errors: { form: '店舗が見つかりません' } }`。E2E (Scenario 3.1.1.1・3.1.1.2) で確かめている。単体テスト `tests/unit/routes/shops.test.ts` は無い
 
 **RED**
 
@@ -68,7 +72,7 @@ meta:
 
 ### T009 店舗詳細の画面
 
-- [ ] 対象: `src/features/shop-detail/ShopDetailPage.tsx`、`src/App.tsx`、`src/api.ts`、`src/format.ts`
+- [x] 対象: `src/features/shop-detail/ShopDetailPage.tsx`、`src/App.tsx`、`src/api.ts`、`src/format.ts`
 
 **RED** (E2E と打鍵で確かめる)
 
@@ -84,17 +88,17 @@ meta:
 
 1. パスの店舗 ID で `GET /api/shops/:id` を呼ぶ
 2. 404 なら「店舗が見つかりません」と「マップに戻る」だけを出し、他の欄を出さない
-3. 404 以外の失敗なら取得失敗の文言を出す。「マップに戻る」を出すかは spec.md §9 U-09 で、決まるまで RED に入れない
+3. 404 以外の失敗なら取得失敗の文言だけを出す (「マップに戻る」は出さない。spec.md §9 U-09)
 4. 成功なら、見出し・基本情報 (「住所」「営業時間」「電話番号」「取扱チーム」)・評価・「取扱ユニフォーム」を出す。値の無い項目は「未登録」、取扱チームは「、」で区切る
-5. 「ネットで買えるユニフォーム」(FN_3) と「レビュー」(FN_2) の欄は置き場だけを作り、中身は各機能の担当に任せる
-6. 「マップに戻る」は `/` へ移る
+5. 「ネットで買えるユニフォーム」(FN_3 `ShopListings`) と「レビュー」(FN_2 `ReviewSection`) の欄を埋め込む
+6. 「マップに戻る」は `/` へのリンクにした (PRD は BTN)
 7. 幅 375px で横スクロールが出ない並びにする (FR-29)
 
 **REFACTOR**: `npm test` が PASS、`npm run typecheck` のエラーが 0 件
 
 ### T010 E2E のステップと打鍵
 
-- [ ] 対象: `e2e/steps/fn1-shop-map/shop-detail.steps.ts`、`e2e/features/fn1-shop-map.feature` (`@wip` を外すだけ)
+- [x] 対象: `e2e/steps/shop.steps.ts`、`e2e/steps/ui.steps.ts`、`e2e/features/fn1-shop-map.feature` (`@wip` は外し済み)
 
 **RED**
 
@@ -104,10 +108,10 @@ meta:
 
 **GREEN**
 
-1. 「{店舗名}の店舗詳細を開く」は、投入した店舗の ID で `/shops/{店舗ID}` を開く
+1. 「「{店舗名}」の店舗詳細を開く」は、`GET /api/shops` で店舗名から ID を引き (`fixtures.ts` の `shopIdByName`)、`/shops/{店舗ID}` を開く
 2. 「存在しない店舗 ID」は、投入していない ID を使う
-3. 「店舗マップが表示される」は見出し「ユニフォーム販売店マップ」で確かめる
-4. 9 本の Scenario の `@wip` を外す。Scenario の文言は変えない
+3. マップへ戻ったことは「見出し「ユニフォーム販売店マップ」が表示される」で確かめる
+4. 9 本の Scenario の `@wip` を外した。Scenario の文言は変えない
 5. [test-manual.md](../test-manual.md) の TM-16〜TM-20 を打鍵する
 
 **REFACTOR**: `npm run e2e` で Scenario 3.1.1.1〜3.1.3.3 が PASS、`npm test` が PASS

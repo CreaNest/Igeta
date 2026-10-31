@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { DataTable } from 'playwright-bdd';
-import { ADMIN_PASSCODE } from '../../playwright.config';
+import { ADMIN_PASSCODE } from '../env';
 import { Given, Then, When } from './fixtures';
 import { control, field, fillField } from './ui.steps';
 

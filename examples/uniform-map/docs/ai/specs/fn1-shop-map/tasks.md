@@ -18,8 +18,8 @@ meta:
 - 1 タスクの書き方: 見出し `### T0nn <名称>`、対象ファイル、RED (検証観点)、GREEN (処理の手順)、REFACTOR (実行するコマンドと期待結果)。コードは書かない
 - RED はテストを先に書いて失敗を確かめる。GREEN は RED を通す最小の実装。REFACTOR は `npm test` と `npm run typecheck` が通ることを確かめる
 - 1 タスクの対象ファイルは 5 つまで
-- E2E の Scenario は `e2e/features/fn1-shop-map.feature` (別担当) のもの。ステップ定義を書いたタスクで、その Scenario の `@wip` を外す
-- 進んだらチェックボックス `- [x]` を付ける。人の承認を得るまで実装に進まない
+- E2E の Scenario は `e2e/features/fn1-shop-map.feature` のもの。ステップ定義は `e2e/steps/` 直下 (`fixtures.ts`・`data.steps.ts`・`ui.steps.ts`・`shop.steps.ts` など、FN_1〜FN_4 で共有) に書く。全 24 件の `@wip` は外し済み
+- 進んだらチェックボックス `- [x]` を付ける。実装と、RED が求めるテスト (単体テストまたは E2E) があるのを確かめたものだけを `[x]` にした。実装は済んだが計画した単体テストが無いもの (T001・T002・T004・T005・T007・T008・T011・T012・T017) は `[ ]` のまま
 
 ## FR ↔ Feature 対応表
 

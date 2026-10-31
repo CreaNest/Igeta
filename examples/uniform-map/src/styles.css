@@ -98,3 +98,4 @@ td button { margin: 0 4px 4px 0; padding: 4px 10px; }
 }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
 .reviews > .field { max-width: 16em; margin: 8px 0; }
+.online-page .search .actions { grid-column: 1 / -1; }

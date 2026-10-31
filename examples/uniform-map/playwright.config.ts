@@ -1,8 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
-
-const PORT = 4173;
-export const ADMIN_PASSCODE = 'e2e-passcode';
+import { ADMIN_PASSCODE, E2E_PORT as PORT } from './e2e/env';
 
 const testDir = defineBddConfig({
   features: 'e2e/features/*.feature',

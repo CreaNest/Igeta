@@ -16,10 +16,10 @@ meta:
 
 - タスク ID は FN_4 の全ファイル通しで T001 から振る
 - 各タスクは RED (検証観点) → GREEN (処理の手順) → REFACTOR (確認のコマンド) の順に進める
-- REFACTOR では `npm test`・`npm run typecheck` を流し、全て通ることを確かめる。E2E のタスクは `npm run e2e` で、`@wip` を外した Scenario が通ることを確かめる
+- REFACTOR では `npm test`・`npm run typecheck` を流し、全て通ることを確かめる。E2E のタスクは `npm run e2e` で Scenario が通ることを確かめる
 - コードのスニペットは書かない。文言・ステータス・JSON の形・ファイル名だけを契約として書く
 - `[P]` は依存の無い PBI 同士で並列にできる印
-- 人が実装の順序とタスクの分け方を承認するまで、実装に進まない
+- 状況: 全 PBI を実装済み。feature の `@wip` は全て外してあり、FN_4 の 31 Scenario が PASS する。単体テストに無い観点は各 PBI のファイルに `[ ]` で残す
 
 ## FR ↔ Feature 対応表
 

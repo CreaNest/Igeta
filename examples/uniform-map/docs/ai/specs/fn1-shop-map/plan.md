@@ -17,8 +17,8 @@ meta:
 - 業務ルール (検索・並び順・平均評価・取扱ユニフォームの並び) は `server/domain/` に置き、Vitest で単体テストする (architecture.md §3)
 - API は Hono で、architecture.md §2 の 4 本 (`/api/shops`・`/api/shops/:id`・`/api/prefectures`・`/api/teams`) だけを作る
 - 画面の検証はキーワードの 50 文字だけ。URL の範囲外の値は API が「条件なし」と扱い、画面は選択肢に無い値を「すべて」と出す
-- E2E は別担当が書く `e2e/features/fn1-shop-map.feature` の Scenario を使う。各 PBI でステップ定義を書き、対応する Scenario の `@wip` を外す
-- データはサーバーのメモリ (`server/store.ts`)。E2E は `/api/__test__/*` で店舗とレビューを入れ直す
+- E2E は `e2e/features/fn1-shop-map.feature` の Scenario を使う。ステップ定義は `e2e/steps/` 直下に、機能ではなく操作の種類で分けて置き、FN_1〜FN_4 で共有する。全 24 件の `@wip` は外し済み
+- データはサーバーのメモリ (`server/store.ts`)。E2E は各シナリオの前に `POST /api/__test__/reset` で空にし、`/api/__test__/shops`・`/api/__test__/reviews` で店舗とレビューを名前で入れる
 - 平均評価は FN_2 のレビューから求める。FN_1 はレビューの評価と公開状態だけを読み、レビューの投稿・通報は FN_2 に任せる
 
 ## 2. ファイル構成
@@ -27,31 +27,31 @@ architecture.md §1 の構成のうち、FN_1 が作る・触るもの。
 
 | 置き場所 | 中身 | PBI |
 | :-- | :-- | :-- |
-| `shared/types.ts` | 都道府県・チーム・ユニフォーム・店舗の要約・店舗詳細・評価の型 | PBI-00 |
-| `server/seed/` | 47 都道府県 (コード・名称・地方・代表地点の緯度経度)、チーム、ユニフォーム、サンプルの店舗 | PBI-00 |
-| `server/store.ts` | 都道府県・チーム・ユニフォーム・店舗・レビュー (評価・公開状態) を持つ | PBI-00 |
-| `server/app.ts`・`server/main.ts` | Hono の組み立てと起動 | PBI-00 |
-| `server/routes/testing.ts` | `E2E=1` のときだけのデータの初期化・投入 | PBI-00 |
+| `shared/types.ts` | 都道府県・チーム・ユニフォーム・店舗の要約 (`ShopSummary`)・店舗詳細 (`ShopDetail`)・評価 (`Rating`)・`Page<T>` の型 | PBI-00 |
+| `server/seed/` | `prefectures.ts` (47 都道府県のコード・名称・地方・県庁所在地・緯度経度)、`teams.ts` (チーム 16 件と 2026 シーズンの 4 種別のユニフォーム)、`sample.ts` (起動時のサンプルの店舗・レビュー・通販リンク) | PBI-00 |
+| `server/store.ts` | 都道府県・チーム・ユニフォーム・店舗・レビュー (評価・状態) を持つ。`shopSummary` で平均評価を付ける | PBI-00 |
+| `server/app.ts`・`server/main.ts`・`server/deps.ts`・`server/clock.ts` | Hono の組み立てと起動、ルートが共有する状態、時計 | PBI-00 |
+| `server/routes/testing.ts` | `E2E=1` のときだけ。`/api/__test__/reset`・`shops`・`reviews`・`listings`・`clock`・`stats` | PBI-00 |
 | `server/domain/rating.ts` | 平均評価 | PBI-00 |
-| `server/domain/shops.ts` | 一覧の並び順 (PBI-11)、検索 (PBI-21)、URL の範囲外の値 (PBI-22)、取扱ユニフォームの並び (PBI-31) | PBI-11・21・22・31 |
+| `server/domain/shops.ts`・`server/domain/text.ts` | 一覧の並び順 `compareShops` (PBI-11)、検索 `matchesShop` と上限 `KEYWORD_MAX` (PBI-21)、URL の範囲外の値 `parseShopQuery` (PBI-22)、前後の空白と文字数 (`trimmed`・`length`)。取扱ユニフォームの並びは `server/routes/shops.ts` に置いた (PBI-31) | PBI-11・21・22・31 |
 | `server/routes/shops.ts` | `/api/shops` (PBI-11・21・22)、`/api/shops/:id` (PBI-31)、`/api/prefectures`・`/api/teams` (PBI-21) | PBI-11・21・22・31 |
-| `src/App.tsx`・`src/api.ts`・`src/format.ts` | 経路・ヘッダー、API の呼び出し、評価と住所の表示の形 | PBI-00 |
-| `src/features/shop-map/` | SCR-FN1-01 (地図・リスト・検索条件・URL) | PBI-00 (見出しだけ)・11・21・22 |
-| `src/features/shop-detail/` | SCR-FN1-02 | PBI-31 |
-| `tests/unit/` | `server/domain/` と `server/seed/`・`src/format.ts` の単体テスト | 各 PBI |
-| `e2e/steps/fn1-shop-map/` | ステップ定義。共通 (PBI-00) と Feature ごとのファイルに分け、並行作業でぶつからないようにする | 各 PBI |
+| `src/App.tsx`・`src/api.ts`・`src/format.ts`・`src/Field.tsx` | 経路・ヘッダー・フッター、API の呼び出し (`ApiError`)、評価の表示の形 (`formatAverage`・`formatRatingShort`)、ラベル付きの選択欄 | PBI-00 |
+| `src/features/shop-map/` | SCR-FN1-01。`MapPage.tsx` (検索条件・URL・状態)、`ShopMap.tsx` (地図・ピン・ポップアップ)、`ShopList.tsx` (リスト) | PBI-00 (見出しだけ)・11・21・22 |
+| `src/features/shop-detail/ShopDetailPage.tsx` | SCR-FN1-02 | PBI-31 |
+| `tests/unit/shops.test.ts`・`tests/unit/rating.test.ts` | `server/domain/shops.ts`・`rating.ts` の単体テスト | 各 PBI |
+| `e2e/steps/` | ステップ定義。`fixtures.ts` (各シナリオの前の初期化・地図タイルの遮断・「…」の引数)、`data.steps.ts` (データの投入)、`ui.steps.ts` (画面の共通操作・取得の失敗)、`shop.steps.ts` (地図・リスト・店舗詳細) | 各 PBI |
 
 ## 3. API
 
 | メソッド・パス | 応答 | 異常時 | PBI |
 | :-- | :-- | :-- | :-- |
-| GET `/api/shops` | 200 `{ shops, total }`。全店舗を都道府県コード順・店舗名順に並べ、各店舗に平均評価と公開中のレビュー件数を付ける | 0 件は 200 で `shops` が空、`total` が 0 | PBI-11 |
-| GET `/api/shops?q=&pref=&team=` | 200 `{ shops, total }`。3 条件の AND | `pref` が 1〜47 の外、`team` が存在しないときは、その条件なしで 200 | PBI-21・22 |
+| GET `/api/shops` | 200 `{ items, total }`。全店舗を都道府県コード順・店舗名順に並べ、各店舗に平均評価と公開中のレビュー件数 (`rating`) を付ける | 0 件は 200 で `items` が空、`total` が 0 | PBI-11 |
+| GET `/api/shops?q=&pref=&team=` | 200 `{ items, total }`。3 条件の AND | `pref` が 1〜47 の外、`team` が存在しないときは、その条件なしで 200。前後の空白を除いた `q` が 51 文字以上なら 400 `{ errors: { q } }` | PBI-21・22 |
 | GET `/api/shops/:id` | 200。店舗詳細 (取扱チーム名、取扱ユニフォームを並べたもの、平均評価・件数) | 存在しない ID は 404 | PBI-31 |
 | GET `/api/prefectures` | 200。47 件、コード順 | — | PBI-21 |
 | GET `/api/teams` | 200。全チーム (リーグ付き) | — | PBI-21 |
 
-`/api/shops` はキーワードの文字数を検証しない (画面だけで検証する。architecture.md §3)。
+キーワードの文字数は画面で検証し、API を呼ばない。API も同じ上限で 400 を返す (URL を直接開いたときの守り。spec.md §9 U-05)。
 
 ## 4. 異常系とバリデーションの設計
 
@@ -67,7 +67,7 @@ architecture.md §1 の構成のうち、FN_1 が作る・触るもの。
 | 店舗詳細が 404 | 画面 | 「店舗が見つかりません」と「マップに戻る」だけ | FR-W-08 |
 | 店舗詳細の取得が失敗 (通信の失敗・5xx) | 画面 | 「店舗情報を取得できませんでした。時間をおいて再度お試しください」 | FR-W-09 |
 
-「登録されている店舗はありません」と「条件に合う店舗が見つかりません」は、検索条件 (前後の空白を除いたキーワード・都道府県・チーム) が全て無いかで分ける。検索条件があり、かつ店舗が 1 件も登録されていないときにどちらを出すかは spec.md §9 の U-10 で、決まるまで RED に入れない。
+「登録されている店舗はありません」と「条件に合う店舗が見つかりません」は、検索条件 (前後の空白を除いたキーワード・都道府県・チーム) が全て無いかで分ける。検索条件があり、かつ店舗が 1 件も登録されていないときは「条件に合う店舗が見つかりません」を出す (spec.md §9 U-10。PRD 未記載)。
 
 ## 5. 実装フェーズ (PBI)
 
@@ -89,9 +89,9 @@ architecture.md §1 の構成のうち、FN_1 が作る・触るもの。
 | :-- | :-- | :-- |
 | 単体テスト | `npm test` | 全て PASS |
 | 型チェック | `npm run typecheck` | エラー 0 件 |
-| E2E | `npm run e2e` | `@wip` を外した Scenario が全て PASS |
+| E2E | `npm run e2e` | FN_1 の 24 件を含む全 Scenario が PASS |
 | 打鍵 | [test-manual.md](./test-manual.md) | 各 PBI に割り当てた TM の項目の期待結果どおり |
 
 ## 7. 未確定事項
 
-PRD の Q-01 (キーワードの上限 50 文字) は仮の値で実装する。値が変わったら FR-14・FR-W-04 と PBI-21 のタスクを直す。spec.md §9 の U-01〜U-10 は PRD に定めが無いため、決まるまでタスクの RED に入れない。特に U-01 (Scenario 2.1.1.2 と一致規則の食い違い) は、PBI-21 の E2E を有効にする前に PRD で決める必要がある。
+PRD の Q-01 (キーワードの上限 50 文字) は仮の値で実装した (`KEYWORD_MAX`、画面の `MapPage.tsx` にも同じ値)。値が変わったら FR-14・FR-W-04 と PBI-21 のタスクを直す。U-01 (Scenario 2.1.1.2 と一致規則の食い違い) は PRD の修正で解消した。U-02〜U-10 は実装で扱いを決めたが PRD には無い (spec.md §9)。PRD に足すかは人が決める。

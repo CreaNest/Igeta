@@ -15,16 +15,19 @@ meta:
 **対応 E2E シナリオ**: — (共通のステップ定義だけを作る)
 **依存**: なし
 **DoD**: 配下タスクが全て PASS ＋ `npm run dev` で店舗マップの見出しとヘッダーが出る ＋ この PBI 単独で PR を出せる
+**状況**: 実装は全て済み。単体テスト `seed.test.ts`・`store.test.ts`・`routes/testing.test.ts`・`format.test.ts` は作っていないので、T001・T002・T004・T005 は `[ ]` のまま
 
 1 つの Feature でしか使わないもの (検索・取扱ユニフォームの並び・各 API) はここに置かず、その Feature の PBI に置く。
 
-参考にする既存の実装: なし (`examples/uniform-map` にまだコードが無い)。構成は [architecture.md](../../../architecture.md) §1 に従う。
+参考にする既存の実装: なし (起案のときはコードが無かった)。構成は [architecture.md](../../../architecture.md) §1 に従う。
 
 ## タスク
 
 ### T001 マスタのデータと共有の型
 
-- [ ] 対象: `shared/types.ts`、`server/seed/prefectures.ts`、`server/seed/teams.ts`、`server/seed/uniforms.ts`、`tests/unit/seed.test.ts`
+- [ ] 対象: `shared/types.ts`、`server/seed/prefectures.ts`、`server/seed/teams.ts` (ユニフォームも持つ。`uniforms.ts` は作らなかった)、`tests/unit/seed.test.ts`
+
+実装は済み。種別は内部の値 `home`・`away`・`third`・`gk` と表示名 `KIND_LABEL` に分けた。チームは 16 件、ユニフォームは全チームの 2026 シーズンの 4 種別。単体テスト `tests/unit/seed.test.ts` は無い
 
 **RED**
 
@@ -47,7 +50,9 @@ meta:
 
 ### T002 メモリ上のストアとサンプルの店舗
 
-- [ ] 対象: `server/store.ts`、`server/seed/shops.ts`、`tests/unit/store.test.ts`
+- [ ] 対象: `server/store.ts`、`server/seed/sample.ts` (`shops.ts` は作らず、店舗・レビュー・通販リンクのサンプルをまとめた)、`tests/unit/store.test.ts`
+
+実装は済み。ストアは `Map` で持ち、`clear()` が店舗・レビュー・通販リンクを空にする。レビューの状態は `public`・`hidden_report`・`hidden_admin` (FN_2 PBI-00)。起動時のサンプルは 47 都道府県に 1 件ずつと人口の多い 9 地域にもう 1 件。単体テスト `tests/unit/store.test.ts` は無い
 
 **RED**
 
@@ -55,11 +60,11 @@ meta:
 - 店舗の各件 → 都道府県コードが 1〜47、取扱チーム ID と取扱ユニフォーム ID が既存のものを指す
 - 営業時間・電話番号・取扱チームが無い店舗 → 持てる (PRD §6-2 の「未登録」の元)
 - 初期化 → 店舗とレビューが 0 件になり、都道府県・チーム・ユニフォームは残る
-- レビュー → 店舗 ID・評価 (1〜5)・公開状態 (公開中 / 非表示) を持てる
+- レビュー → 店舗 ID・評価 (1〜5)・状態 (`public` / `hidden_report` / `hidden_admin`) を持てる
 
 **GREEN**
 
-1. ストアは都道府県・チーム・ユニフォーム・店舗・レビューを配列で持つ。FN_1 はレビューのうち店舗 ID・評価・公開状態だけを読む。レビューの他の項目は FN_2 が足す
+1. ストアは都道府県・チーム・ユニフォームを配列で、店舗・レビュー・通販リンクを `Map` で持つ。FN_1 はレビューのうち店舗 ID・評価・状態だけを読む (`publicReviews`)。レビューの他の項目は FN_2 が足す
 2. ストアは `server/app.ts` が受け取る (architecture.md §1)。テストごとに新しいストアを作れるようにする
 3. 初期化は店舗とレビューを空にする。何度呼んでも同じ結果になる (冪等)
 4. サンプルの店舗は全 47 都道府県に置く
@@ -69,7 +74,9 @@ meta:
 
 ### T003 平均評価
 
-- [ ] 対象: `server/domain/rating.ts`、`tests/unit/domain/rating.test.ts`
+- [x] 対象: `server/domain/rating.ts`、`server/store.ts` (`publicReviews`・`shopSummary`)、`tests/unit/rating.test.ts`
+
+単体テストは 0 件・4・4・5・4・4・4・5・1・2。非表示を数えないことは E2E (FN_2 Scenario 3.1.2.2 など) で確かめる
 
 **RED**
 
@@ -92,7 +99,9 @@ meta:
 
 ### T004 API の土台と E2E 用のデータ投入
 
-- [ ] 対象: `server/app.ts`、`server/main.ts`、`server/routes/testing.ts`、`tests/unit/routes/testing.test.ts`
+- [ ] 対象: `server/app.ts`、`server/main.ts`、`server/deps.ts`、`server/routes/testing.ts`、`tests/unit/routes/testing.test.ts`
+
+実装は済み。テスト専用 API は `POST /api/__test__/reset` (`{ sample }`。データ・時計・ログイン状態を戻す)・`shops`・`reviews`・`listings` (名前で投入)・`clock` (`{ advanceMinutes }`)・`GET /api/__test__/stats` (件数)。単体テスト `tests/unit/routes/testing.test.ts` は無い。本文が JSON でないときは 400 にしておらず、Hono の既定の 500 になる (E2E だけが呼ぶので実害は無い)
 
 **RED**
 
@@ -114,7 +123,9 @@ meta:
 
 ### T005 画面の土台と表示の形
 
-- [ ] 対象: `src/App.tsx`、`src/api.ts`、`src/format.ts`、`src/features/shop-map/ShopMapPage.tsx`、`tests/unit/format.test.ts`
+- [ ] 対象: `src/App.tsx`、`src/api.ts`、`src/format.ts`、`src/features/shop-map/MapPage.tsx` (`ShopMapPage.tsx` ではない)、`tests/unit/format.test.ts`
+
+実装は済み。評価の形は E2E (Scenario 1.1.2.1・1.1.2.3・3.1.2.1) で確かめている。単体テスト `tests/unit/format.test.ts` は無い。ヘッダーの「店舗マップ」(FR-28) の E2E も無い
 
 **RED**
 
@@ -128,29 +139,29 @@ meta:
 
 1. 経路に `/` (SCR-FN1-01) と `/shops/:id` (SCR-FN1-02、中身は T009) を置く
 2. 全画面のヘッダーに「店舗マップ」(→ `/`) と「ネット販売一覧」、フッターに「運営管理」を置く (PRD 概要 §2)。後の 2 つの行き先は FN_3・FN_4 が作る
-3. `src/format.ts` に評価の要約・店舗詳細の評価・住所の表示の形を置く。文言は PRD のまま
-4. `src/api.ts` は `/api` を呼び、2xx 以外と通信の失敗を区別できる結果を返す。404 は「見つからない」として区別する (FR-W-08 で使う)
+3. `src/format.ts` に評価の要約 (`formatRatingShort`)・店舗詳細の評価 (`formatAverage`)・日付・価格の表示の形を置く。住所の連結は画面で行う。文言は PRD のまま
+4. `src/api.ts` は `/api` を呼び、2xx 以外は `ApiError` (`status`・`errors`) を投げる。通信の失敗は `status` 0。404 は `status` で区別する (FR-W-08 で使う)
 5. 店舗マップの画面は見出しだけを出す。地図・リストは PBI-11 で足す
 
 **REFACTOR**: `npm test` が PASS、`npm run typecheck` のエラーが 0 件、`npm run dev` で `/` に見出しが出る
 
 ### T006 E2E の共通ステップ
 
-- [ ] 対象: `e2e/steps/fn1-shop-map/common.steps.ts`、`e2e/steps/fn1-shop-map/fixtures.ts`
+- [x] 対象: `e2e/steps/fixtures.ts`、`e2e/steps/data.steps.ts`、`e2e/steps/ui.steps.ts` (`e2e/steps/` 直下に置き、FN_1〜FN_4 で共有する)
 
 **RED**
 
-- 各 Scenario の前 → `/api/__test__/*` で店舗とレビューが 0 件になる
-- 「{店舗名}(都道府県) が登録されている」→ その店舗が投入される
-- 「{店舗名}に評価 4 と 5 のレビューがある」→ 公開中のレビューが投入される
-- 「{店舗名}にレビューが無い」→ その店舗のレビューは 0 件
-- 「店舗情報の取得が失敗する」→ ブラウザから `/api/shops` への通信が 500 を返す
+- 各 Scenario の前 → `POST /api/__test__/reset` で店舗・レビュー・通販リンクが 0 件になる (`fixtures.ts` の自動の fixture)。地図タイルの通信は止める
+- 「次の店舗が登録されている:」(表) → `POST /api/__test__/shops` でその店舗が投入される
+- 「「{店舗名}」に次のレビューがある:」(表) → `POST /api/__test__/reviews` で公開中のレビューが投入される
+- 「店舗が1件も登録されていない」→ 何も投入しない
+- 「「店舗情報」の取得が失敗する」→ ブラウザから `/api/shops` への通信を中断する (`route.abort`)
 
 **GREEN**
 
 1. Scenario の文言は `e2e/features/fn1-shop-map.feature` (別担当) のものに合わせる。文言を変えるときは別担当と合わせる
 2. 店舗の投入は、Scenario に書かれていない項目 (緯度経度など) を固定の架空の値で埋める
-3. 取得の失敗は、ブラウザ側で `/api/shops` の通信を差し替えて作る。サーバーは変えない
+3. 取得の失敗は、ブラウザ側で `/api/shops` の通信を中断して作る。サーバーは変えない
 4. 各 Scenario の前に初期化を呼ぶ。Scenario 同士でデータを共有しない
 
-**REFACTOR**: `npm run e2e` が、`@wip` の付いた Scenario を流さずに終わる
+**REFACTOR**: `npm run e2e` が通る (feature に `@wip` は残っていない)
