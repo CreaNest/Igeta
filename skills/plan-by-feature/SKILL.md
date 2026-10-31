@@ -20,7 +20,7 @@ Issue は機能単位なのに、タスクはレイヤー単位で対応が取�
 | Feature (Issue 1 件) | Issue (Projects の項目)、`tasks/pbi-XX-*.md`、PR |
 
 PBI の進み具合 (状態) はファイルに書かず、GitHub Issue と Projects が持つ (Igeta の ADR-0019)。
-ファイルは作業の中身だけを書き、先頭で Issue を指す。
+ファイルは作業の中身だけを書き、先頭で Issue を指す。タスク行にチェックボックスを置かない (`- T001 …`)。
 
 プロジェクトに計画・タスクの型や規約があれば、それに従う。このスキルは**タスクを分ける軸**だけを定め、
 それ以外 (TDD の記法、検証コマンド、並列フラグ、ID 形式、承認の流れ) はプロジェクトの規約に任せる。
@@ -70,7 +70,7 @@ PBI の中に、その Feature の受け入れに必要なものを上から下�
 | ファイル | 書くもの | 書かないもの |
 |---|---|---|
 | `tasks.md` | 共通規約、FR ↔ Feature 対応表、PBI 一覧 (各ファイルへのリンク)、依存関係 | 個別のタスク |
-| `tasks/pbi-XX-*.md` | 先頭の Issue の URL、PBI ヘッダ、配下のタスク | 他の PBI のタスク、進み具合 (チェックの付け外し・「状況:」の文) |
+| `tasks/pbi-XX-*.md` | 先頭の `**Issue**:`、PBI ヘッダ、配下のタスク | 他の PBI のタスク、進み具合 (チェックボックス・「状況:」の文) |
 
 タスク ID は**全ファイル通しの連番**にする。ファイルごとに振り直すと、ファイルをまたぐ参照が壊れる。
 プロジェクトの tasks の型 (行形式・ID 形式) があれば、その形式で通し番号にする。
@@ -80,7 +80,7 @@ PBI の中に、その Feature の受け入れに必要なものを上から下�
 ```markdown
 ## PBI-11: Feature 1.1 <名称> [P]
 
-**Issue**: <手順 8 で作った Issue の URL。承認前は「未起票」>
+**Issue**: 未起票
 **PRD**: EPIC 1 > Feature 1.1
 **対応 FR**: FR-01, FR-02, FR-W-01
 **対応 E2E シナリオ**: 1.1.1.1〜1.1.2.3
@@ -88,6 +88,7 @@ PBI の中に、その Feature の受け入れに必要なものを上から下�
 **DoD**: 配下タスクが全て PASS ＋ 対応 E2E シナリオの @wip を解除 ＋ この PBI 単独で PR を出せる
 ```
 
+- `**Issue**:` は、承認前は `未起票`、承認後は手順 8 で作った Issue の URL にする。空にしない。
 - 依存のない PBI 同士は `[P]` (並列可) を付ける。
 - DoD には「テストが通った」だけでなく、「対応する E2E シナリオを有効化した」「単独で PR を出せる」を含める。
 
@@ -122,17 +123,21 @@ plan.md には方針、ファイル構成、API の一覧、異常系のバリ�
 ### 8. 承認を得たら、PBI ごとに Issue を作り Projects に載せる
 
 承認された PBI ごとに Issue を 1 件作り、Projects に載せ、PBI ファイルの先頭に URL を書く。
-状態 (未着手・作業中・完了など) は Projects の項目だけが持つ。PBI の PR の本文に `Closes #<番号>` を書き、merge で閉じる。
+状態 (未着手・作業中・完了など) は Projects の項目だけが持つ。Issue を作るのは承認の後 (却下された計画の Issue を残さないため)。PBI の PR の本文に `Closes #<番号>` を書き、merge で閉じる。
 
 ```bash
+# 載せる先を確かめる (1 回だけ)。権限が無ければ先に `gh auth refresh -s project`
+owner=$(gh repo view --json owner --jq .owner.login)
+gh project list --owner "$owner" --format json --jq '.projects[] | "\(.number)\t\(.title)"'
 # PBI 1 つにつき 1 回。本文は PBI ファイルへのリンク・依存・DoD (タスクは写さない)
 url=$(gh issue create --title "PBI-11: Feature 1.1 <名称>" --body-file <本文のファイル>)
-# Projects に載せる。権限が無ければ先に `gh auth refresh -s project`
-gh project item-add <Project の番号> --owner <owner> --url "$url"
+gh project item-add <Project の番号> --owner "$owner" --url "$url"
 ```
 
-- `gh` が失敗したら、その PBI を「未起票」のまま止め、失敗した PBI とエラーを人に返す。ファイルの URL を推測で埋めない。
-- タスクの行頭のチェックボックスは行形式の印で、付け外ししない。進み具合はファイルに書かない。
+- Project の番号は、プロジェクトの規約か人の指示に書かれたものを使う。候補が複数あって決まらなければ、推測で選ばず人に聞く。
+- Project が 1 つも無い repo は、Issue だけを作って進めてよい (状態は Issue の open / closed だけになる)。Project が無いことを人への報告に書く。Project を作るかは人が決める。
+- `gh` が失敗したら、その PBI を `未起票` のまま止め、失敗した PBI とエラーを人に返す。ファイルの URL を推測で埋めない。
+- タスク行にチェックボックスを置かない。PBI ファイル内の `- [x] 対象:` のような確認項目のチェックも置かず、確認の事実は Issue に書く。
 
 ## 再計画のとき
 
@@ -157,9 +162,9 @@ gh project item-add <Project の番号> --owner <owner> --url "$url"
 - [ ] tasks.md が目次になっていて、全 PBI がファイルに分割され、リンクされている。
 - [ ] タスク ID が全ファイル通しの連番になっている。
 - [ ] PBI-90 のタスクに、Feature に割り当てられない理由が書いてある。
-- [ ] PBI ファイルに進み具合 (チェックの付け外し・「状況:」の文) が無い。
+- [ ] PBI ファイルに進み具合 (チェックボックス・「状況:」の文) が無く、`**Issue**:` が `未起票` か URL になっている。
 - [ ] 人の承認を得るまで、実装に進んでいない。
 
 承認の後 (手順 8) は、次も満たす。
 
-- [ ] 全 PBI ファイルの先頭に Issue の URL があり、その Issue が Projects に載っている。
+- [ ] 全 PBI ファイルの `**Issue**:` が Issue の URL で、Project がある repo では、その Issue が Project に載っている。
