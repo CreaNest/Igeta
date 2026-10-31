@@ -52,6 +52,12 @@ graph LR
   class adr-0014-templates-tree adr
   adr-0015-trace-check["ADR-0015 設計書のつながり (ID の上流・下流) を検査する — 新設の TraceCheck が既存の部品を import し、基準ファイルで段階的に厳しくする (proposed)"]
   class adr-0015-trace-check adr
+  adr-0016-igeta-docs-no-client-dir["ADR-0016 Igeta 自身の docs に client/ を置かない — 顧客と合意する文書を持つ repo だけが作る (proposed)"]
+  class adr-0016-igeta-docs-no-client-dir adr
+  adr-0017-mobile-ios-is-unchecked-leaf["ADR-0017 templates/mobile/ios は 4 層の鏡の木の検査対象外の葉 — 使う案件が出たときに決め直す (proposed)"]
+  class adr-0017-mobile-ios-is-unchecked-leaf adr
+  adr-0018-docs-folders-exempt-from-file-count-rule["ADR-0018 docs フォルダには 1 フォルダの本体 7 ファイルの規則を掛けない — 文書は文書モデルの規則で管理する (proposed)"]
+  class adr-0018-docs-folders-exempt-from-file-count-rule adr
   agreement-ledger["顧客との合意台帳の形 (提出・承認・その後の変更)"]
   class agreement-ledger explanation
   ai-handbook-explanation-index["explanation — 索引"]
@@ -168,6 +174,11 @@ graph LR
   adr-0008-human-approval-scope ==> adr-0013-decision-status-folders
   adr-0002-role-boundary-invariants ==> adr-0015-trace-check
   adr-0004-folder-internal-structure-and-growth ==> adr-0015-trace-check
+  adr-0001-document-role-directories ==> adr-0016-igeta-docs-no-client-dir
+  adr-0009-kind-placement ==> adr-0016-igeta-docs-no-client-dir
+  adr-0014-templates-tree ==> adr-0017-mobile-ios-is-unchecked-leaf
+  adr-0004-folder-internal-structure-and-growth ==> adr-0018-docs-folders-exempt-from-file-count-rule
+  adr-0014-templates-tree ==> adr-0018-docs-folders-exempt-from-file-count-rule
   provenance-and-agreement ==> agreement-ledger
   requirements ==> audience-directories
   human-review-layer ==> audience-layers
@@ -289,6 +300,9 @@ graph LR
 - **adr-0013-decision-status-folders** _(proposed)_ — [ADR-0013 決定の状態は承認の記録だけが変える — 状態でフォルダを分け、索引に印・根拠・持ち主を出す](person/decisions/proposed/0013-decision-status-folders.md)
 - **adr-0014-templates-tree** _(proposed)_ — [ADR-0014 templates/ の第 1 階層は「利用 repo のどこへ写すか」で分け、足すときは同じ PR で古いものを退かす](person/decisions/proposed/0014-templates-tree.md)
 - **adr-0015-trace-check** _(proposed)_ — [ADR-0015 設計書のつながり (ID の上流・下流) を検査する — 新設の TraceCheck が既存の部品を import し、基準ファイルで段階的に厳しくする](person/decisions/proposed/0015-trace-check.md)
+- **adr-0016-igeta-docs-no-client-dir** _(proposed)_ — [ADR-0016 Igeta 自身の docs に client/ を置かない — 顧客と合意する文書を持つ repo だけが作る](person/decisions/proposed/0016-igeta-docs-no-client-dir.md)
+- **adr-0017-mobile-ios-is-unchecked-leaf** _(proposed)_ — [ADR-0017 templates/mobile/ios は 4 層の鏡の木の検査対象外の葉 — 使う案件が出たときに決め直す](person/decisions/proposed/0017-mobile-ios-is-unchecked-leaf.md)
+- **adr-0018-docs-folders-exempt-from-file-count-rule** _(proposed)_ — [ADR-0018 docs フォルダには 1 フォルダの本体 7 ファイルの規則を掛けない — 文書は文書モデルの規則で管理する](person/decisions/proposed/0018-docs-folders-exempt-from-file-count-rule.md)
 
 ### design
 
