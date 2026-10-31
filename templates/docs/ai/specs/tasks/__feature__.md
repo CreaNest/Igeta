@@ -45,13 +45,13 @@ relates_to: [sequence-spec, test-spec]
 
 <!-- 依存の追加・設定・scaffold。ここが終わるまで他 Phase は始められない -->
 
-- T001 [FN-000] <scaffold / 依存追加> (`<path>`)
+- T001 [FN-000] <scaffold / 依存追加> (`<path/to/file.ts>`)
 
 ## Phase 2 Foundational
 
 <!-- 複数ユーザーストーリーが共有する土台 (schema / port / 共通エラー)。ここを飛ばすと後で全部書き直す -->
 
-- T010 [FN-000] <共通基盤> (`<path>`)
+- T010 [FN-000] <共通基盤> (`<path/to/file.ts>`)
 
 ## Phase 3+ User Story
 
@@ -59,14 +59,14 @@ relates_to: [sequence-spec, test-spec]
 
 ### US-1 <ストーリー名> (FN-001)
 
-- T100 [P] [FN-001] <ドメイン> (`<path>`)
-- T101 [FN-001] <ユースケース> (`<path>`)
+- T100 [P] [FN-001] <ドメイン> (`<path/to/file.ts>`)
+- T101 [FN-001] <ユースケース> (`<path/to/file.ts>`)
 
 ## Polish
 
 <!-- 仕上げ。ここに「あとで直す」を積まない (原則: サイレント縮退禁止)。積むなら person の「決めてほしいこと」へ返す -->
 
-- T900 [FN-001] <ログ・監査・文言の整合> (`<path>`)
+- T900 [FN-001] <ログ・監査・文言の整合> (`<path/to/file.ts>`)
 
 ## 依存と並列
 
