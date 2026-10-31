@@ -448,7 +448,7 @@ describe('TaxonomyGuideSync: 表を書き換えると、食い違いを見つけ
   });
 
   it('kind の削除・追加・重複', () => {
-    assert.ok(found(mutate('| ai | tasks | `ai/specs/tasks/NN-slug.md` | — |\n', ''), 'ROLE_OF_KIND にあって表に無い kind: tasks'));
+    assert.ok(found(mutate('| ai | tasks | `ai/specs/tasks/NN-slug.md` (作業の中身だけを書き、先頭に PBI の GitHub Issue の URL を書く。進み具合は書かない。ADR-0019) | — |\n', ''), 'ROLE_OF_KIND にあって表に無い kind: tasks'));
     assert.ok(found(mutate('| client | delivery-chapter / proposal |', '| client | delivery-chapter / proposal / newsletter |'), '表にあって ROLE_OF_KIND に無い kind: newsletter'));
     assert.ok(found(mutate('| ai | tasks |', '| ai | tasks / glossary |'), '表の kind が重複している: glossary'));
   });

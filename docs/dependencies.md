@@ -58,6 +58,8 @@ graph LR
   class adr-0017-mobile-ios-is-unchecked-leaf adr
   adr-0018-docs-folders-exempt-from-file-count-rule["ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す (proposed)"]
   class adr-0018-docs-folders-exempt-from-file-count-rule adr
+  adr-0019-task-progress-in-github-issues["ADR-0019 task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す (proposed)"]
+  class adr-0019-task-progress-in-github-issues adr
   agreement-ledger["顧客との合意台帳の形 (提出・承認・その後の変更)"]
   class agreement-ledger explanation
   ai-handbook-explanation-index["explanation — 索引"]
@@ -179,6 +181,8 @@ graph LR
   adr-0014-templates-tree ==> adr-0017-mobile-ios-is-unchecked-leaf
   adr-0004-folder-internal-structure-and-growth ==> adr-0018-docs-folders-exempt-from-file-count-rule
   adr-0014-templates-tree ==> adr-0018-docs-folders-exempt-from-file-count-rule
+  adr-0009-kind-placement ==> adr-0019-task-progress-in-github-issues
+  adr-0008-human-approval-scope ==> adr-0019-task-progress-in-github-issues
   provenance-and-agreement ==> agreement-ledger
   requirements ==> audience-directories
   human-review-layer ==> audience-layers
@@ -233,6 +237,7 @@ graph LR
   adr-0009-kind-placement -.- audience-directories
   adr-0013-decision-status-folders -.- adr-0009-kind-placement
   adr-0014-templates-tree -.- adr-0012-persistence-library
+  adr-0019-task-progress-in-github-issues -.- adr-0013-decision-status-folders
   agreement-ledger -.- coverage-and-learning
   agreement-ledger -.- export-deliverable
   audience-layers -.- provenance-and-agreement
@@ -303,6 +308,7 @@ graph LR
 - **adr-0016-igeta-docs-no-client-dir** _(proposed)_ — [ADR-0016 Igeta 自身の docs に client/ を置かない — 顧客と合意する文書を持つ repo だけが作る](person/decisions/proposed/0016-igeta-docs-no-client-dir.md)
 - **adr-0017-mobile-ios-is-unchecked-leaf** _(proposed)_ — [ADR-0017 templates/mobile/ios は 4 層の鏡の木の検査対象外の葉 — 使う案件が出たときに決め直す](person/decisions/proposed/0017-mobile-ios-is-unchecked-leaf.md)
 - **adr-0018-docs-folders-exempt-from-file-count-rule** _(proposed)_ — [ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す](person/decisions/proposed/0018-docs-folders-exempt-from-file-count-rule.md)
+- **adr-0019-task-progress-in-github-issues** _(proposed)_ — [ADR-0019 task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す](person/decisions/proposed/0019-task-progress-in-github-issues.md)
 
 ### design
 

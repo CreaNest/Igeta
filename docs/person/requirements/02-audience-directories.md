@@ -107,7 +107,7 @@ kind → 置き場所の対応の正本 (REQ-102)。決定の記録は ADR-0009�
 | ai | crosscutting / code-definitions / messages / i18n / infra-design / secrets-management / external-integration / test-plan / domain-overview / aggregate-map | `ai/specs/shared/NN-*.md` (固定番号) | — |
 | ai | context-contract | `ai/specs/<c>/contract.md` | — |
 | ai | api-spec / table-spec / domain-model / sequence-spec / state-machine / module-spec / job / test-spec | `ai/specs/<c>/{api,tables,domain,sequences,state-machines,modules,jobs,tests}/NN-slug.md` | — |
-| ai | tasks | `ai/specs/tasks/NN-slug.md` | — |
+| ai | tasks | `ai/specs/tasks/NN-slug.md` (作業の中身だけを書き、先頭に PBI の GitHub Issue の URL を書く。進み具合は書かない。ADR-0019) | — |
 | ai | guide / explanation / runbook / implementation-order | `ai/handbook/{how-to,explanation,runbooks}/NN-slug.md` (implementation-order は `how-to/02-implementation-order.md`) | — |
 | ai | document-taxonomy / human-review / provenance-workflow | 利用 repo には置かない。`AGENTS.md` と docs/README.md から、版に固定した Igeta の手引きを指す | — |
 | client | delivery-chapter / proposal | `client/delivery/<提出物名>/` / `client/proposals/<year>/NN-slug.md` | — |
@@ -122,6 +122,7 @@ kind → 置き場所の対応の正本 (REQ-102)。決定の記録は ADR-0009�
 | `person/design/shared/` の固定の文書が 100 行を超えた | 行を、属するまとまりの `person/design/<c>/NN-<kind>.md` へ移す (行の移動の扱いは ADR-0006 決定 7) |
 | `person/requirements/01-requirements.md` が 150 行を超えた | まとまりごとに `person/requirements/NN-<c>.md` へ分ける (同上) |
 | `ai/specs/tasks/`・`ai/handbook/` の 3 フォルダが 15 本を超えた | まとまりの下位フォルダ (`shared` を含む) へ全部移す。`shared` が 15 本を超えたら違反のまま |
+| docs/ の外に置く物 | task の進み具合は GitHub Issue (1 PBI = 1 件) と Projects (状態) に置く。kind ではなく、上の 47 に数えない。起票と状態の更新は AI が行ってよい (ADR-0019) |
 
 ## 8. 人の文書の冒頭の図 (正本)
 
