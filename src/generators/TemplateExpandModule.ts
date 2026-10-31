@@ -54,9 +54,17 @@ export interface ExpandPlan {
 /** 変種が展開される側 (apps/<app>/ の下の path) */
 export const sideOf = (variant: TemplateVariant): 'backend' | 'frontend/admin' => (variant === 'frontend' ? 'frontend/admin' : 'backend');
 
+/** 変種の雛形の置き場 (templates/ からの相対)。templateBaseDir と TemplatesRegistry が、この 1 つの表を読む */
+export const VARIANT_FOLDERS: Readonly<Record<TemplateVariant, string>> = {
+  hono: 'backend/hono',
+  nestjs: 'backend/nestjs',
+  rust: 'backend/rust',
+  frontend: 'frontend/admin',
+};
+
 /** 変種の雛形の根 (templates/backend/<変種> か templates/frontend/admin) */
 export const templateBaseDir = (igetaRoot: string, variant: TemplateVariant): string =>
-  variant === 'frontend' ? join(igetaRoot, 'templates/frontend/admin') : join(igetaRoot, 'templates/backend', variant);
+  join(igetaRoot, 'templates', VARIANT_FOLDERS[variant]);
 
 const VARIANTS: ReadonlySet<string> = new Set(['hono', 'nestjs', 'rust']);
 
