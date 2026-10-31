@@ -95,12 +95,12 @@ relates_to: [test-decision-status]
 
 | 本 | 中身 | 入る時点で緑な理由 |
 |---|---|---|
-| 1 | `src/core/decision/` (DS1〜DS14)・索引の 4 つの表・`Role.ts` は旧い `<年>/` と新しい 4 フォルダの両方を許す・要件定義書 02 §7・ガイドを同時に直す | 状態のフォルダが無い repo (Igeta・八ヶ岳) は DS12 の警告だけ。`Role.ts` が両方を許すので雛形の検査は動く。`TaxonomyGuideSync` は同じ PR で揃える |
+| 1 | `src/core/decision/` (DS1〜DS14)・索引の 4 つの表・`Role.ts` は旧い `<年>/` と新しい 4 フォルダの両方を許す・要件定義書 02 §7・ガイドを同時に直す | 状態のフォルダが無い repo (Igeta・利用 repo) は DS12 の警告だけ。`Role.ts` が両方を許すので雛形の検査は動く。`TaxonomyGuideSync` は同じ PR で揃える |
 | 2 | 雛形 (履歴の節・台帳の列・README・`init` の AGENTS.md・人の承認の手引き)。`templates/` の再構成の後に差分だけ | 雛形は新しい配置に替わり、1 の `Role.ts` が許す。雛形に ADR の実物は無い |
 | 3 | `src/cli/commands/decision/` (4 動詞・`pending`・`GitHubPort`) | 検査を変えず、新しいコードとテストだけ。Igeta の docs は変わらない |
 | 4 | `docs-migrate` の 1 段、Igeta 自身の 12 本 (§2 の順)、利用側の移行 | 12 本は全部根拠付きで入り、DS1・3・5・6・11 が緑で効き出す。利用側は移行 PR ごとに緑にする |
 
-MD-11 のフォルダ分け (本体は 1 フォルダ 7 本まで、1 ファイル 150 行以内):
+フォルダ分けの規則 (本体は 1 フォルダ 7 本まで、1 ファイル 150 行以内):
 
 - `src/core/decision/` = `history.ts` (履歴の読み書き)・`decision.ts` (ADR 1 本の読み取りと frontmatter の書き換え)・`folder.ts` (置き場所・一意・置換・再提案)・`fingerprint.ts`・`evidence.ts` (形と実在)・`ledger.ts` (DEC/OPEN)・`index.ts` (索引の 4 表と公開口) の 7 本。規則の組み立ては `check/` に分ける: `document.ts` (ADR 1 本の DS1・3・4・5・6・9・11)・`waiting.ts` (DS11)・`history-rules.ts` (DS3・7・9)。
 - 検査の入口は、既存の検査と同じ `src/checks/DecisionStatusCheck.ts` (ADR を集めて `check/` を当て、base と台帳と索引を足す)。
