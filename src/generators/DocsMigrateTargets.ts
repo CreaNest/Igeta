@@ -104,7 +104,22 @@ export interface TargetInput {
   readonly context: string | null;
   /** 年のフォルダに置く kind の年 (無ければ null) */
   readonly year: string | null;
+  /** ADR の frontmatter の status (ADR 以外は使わない) */
+  readonly status?: string | null;
+  /** docs/ からの現在の path。状態のフォルダに既にある ADR を動かさないために使う */
+  readonly currentPath?: string;
 }
+
+/** ADR の状態から、状態のフォルダを決める (ADR-0013 決定 1)。 */
+const DECISION_FOLDER_OF_STATUS: Readonly<Record<string, string>> = {
+  proposed: 'proposed',
+  accepted: 'accepted',
+  amended: 'accepted',
+  rejected: 'rejected',
+  superseded: 'retired',
+  deprecated: 'retired',
+};
+const PLACED_DECISION_FOLDER = /^person\/decisions\/(proposed|accepted|rejected|retired)\//;
 
 /**
  * context を使う kind で、context が無かったことを一覧で知らせるかどうか (M5)。
@@ -137,6 +152,14 @@ export function targetOf(input: TargetInput): TargetOutcome {
   if (kind === 'glossary') return ok(`person/design/shared/${fixed}`);
   if (kind === 'decision-log') return ok(`person/decisions/${fixed}`);
   if (kind === 'adr') {
+    const placedIn = PLACED_DECISION_FOLDER.exec(input.currentPath ?? '')?.[1];
+    if (placedIn !== undefined) {
+      // 状態のフォルダに既にある ADR は動かさない。status と食い違えば止める
+      const expected = DECISION_FOLDER_OF_STATUS[input.status ?? ''];
+      if (expected !== placedIn) return stop('S5', `ADR の置き場 (${placedIn}) と status (${input.status ?? 'なし'}) が食い違う`);
+      return ok(input.currentPath ?? '');
+    }
+    // 旧い構成の <年>/ の ADR は年のフォルダへ置く。状態のフォルダへの振り分けは決定の段 (DocsMigrateDecisions) が行う
     if (year === null) return stop('S5', 'ADR の年が読めない (created・proposed・adopted・accepted の日付が無い)');
     return ok(`person/decisions/${year}/${name}`);
   }

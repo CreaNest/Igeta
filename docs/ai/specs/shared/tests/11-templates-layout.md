@@ -24,7 +24,7 @@ relates_to: [test-init-scaffold]
 
 | 区分 | 文書 | 対応 ID |
 |---|---|---|
-| 上流 (depends_on) | [ADR-0014](../../../../person/decisions/2026/0014-templates-tree.md) 決定 1〜5 | ADR-0014 |
+| 上流 (depends_on) | [ADR-0014](../../../../person/decisions/proposed/0014-templates-tree.md) 決定 1〜5 | ADR-0014 |
 | 関連 | [06 init・scaffold](./06-init-scaffold.md) (I10・I13・TST-109 を退役に合わせて直す) | I10・I13 |
 | 下流 | `src/checks/TemplatesLayoutCheck.ts` (新)・`library/eslint-config/check-layout.js`・`.github/workflows/ci.yml` | TST-* |
 
