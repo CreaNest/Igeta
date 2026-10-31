@@ -31,7 +31,7 @@ flowchart TB
 
 ## 関連
 
-- **上流 (depends_on)**: なし (CEO の点検依頼 2026-10-22 が起点)。規約の出典は『A Philosophy of Software Design』(深いモジュール・情報隠蔽)、『Clean Code』(高凝集)、『Refactoring』第 2 版 (Remove Dead Code)
+- **上流 (depends_on)**: なし (CEO の点検依頼 2026-10-22 が起点)。上流は設計原則: 深いモジュールと情報隠蔽 (『A Philosophy of Software Design』)、高凝集 (『Clean Code』)、Remove Dead Code (『Refactoring』第 2 版)。import の path の形と置換印の置き場の規則は書籍に出典が無い運用上の規則。
 - **下流**: ai 側の検査仕様 (索引が出す)。人の文書は ai の文書を指さない (ADR-0002)
 
 ## Status

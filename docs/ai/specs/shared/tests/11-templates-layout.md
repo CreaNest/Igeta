@@ -72,7 +72,7 @@ relates_to: [test-init-scaffold]
 | `web-feature` | No | 0 | 退役 |
 | `store-screenshots` | No | 0 | 手で当てた。`scripts/` 5 本・`editor/scripts/` 3 本 |
 
-答え: 現行の `backend`・`frontend` は層で分かれていて、平置きではない。ただし各 `shared/` と `firestore-*`・`__feature__.*`・`use-*`・`ui/` の 9 本がフォルダの上限 (本体 7 つまで) の違反。平置きに近いのは `ios-app` だけ。
+答え: 現行の `backend`・`frontend` は層で分かれていて、平置きではない。ただし各 `shared/` と `firestore-*`・`__feature__.*`・`use-*`・`ui/` の 9 本がフォルダ分けの規則 (本体 7 つまで・接頭辞を共有する 3 つ以上はフォルダにする) の違反。平置きに近いのは `ios-app` だけ。
 
 ## 3. テストケース一覧
 
