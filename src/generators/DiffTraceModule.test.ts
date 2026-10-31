@@ -26,7 +26,7 @@ function makeRoot(): string {
   writeDoc(
     root,
     'design/tasks/feature.md',
-    ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- [ ] T001 [P] [FN-001] 実装する (src/feature.ts)', ''].join('\n'),
+    ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T001 [P] [FN-001] 実装する (src/feature.ts)', ''].join('\n'),
   );
   return root;
 }
@@ -153,5 +153,16 @@ describe('DiffTraceModule', () => {
     const result = new DiffTraceModule({ targetRoot: root }).trace([], []);
     assert.equal(result.cannotCheck, true, result.markdown);
     assert.match(result.cannotCheckReason ?? '', /docs が無い/);
+  });
+
+  it('旧い `- [x] T001` の行も、移行の間は path を辿る (ADR-0019 移行)', () => {
+    writeDoc(
+      root,
+      'design/tasks/feature.md',
+      ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- [x] T001 [P] [FN-001] 実装する (src/feature.ts)', ''].join('\n'),
+    );
+    const result = new DiffTraceModule({ targetRoot: root }).trace(['src/feature.ts'], ['requirements/REQ-101']);
+    assert.deepEqual(result.impactedReqIds, ['requirements/REQ-101']);
+    assert.deepEqual(result.untrackedChangedFiles, []);
   });
 });

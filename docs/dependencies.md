@@ -238,6 +238,7 @@ graph LR
   adr-0013-decision-status-folders -.- adr-0009-kind-placement
   adr-0014-templates-tree -.- adr-0012-persistence-library
   adr-0019-task-progress-in-github-issues -.- adr-0013-decision-status-folders
+  adr-0019-task-progress-in-github-issues -.- adr-0005-enforcement-rollout-and-canonical-sync
   agreement-ledger -.- coverage-and-learning
   agreement-ledger -.- export-deliverable
   audience-layers -.- provenance-and-agreement

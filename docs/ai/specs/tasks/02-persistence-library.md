@@ -16,7 +16,9 @@ relates_to: [test-persistence-library]
 # 実装タスク — DB 層ライブラリ (@igeta/persistence)
 
 > **TL;DR**: `library/persistence` を 0.1.0 にするまでの分解と、雛形の後の形。受入は テスト仕様 09 の表の行が全部通ること。雛形の書き換え (後続 PR) は含まない
-> - 1 タスク = 1 commit。チェックは実装とテストが両方通ってから。`[P]` は別のファイルだけを触る
+> - 1 タスク = 1 commit。進み具合は GitHub Issue と Projects が持ち、本書には書かない (ADR-0019)。`[P]` は別のファイルだけを触る
+
+**Issue**: 未起票
 
 ## 関連
 
@@ -85,27 +87,27 @@ nestjs は `modules/`・`shared/` が hono と同一ファイルなので、同�
 
 ## Phase 1 Setup
 
-- [x] T001 [ADR-0012] 骨格: package.json・tsconfig・tsup・vitest・LICENSE・CHANGELOG と、core の `Result`・`AppError` を入れた 4 入口 (sub-entry は型の再エクスポートだけ)。`build`・`typecheck` が通る
+- T001 [ADR-0012] 骨格: package.json・tsconfig・tsup・vitest・LICENSE・CHANGELOG と、core の `Result`・`AppError` を入れた 4 入口 (sub-entry は型の再エクスポートだけ)。`build`・`typecheck` が通る
 
 ## Phase 2 Foundational
 
-- [x] T002 [P] [test-persistence-library/TST-101〜112・116〜120] core の値: result・app-error・document-id・list-page・field-filter・scope-handle・id-generator と各 spec
-- [x] T003 [test-persistence-library/TST-113〜115] core の mapper: readStored。repository.ts・transaction.ts の型
-- [x] T004 [P] spike: Kysely で table を型引数に受ける基底の型が通るかを型検査だけで確かめた。試作は残さない。**T007 の前に終える**。
+- T002 [P] [test-persistence-library/TST-101〜112・116〜120] core の値: result・app-error・document-id・list-page・field-filter・scope-handle・id-generator と各 spec
+- T003 [test-persistence-library/TST-113〜115] core の mapper: readStored。repository.ts・transaction.ts の型
+- T004 [P] spike: Kysely で table を型引数に受ける基底の型が通るかを型検査だけで確かめた。試作は残さない。**T007 の前に終える**。
   - 結論 (U-1): 本体が `Kysely<DB>` を直接叩く素直な基底 (`SqlRepository<DB, TB extends keyof DB & string, Entity>`) は通らない (`where`・`orderBy` が TS2349、`Insertable<DB[TB]>` が TS2322)。Row を型引数にする案も、`Kysely<Database>` が `Kysely<Record<string, Row>>` に入らず不可 (Kysely は DB の型について不変)。`withTables` で cast を避ける案も不可。
   - 通る形 (V4): 公開の型は `SqlRepository<DB, TB extends keyof DB & string, Entity>` で、`db: Kysely<DB>`・`table: TB`・`mapper: Mapper<Entity, Omit<Selectable<DB[TB]>, 'id'>>`。内部は行を `{ id: string }` とする `Kysely<Record<string, { id: string }>>` で持つ。境界の cast は `db as unknown as Kysely<GenericDb>` の 1 か所で、理由付きの eslint-disable (TS-02 の例外)。他の table の Mapper や存在しない table 名は型で落ちる。読み出した行を Mapper の入力へ渡す cast は、`fromRecord` が実行時に検証する前提で 1 関数に集める。
   - 利用側: `createPostgres<Database>()` は利用者が Database 型を渡す generic にする (`Kysely<unknown>` では table 名が `never` になる)。Transaction を直接渡すと型引数の推論が崩れるが、`SqlTransactionRunner` が scope で受けるので利用者は直接渡さない。ADR-0012 の再検討トリガは発動しない。
-- [x] T005 [test-persistence-library/TST-201〜213・301〜307] testing: 契約 (contract-*) と InMemory 3 ファイル。InMemory は Mapper と filterFields を受け、`putRaw` で壊れた record を置いて C1〜C12 の 12 行を通す
+- T005 [test-persistence-library/TST-201〜213・301〜307] testing: 契約 (contract-*) と InMemory 3 ファイル。InMemory は Mapper と filterFields を受け、`putRaw` で壊れた record を置いて C1〜C12 の 12 行を通す
 
 ## Phase 3+ User Story
 
-- [x] T006 [test-persistence-library/TST-401〜406・408・708] firestore 入口と emulator helper。client.ts は shared/infrastructure/firestore.ts の挙動 (emulator で preferRest を外す) をそのまま持つ。Firestore で契約を通す。契約用の collection / table は実装ごとに名前を分け、契約は `newId` で作った id を `remove` で全部消す (`setup` は `beforeAll` で 1 回だけ呼ばれる)
-- [x] T007 [test-persistence-library/TST-501〜502・504〜508・701〜707・709] postgres 入口・harness・migrate。Postgres 16 で契約を通す (T004 の後)。契約用の collection / table は実装ごとに名前を分け、契約は `newId` で作った id を `remove` で全部消す (`setup` は `beforeAll` で 1 回だけ呼ばれる)
-- [ ] T008 [test-persistence-library/TST-601〜609] build・consumer fixture・読みやすさの検査・npm pack の確認。tsup の d.ts は共有型を最初の入口 (`firestore/index.d.ts`) に寄せ、cjs は入口ごとに class を持つため、入口をまたぐ型と class (`AppError` の `instanceof`) の同一性を確かめる
+- T006 [test-persistence-library/TST-401〜406・408・708] firestore 入口と emulator helper。client.ts は shared/infrastructure/firestore.ts の挙動 (emulator で preferRest を外す) をそのまま持つ。Firestore で契約を通す。契約用の collection / table は実装ごとに名前を分け、契約は `newId` で作った id を `remove` で全部消す (`setup` は `beforeAll` で 1 回だけ呼ばれる)
+- T007 [test-persistence-library/TST-501〜502・504〜508・701〜707・709] postgres 入口・harness・migrate。Postgres 16 で契約を通す (T004 の後)。契約用の collection / table は実装ごとに名前を分け、契約は `newId` で作った id を `remove` で全部消す (`setup` は `beforeAll` で 1 回だけ呼ばれる)
+- T008 [test-persistence-library/TST-601〜609] build・consumer fixture・読みやすさの検査・npm pack の確認。tsup の d.ts は共有型を最初の入口 (`firestore/index.d.ts`) に寄せ、cjs は入口ごとに class を持つため、入口をまたぐ型と class (`AppError` の `instanceof`) の同一性を確かめる
 
 ## Polish
 
-- [ ] T009 Igeta 本体の検査 (3 の表) を入れ、新しい文書と ADR-0012 を生成索引へ。docs:check と docs:template-check を通す
+- T009 Igeta 本体の検査 (3 の表) を入れ、新しい文書と ADR-0012 を生成索引へ。docs:check と docs:template-check を通す
 
 ## 依存と並列
 

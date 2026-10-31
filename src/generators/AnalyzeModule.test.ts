@@ -35,7 +35,7 @@ describe('AnalyzeModule', () => {
     writeDoc(
       root,
       'design/tasks/feature.md',
-      ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- [ ] T001 [P] [FN-001] 実装する (src/feature.ts)', ''].join('\n'),
+      ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T001 [P] [FN-001] 実装する (src/feature.ts)', ''].join('\n'),
     );
     const result = new AnalyzeModule({ targetRoot: root }).analyze();
     assert.equal(result.hasCritical, false, result.markdown);
@@ -195,5 +195,29 @@ describe('AnalyzeModule', () => {
     assert.ok(hit, result.markdown);
     assert.match(hit?.summary ?? '', /1 件/);
     assert.match(hit?.location ?? '', /design[\\/]tasks[\\/]feature\.md:6/);
+  });
+
+  it('旧い `- [ ] T001` と `- [x] T001` の行も、移行の間はタスクとして読む (ADR-0019 移行)', () => {
+    writeDoc(root, 'product/requirements.md', ['---', 'id: requirements', 'kind: requirements', '---', '', '| REQ-001 |', ''].join('\n'));
+    writeDoc(
+      root,
+      'design/basic/function-list.md',
+      ['---', 'id: function-list', 'kind: function-list', '---', '', '| FN-001 | REQ-001 |', '| FN-002 | REQ-001 |', ''].join('\n'),
+    );
+    writeDoc(
+      root,
+      'design/tasks/feature.md',
+      ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- [ ] T001 [FN-001] 旧い形 (src/a.ts)', '- [x] T002 [FN-002] 旧い形 (src/b.ts)', ''].join('\n'),
+    );
+    const result = new AnalyzeModule({ targetRoot: root }).analyze();
+    assert.ok(!result.findings.some((f) => f.kind === 'パース失敗'), result.markdown);
+    assert.match(result.markdown, /FN → タスク: 2\/2/);
+  });
+
+  it('チェックボックスの無い `- T001` の行が行形式から外れたら、パース失敗として数える', () => {
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T001 path が無い', ''].join('\n'));
+    const hit = new AnalyzeModule({ targetRoot: root }).analyze().findings.find((f) => f.kind === 'パース失敗');
+    assert.ok(hit);
+    assert.match(hit?.location ?? '', /feature\.md:6/);
   });
 });

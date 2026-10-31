@@ -13,7 +13,7 @@ import { collectRowDefinedTokens } from '../core/IdDefinitions.js';
 
 const SKIP_DIR = new Set(['node_modules', 'dist', 'coverage', '.git']);
 const ID_TOKEN_RE = /\b([A-Z]{2,8})-(\d{3})\b/g;
-const TASK_LINE_RE = /^-\s*\[[ xX]\]\s*(T\d+)\s*(?:\[P\]\s*)?((?:\[[A-Z0-9-]+\]\s*)*)(.*?)\s*\(([^)]+)\)\s*$/;
+const TASK_LINE_RE = /^-\s*(?:\[[ xX]\]\s*)?(T\d+)\s*(?:\[P\]\s*)?((?:\[[A-Z0-9-]+\]\s*)*)(.*?)\s*\(([^)]+)\)\s*$/;
 const BRACKET_ID_RE = /\[([A-Z]{2,8}-\d{3})\]/g;
 
 /** 曖昧語の既定値。「速い」「適切に」等、検証不能な要件文になりがちな語彙。プロジェクトで上書き可能 */
@@ -124,12 +124,12 @@ function collectDefinedIds(docs: readonly DocRecord[], prefix: string): Map<stri
 
 interface ParseTasksResult {
   readonly tasks: readonly TaskRecord[];
-  /** `- [ ]`/`- [x]` のタスク行に見えるが行形式に一致しなかった行 (non-blocking N-c) */
+  /** `- T001`・旧い `- [ ]`/`- [x]` のタスク行に見えるが行形式に一致しなかった行 (non-blocking N-c) */
   readonly parseFailures: readonly { readonly relPath: string; readonly line: number }[];
 }
 
-/** タスク行の見た目 (チェックボックス) はあるが、spec-kit の行形式には一致しない行を検出する */
-const TASK_MARKER_RE = /^-\s*\[[ xX]\]/;
+/** タスク行の見た目 (`- T001`・旧いチェックボックス) はあるが、行形式には一致しない行を検出する */
+const TASK_MARKER_RE = /^-\s*(?:\[[ xX]\]|T\d+\b)/;
 
 function parseTasks(docs: readonly DocRecord[]): ParseTasksResult {
   const tasks: TaskRecord[] = [];
@@ -257,8 +257,8 @@ export class AnalyzeModule {
         kind: 'パース失敗',
         severity: 'warning',
         location: parseFailures.map((f) => `${f.relPath}:${f.line}`).join(', '),
-        summary: `${parseFailures.length} 件のタスク行がチェックボックスはあるが行形式に一致しない`,
-        recommendation: '`- [ ] T001 [P] [FN-001] 説明 (path)` の形式に直す',
+        summary: `${parseFailures.length} 件のタスク行が行形式に一致しない`,
+        recommendation: '`- T001 [P] [FN-001] 説明 (path)` の形式に直す',
       });
     }
     const fnMentionedInTasks = new Set<string>();
