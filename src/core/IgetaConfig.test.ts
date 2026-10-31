@@ -287,11 +287,13 @@ describe('loadIgetaConfig: nonDocPaths (ADR-0003 決定 6)', () => {
 });
 
 describe('Igeta 自身の .igeta.json (ADR-0008 決定 1)', () => {
-  // 検査として実行されるものの全部 (src・templates・npm のファイル・tsconfig) と、解説 03〜09 (移行後の path) (T302)
+  // 検査として実行されるものの全部 (src・templates・npm のファイル・tsconfig) と、解説 03〜09 (移行後の path) (T302)。
+  // skills/ は利用者 repo へ配る AI への指示なので、人の承認で守る
   const EXPECTED = [
     'src/**',
     'templates/**',
     'library/**',
+    'skills/**',
     'package.json',
     'package-lock.json',
     'tsconfig.json',
@@ -319,6 +321,7 @@ describe('Igeta 自身の .igeta.json (ADR-0008 決定 1)', () => {
       'src/core/LineClassifier.ts',
       'docs/ai/handbook/explanation/03-audience-layers.md',
       'docs/ai/handbook/explanation/09-reader-granularity.md',
+      'skills/specify/SKILL.md',
     ]) {
       assert.equal(guarded(path), true, `${path} が守られていない`);
     }
