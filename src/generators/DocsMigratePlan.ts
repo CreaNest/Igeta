@@ -294,7 +294,8 @@ export function planMigration(req: MigrateRequest): Plan {
     }
     const meta = doc.meta;
     const year = meta === null ? null : yearOf((key) => scalar(meta.data, key));
-    const outcome = targetOf({ kind: doc.kind, name: basename(path), context: doc.context, year });
+    const status = meta === null ? null : (scalar(meta.data, 'status') ?? null);
+    const outcome = targetOf({ kind: doc.kind, name: basename(path), context: doc.context, year, status, currentPath: path.replace(/^docs\//, '') });
     if (outcome.kind === 'stop') {
       stop(outcome.code, path, outcome.reason);
       continue;
