@@ -14,11 +14,12 @@ export interface ParsedTaskLine {
 /** 箇条書きの行頭のチェックボックスの状態 */
 export type CheckboxState = 'checked' | 'empty' | 'none';
 
-const TASK_LINE_RE = /^-\s*(?:\[[ xX]\]\s*)?(T\d+)\s*(?:\[P\]\s*)?((?:\[[A-Z0-9-]+\]\s*)*)(.*?)\s*\(([^)]+)\)\s*$/;
+// 行末の `(path)` は path らしい形 (空白を含まず、`/` か `.` を含む) だけを受ける。`(並列にしない)` のような括弧書きをタスクにしない
+const TASK_LINE_RE = /^-\s*(?:\[[ xX]\]\s*)?(T\d+)\s*(?:\[P\]\s*)?((?:\[[A-Z0-9-]+\]\s*)*)(.*?)\s*\(([^)\s]*[/.][^)\s]*)\)\s*$/;
 const BRACKET_ID_RE = /\[([A-Z]{2,8}-\d{3})\]/g;
 const LEGACY_MARKER_RE = /^-\s*\[[ xX]\]/;
-// T 番号の後に `[P]`・`[ID]` が続くか、行末が `(path)` の行だけをタスク行の候補にする。`- T004 の後に T007` のような散文は拾わない
-const NEW_MARKER_RE = /^-\s*T\d+\s*(?:\[|.*\([^)]*\)\s*$)/;
+// T 番号で始まる箇条書きは全部タスク行の候補にする。読めなければ解析の失敗として出し、黙って消える行を作らない
+const NEW_MARKER_RE = /^-\s*T\d+\b/;
 const CHECKBOX_RE = /^\s*(?:>\s*)*[-*+]\s+\[([ xX])\]/;
 
 /** 行 (前後の空白は除いたもの) をタスク行として読む。行形式に合わなければ undefined */

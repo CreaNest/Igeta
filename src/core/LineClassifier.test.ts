@@ -124,6 +124,13 @@ describe('hasLiveMatch', () => {
 describe('bodyTextOf', () => {
   it('[TST-108] 行の途中で開くコメントの前と、閉じて開き直す間は本文として返す (テスト仕様 15)', () => {
     const lines = ['- [x] T001 <!-- 理由', '続き', '-->', '```', '- [x] 例', '```', 'a <!-- b --> c', '<!--', '終わり --> - [x] <!-- 例', '-->'];
-    assert.deepEqual(bodyTextOf(lines), ['- [x] T001 ', '', '', '', '', '', 'a  c', '', ' - [x] ', '']);
+    // 閉じて同じ行でまた開いたコメントは、classifyLines と同じく次の行では閉じたものとして読む (最後の `-->` は本文)
+    assert.deepEqual(bodyTextOf(lines), ['- [x] T001 ', '', '', '', '', '', 'a  c', '', ' - [x] ', '-->']);
+  });
+
+  it('[TST-108] 1 行の中で閉じて開き直したコメントの後も、classifyLines と同じく閉じたものとして読む (テスト仕様 15)', () => {
+    const lines = ['a <!-- b --> c <!-- d', '```', '-->', '```', '- [x] T001 x (p)', '状況: 済'];
+    assert.deepEqual(classifyLines(lines), ['html-comment', 'code-fence', 'code-fence', 'code-fence', 'body', 'body']);
+    assert.deepEqual(bodyTextOf(lines), ['a  c ', '', '', '', '- [x] T001 x (p)', '状況: 済']);
   });
 });

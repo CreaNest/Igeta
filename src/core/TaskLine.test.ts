@@ -18,8 +18,11 @@ describe('TaskLine (テスト仕様 15)', () => {
     assert.equal(isTaskLineCandidate('- [ ] 行形式に合わない'), true);
   });
 
-  it('[TST-113] `- T004 の後に T007` のような散文は候補にしない', () => {
-    assert.equal(isTaskLineCandidate('- T004 の後に T007 を進める'), false);
+  it('[TST-113] 散文と、path らしくない括弧で終わる行は、タスクにせず候補 (解析の失敗) にする', () => {
+    for (const line of ['- T004 の後に T007 を進める', '- T001 と T002 は同じファイルを触る (並列にしない)', '- T009 Igeta 本体の検査 (3 の表) を入れる']) {
+      assert.equal(parseTaskLine(line), undefined, line);
+      assert.equal(isTaskLineCandidate(line), true, line);
+    }
   });
 
   it('チェックボックスは箇条書きの記号・インデント・引用を問わず読む', () => {

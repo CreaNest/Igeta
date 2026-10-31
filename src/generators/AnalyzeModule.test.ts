@@ -1,7 +1,7 @@
 // node --test dist
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { AnalyzeModule } from './AnalyzeModule.js';
@@ -221,8 +221,18 @@ describe('AnalyzeModule', () => {
     assert.match(hit?.location ?? '', /feature\.md:6/);
   });
 
-  it('[TST-113] `- T004 の後に T007` のような散文はパース失敗にしない (テスト仕様 15)', () => {
-    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T004 の後に T007 を進める', ''].join('\n'));
-    assert.ok(!new AnalyzeModule({ targetRoot: root }).analyze().findings.some((f) => f.kind === 'パース失敗'));
+  it('[TST-113] 散文と path らしくない括弧の行は失敗に数え、HTML コメントの中の T 行は数えない (テスト仕様 15)', () => {
+    const body = [
+      '- T004 の後に T007 を進める',
+      '- T001 と T002 は同じファイルを触る (並列にしない)',
+      '<!--',
+      '  - T001    連番。振り直さない (完了後も番号を再利用しない)',
+      '-->',
+    ];
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', ...body, ''].join('\n'));
+    const result = new AnalyzeModule({ targetRoot: root }).analyze();
+    const hit = result.findings.find((f) => f.kind === 'パース失敗');
+    assert.equal(hit?.location, ['docs/design/tasks/feature.md:6', 'docs/design/tasks/feature.md:7'].map((p) => p.split('/').join(sep)).join(', '));
+    assert.doesNotMatch(result.markdown, /完了後も番号を再利用しない/);
   });
 });

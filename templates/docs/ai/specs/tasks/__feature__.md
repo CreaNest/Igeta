@@ -22,7 +22,7 @@ relates_to: [sequence-spec, test-spec]
 
 **Issue**: 未起票
 
-<!-- 承認前は「未起票」。計画の PR が merge されたら、Issue を作った担当がすぐ Issue の URL に置き換える PR を出す。形は <https://github.com/<owner>/<repo>/issues/<番号>> か Markdown のリンクで、後ろに空白で区切ったラベル (PBI-11 など) を付けてよい。PBI が複数なら PBI ごとに 1 行。引用 (>) の外に置く。値は docs-check が見る -->
+<!-- 承認前は「未起票」。計画の PR が merge されたら、Issue を作った担当がすぐ Issue の URL に置き換える PR を出す。形は <https://github.com/<owner>/<repo>/issues/<番号>> か Markdown のリンクで、後ろに空白で区切ったラベル (PBI-11 など) を付けてよい。PBI が複数なら PBI ごとに 1 行。引用 (>) や箇条書きの中でも外でもよい。値は docs-check が見る -->
 
 ## 関連
 
@@ -37,6 +37,7 @@ relates_to: [sequence-spec, test-spec]
     - [P]     並列実行可。**触るファイルが他タスクと重ならない場合のみ**付ける
     - [FN-001] 追跡する上流 ID。無いタスクは作らない (誰も頼んでいない作業になる)
     - (path)  触るファイル。書けないタスクは分解が足りない
+  この文書の中で T 番号で始まる箇条書きはタスク行だけにする (読めない行は analyze が解析の失敗として出す)
   出典: GitHub spec-kit tasks-template / Kiro tasks.md
 -->
 

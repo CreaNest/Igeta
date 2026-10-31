@@ -2,6 +2,7 @@ import type { Dirent } from 'node:fs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { collectRowDefinedTokens } from '../core/IdDefinitions.js';
+import { bodyTextOf } from '../core/LineClassifier.js';
 import { isTaskLineCandidate, parseTaskLine } from '../core/TaskLine.js';
 
 /**
@@ -132,8 +133,10 @@ function parseTasks(docs: readonly DocRecord[]): ParseTasksResult {
   const parseFailures: Array<{ relPath: string; line: number }> = [];
   for (const doc of docs) {
     if (doc.kind !== 'tasks') continue;
-    for (let i = 0; i < doc.lines.length; i += 1) {
-      const raw = (doc.lines[i] ?? '').trim();
+    // コードフェンスと HTML コメントの中 (雛形の行形式の説明など) はタスク行として読まない
+    const bodyLines = bodyTextOf(doc.lines);
+    for (let i = 0; i < bodyLines.length; i += 1) {
+      const raw = (bodyLines[i] ?? '').trim();
       const parsed = parseTaskLine(raw);
       if (parsed === undefined) {
         if (isTaskLineCandidate(raw)) parseFailures.push({ relPath: doc.relPath, line: i + 1 });

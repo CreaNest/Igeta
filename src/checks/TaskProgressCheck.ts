@@ -19,17 +19,17 @@ import { bodyTextOf } from '../core/LineClassifier.js';
 import type { Violation } from '../core/Report.js';
 import { detectLayout } from '../core/Role.js';
 import { checkboxStateOf } from '../core/TaskLine.js';
-import type { SemVer } from '../core/Version.js';
-import { readIgetaVersion } from '../core/Version.js';
+import { enforcementFromVersion } from '../core/Version.js';
 
 /** 指摘を違反にする Igeta のメジャー版。これより前の版では警告 */
 export const TASK_PROGRESS_VIOLATION_FROM_MAJOR = 1;
 
-const TASKS_DIR = 'ai/specs/tasks/';
+const TASKS_DIR = join('ai', 'specs', 'tasks');
 const STATUS_RE = /^\s*(?:>\s*)*(?:#{1,6}\s+|[-*+]\s+)?(?:\*\*)?状況(?:\*\*)?\s*[:：]/;
 const STATUS_CELL_RE = /\|\s*(?:\*\*)?状況(?:\*\*)?\s*[:：|]/;
-const ISSUE_LINE_RE = /^\s*(?:>\s*)*\*\*Issue\*\*\s*[:：]\s*(.*?)\s*$/;
-const ISSUE_URL = String.raw`https://github\.com/[^/\s]+/[^/\s]+/issues/\d+`;
+const ISSUE_LINE_RE = /^\s*(?:>\s*)*(?:[-*+]\s+)?\*\*Issue\*\*\s*[:：]\s*(.*?)\s*$/;
+// 番号の後ろの `#issue-…`・`/`・`?…` (共有ボタンが付ける形) も受ける
+const ISSUE_URL = String.raw`https://github\.com/[^/\s]+/[^/\s]+/issues/\d+(?:[/?#][^\s>)]*)?`;
 const ISSUE_VALUE_RE = new RegExp(String.raw`^(?:<${ISSUE_URL}>|${ISSUE_URL}|\[[^\]]*\]\(${ISSUE_URL}\)|未起票)(?:\s+\S.*)?$`);
 const RULE = '進み具合は GitHub Issue と Projects に置く (Igeta の ADR-0019)';
 
@@ -76,21 +76,21 @@ export class TaskProgressCheck implements Check {
     this.#warnings = [];
     const docsDir = join(ctx.targetRoot, 'docs');
     if (!isDirectory(docsDir) || detectLayout(docsDir) !== 'v4') return [];
-    const tasksDocs = listDocFiles(docsDir).filter((rel) => rel.split('\\').join('/').startsWith(TASKS_DIR));
+    const tasksDir = join(docsDir, TASKS_DIR);
+    if (!isDirectory(tasksDir)) return [];
+    const tasksDocs = listDocFiles(tasksDir);
     if (tasksDocs.length === 0) return [];
 
-    let version: SemVer;
-    try {
-      version = readIgetaVersion(ctx.igetaRoot);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      return [{ severity: 'cannot-check', message: `Igeta の版を読めないため、tasks の文書の指摘を警告にするか違反にするかを決められない: ${detail}` }];
+    const enforcement = enforcementFromVersion(ctx.igetaRoot, TASK_PROGRESS_VIOLATION_FROM_MAJOR);
+    if (enforcement.kind === 'cannot-check') {
+      const message = `Igeta の版を読めないため、tasks の文書の指摘を警告にするか違反にするかを決められない: ${enforcement.detail}`;
+      return [{ severity: 'cannot-check', message }];
     }
-    const isViolation = version.major >= TASK_PROGRESS_VIOLATION_FROM_MAJOR;
+    const isViolation = enforcement.kind === 'violation';
 
     const violations: Violation[] = [];
     for (const rel of tasksDocs) {
-      const abs = join(docsDir, rel);
+      const abs = join(tasksDir, rel);
       const lines = readFileSync(abs, 'utf8').split(/\r?\n/);
       const meta = parseFrontmatter(lines);
       if (meta === null || scalar(meta.data, 'kind') !== 'tasks') continue;

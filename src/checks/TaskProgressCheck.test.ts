@@ -58,6 +58,7 @@ describe('TaskProgressCheck (テスト仕様 15)', () => {
 
   it('[TST-102] 裸の url・リンク・ラベル付き・未起票は通る', () => {
     assert.deepEqual(check([`**Issue**: ${URL}`, `**Issue**: [#12](${URL})`, `**Issue**: <${URL}> (PBI-11)`, '**Issue**: 未起票']).violations, []);
+    assert.deepEqual(check([`**Issue**: ${URL}#issue-987654`, `**Issue**: <${URL}/>`, `**Issue**: [#12](${URL}#issue-987654) (PBI-11)`]).violations, []);
   });
 
   it('[TST-103] URL でも未起票でもない値は指摘', () => {
@@ -67,6 +68,8 @@ describe('TaskProgressCheck (テスト仕様 15)', () => {
   it('[TST-104] Issue の行が無ければ指摘、引用の中にあれば数える', () => {
     assert.match(check(['- T001 [FN-001] 実装する (src/a.ts)']).violations[0]?.message ?? '', /Issue\*\*:` の行が無い/);
     assert.deepEqual(check(['> **TL;DR**: 例', `> **Issue**: <${URL}>`]).violations, []);
+    assert.deepEqual(check(['> **TL;DR**: 例', `> - **Issue**: <${URL}>`]).violations, []);
+    assert.deepEqual(check([`- **Issue**: 未起票`]).violations, []);
   });
 
   it('[TST-105] チェックボックスの行は、タスク行でも確認項目でも、空でも指摘', () => {
@@ -85,6 +88,7 @@ describe('TaskProgressCheck (テスト仕様 15)', () => {
 
   it('[TST-108] 行の途中で開くコメントの前と、閉じて開き直す間は読む', () => {
     assert.deepEqual(check([ISSUE, '- [x] T001 済 <!-- 理由', '-->', '<!--', '終わり --> - [x] T009 <!-- 例', '-->']).lines, [7, 10]);
+    assert.deepEqual(check([ISSUE, 'a <!-- b --> c <!-- d', '```', '-->', '```', '- [x] T001 x (p)', '状況: 済']).lines, [11, 12]);
   });
 
   it('[TST-109] tasks 以外の kind・旧い構成・ai/specs/tasks/ の外は読まない', () => {
