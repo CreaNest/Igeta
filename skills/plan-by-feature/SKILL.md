@@ -23,7 +23,7 @@ Issue は機能単位なのに、タスクはレイヤー単位で対応が取�
 それ以外 (TDD の記法、検証コマンド、並列フラグ、ID 形式、承認の流れ) はプロジェクトの規約に任せる。
 矛盾したら、分ける軸についてはこのスキルを優先する。
 
-Igeta の docs を使う repo では、tasks の型 (`templates/docs/ai/specs/tasks/__feature__.md`) に従う。
+Igeta の docs を使う repo では、tasks の型 (`node_modules/igeta/templates/docs/ai/specs/tasks/__feature__.md`) に従う。
 ID 形式は `T001`、上流は `[FN-nnn]`、置き場は `docs/ai/specs/tasks/` で、1 機能 1 ファイルにする。
 PBI 単位の分割は、1 機能のファイルの中の節で表す。`tasks.md` + `tasks/pbi-XX-*.md` のファイル分割は、
 Igeta の docs を使わない repo の既定。

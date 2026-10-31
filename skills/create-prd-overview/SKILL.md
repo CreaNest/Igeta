@@ -102,8 +102,10 @@ PRD 概要は、機能別 PRD の出発点になる「アプリ全体の What」
 | 2. スコープ外 | 制約条件 (スコープ外) |
 | 確認事項リスト | TBD 一覧 |
 
-Igeta の docs/ を使う repo では、この雛形ではなく `templates/docs/person/requirements/01-requirements.md`
-(kind: requirements、REQ-nnn) と `templates/docs/person/design/shared/01-function-list.md` (FN-nnn) に書く。
+Igeta の docs/ を使う repo では、この雛形ではなく `docs/person/requirements/01-requirements.md`
+(kind: requirements、REQ-nnn) と `docs/person/design/shared/01-function-list.md` (FN-nnn) に書く。
+型は `node_modules/igeta/templates/docs/person/requirements/01-requirements.md` と
+`node_modules/igeta/templates/docs/person/design/shared/01-function-list.md` にある。
 この雛形は Igeta の docs モデルを使わない repo 向け。雛形で書いた PRD を Igeta の docs/ へ移すときは、次の表で写す。
 
 | 機能別 PRD の雛形 | Igeta の docs モデル |

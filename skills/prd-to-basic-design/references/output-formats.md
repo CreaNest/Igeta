@@ -2,8 +2,8 @@
 
 プロジェクトに一覧の型があれば、そちらを優先する。この型は、型が無いときの既定。
 ID の接頭辞と採番はプロジェクトの規約に従う。規約が無ければ下の接頭辞を使い、既存の一覧の続番にする。
-Igeta の docs を使う repo では、バッチは JOB-nnn (`templates/docs/ai/specs/__context__/jobs/`)、テーブルは TBL-nnn
-(`templates/docs/ai/specs/__context__/tables/`) に従う。
+Igeta の docs を使う repo では、バッチは JOB-nnn (型は `node_modules/igeta/templates/docs/ai/specs/__context__/jobs/`)、
+テーブルは TBL-nnn (型は `node_modules/igeta/templates/docs/ai/specs/__context__/tables/`) に従う。
 
 ## 共通
 

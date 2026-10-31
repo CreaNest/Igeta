@@ -5,8 +5,10 @@ Product Requirements Document（PRD）
 <!--
 使い方:
 - この雛形は、Igeta の docs モデル (docs/person・docs/ai・docs/client) を使わない repo 向け。
-  Igeta の docs/ を使う repo では、この雛形ではなく templates/docs/person/requirements/01-requirements.md
-  (kind: requirements、REQ-nnn) と templates/docs/person/design/shared/01-function-list.md (FN-nnn) に書く。
+  Igeta の docs/ を使う repo では、この雛形ではなく docs/person/requirements/01-requirements.md
+  (kind: requirements、REQ-nnn) と docs/person/design/shared/01-function-list.md (FN-nnn) に書く。
+  型は node_modules/igeta/templates/docs/person/requirements/01-requirements.md と
+  node_modules/igeta/templates/docs/person/design/shared/01-function-list.md にある。
   写し方は下の表に従い、写した後はこの雛形の ID を使わない
 
   | この雛形 | Igeta の docs モデル |

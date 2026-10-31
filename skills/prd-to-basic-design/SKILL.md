@@ -30,8 +30,8 @@ PRD を正本とし、PRD や他の提供された資料に根拠のない項目
 
 案件知識は、リポジトリのエージェント向け指示・設計方針書・案件のアセットスキル
 (`describe-<system>-assets`) から読む。どこにも無ければ推測で決めず、ユーザーに確認する。
-Igeta の docs を使う repo では、バッチは JOB-nnn (`templates/docs/ai/specs/__context__/jobs/`)、
-テーブルは TBL-nnn (`templates/docs/ai/specs/__context__/tables/`) に従う。
+Igeta の docs を使う repo では、バッチは JOB-nnn (型は `node_modules/igeta/templates/docs/ai/specs/__context__/jobs/`)、
+テーブルは TBL-nnn (型は `node_modules/igeta/templates/docs/ai/specs/__context__/tables/`) に従う。
 
 ## 手順
 
