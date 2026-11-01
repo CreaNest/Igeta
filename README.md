@@ -355,6 +355,14 @@ ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピ�
 
 **0.6.0 の破壊的変更**: `igeta scaffold` と、`igeta init` が書いていた npm script `scaffold` を削除した。`templates/api-module`・`api-shared-kernel`・`web-feature` も退役した。コード雛形の展開は `igeta expand` に一本化している (手順は `templates/README.md`)。`scaffold` の script を持つ既存の repo は、その行を消すか、`.igeta-version` で旧版に固定する。
 
+**tasks の文書の検査 (ADR-0019、次のメジャー版で破壊的変更)**: task の進み具合の正本を GitHub Issue と Projects に置き、`docs-check` が新しい構成の `docs/ai/specs/tasks/` の下の `kind: tasks` の文書を見る。チェックボックスの行・「状況」の行・`**Issue**:` の行の欠けと不正な値を指摘する。この版では警告で CI は赤くならず、Igeta 1.0.0 から違反になる。それまでに次の 5 段で直す。
+
+1. 完了した PBI は Issue を作って閉じるか、`**Issue**: 未起票` にする
+2. タスク行の行頭のチェックボックスを消す: `perl -pi -e 's/^(\s*)- \[[ xX]\] (T\d+)/$1- $2/' docs/ai/specs/tasks/*.md` (下位フォルダがあれば、そのパスも渡す)。タスク行でない確認項目 (`- [x] 対象:` など) のチェックは手で外し、確認した事実は Issue に書く
+3. 「状況」の行を消し、事実を Issue に移す
+4. 各文書の先頭に `**Issue**:` の行を足す (Issue の URL か `未起票`)
+5. `npx igeta docs-check` で警告が 0 件になることを確かめる
+
 ## ディレクトリ構成
 
 ```text

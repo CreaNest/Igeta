@@ -19,12 +19,20 @@ export type LineKind = 'autogen' | 'html-comment' | 'code-fence' | 'body';
  * 例示は例示であって本物の区間ではない)。
  */
 export function classifyLines(lines: readonly string[]): readonly LineKind[] {
+  return scanLines(lines).map((scanned) => scanned.kind);
+}
+
+/** 行の分類と、その行の頭で HTML コメントが開いていたか。classifyLines と bodyTextOf が同じ状態を使うための 1 回の走査 */
+function scanLines(lines: readonly string[]): readonly { readonly kind: LineKind; readonly isCommentOpenAtStart: boolean }[] {
   let fence: string | null = null;
   let inAutogen = false;
   let inComment = false;
-  return lines.map((rawLine): LineKind => {
-    const line = rawLine ?? '';
+  return lines.map((rawLine) => {
+    const isCommentOpenAtStart = inComment;
+    return { kind: classifyOne(rawLine ?? ''), isCommentOpenAtStart };
+  });
 
+  function classifyOne(line: string): LineKind {
     let fenced: boolean;
     const fenceMatch = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
     if (fenceMatch !== null) {
@@ -72,6 +80,27 @@ export function classifyLines(lines: readonly string[]): readonly LineKind[] {
     if (autogen) return 'autogen';
     if (commented) return 'html-comment';
     return 'body';
+  }
+}
+
+/**
+ * 各行のうち本文として読む部分を返す (コードフェンスと AUTOGEN の行は空)。classifyLines は行を丸ごと
+ * html-comment にするので、`- [x] T001 済 <!-- 理由` のように行の途中で開くコメントの前や、`終わり --> <!-- 例`
+ * の `-->` と `<!--` の間を読めない。区間とコメントの状態は classifyLines と同じ走査 (scanLines) から取り、
+ * コメントの行だけ、閉じる前と開いた後を削る。
+ */
+export function bodyTextOf(lines: readonly string[]): readonly string[] {
+  return scanLines(lines).map(({ kind, isCommentOpenAtStart }, index) => {
+    if (kind === 'code-fence' || kind === 'autogen') return '';
+    let rest = lines[index] ?? '';
+    if (isCommentOpenAtStart) {
+      const closeIndex = rest.indexOf('-->');
+      if (closeIndex === -1) return '';
+      rest = rest.slice(closeIndex + '-->'.length);
+    }
+    const withoutClosed = rest.replace(/<!--[\s\S]*?-->/g, '');
+    const openIndex = withoutClosed.indexOf('<!--');
+    return openIndex === -1 ? withoutClosed : withoutClosed.slice(0, openIndex);
   });
 }
 

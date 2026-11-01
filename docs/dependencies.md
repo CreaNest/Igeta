@@ -58,6 +58,8 @@ graph LR
   class adr-0017-mobile-ios-is-unchecked-leaf adr
   adr-0018-docs-folders-exempt-from-file-count-rule["ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す (proposed)"]
   class adr-0018-docs-folders-exempt-from-file-count-rule adr
+  adr-0019-task-progress-in-github-issues["ADR-0019 task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す (proposed)"]
+  class adr-0019-task-progress-in-github-issues adr
   agreement-ledger["顧客との合意台帳の形 (提出・承認・その後の変更)"]
   class agreement-ledger explanation
   ai-handbook-explanation-index["explanation — 索引"]
@@ -146,6 +148,8 @@ graph LR
   class test-person-form design
   test-review-sheet["テスト仕様 — 人が読む「変わった行」の一覧 (review-sheet --diff) (draft)"]
   class test-review-sheet design
+  test-task-progress["テスト仕様 — tasks の文書の進み具合と Issue の行の検査 (TaskProgressCheck・タスク行の読み方) (draft)"]
+  class test-task-progress design
   test-templates-layout["テスト仕様 — templates/ の木と置き場の検査 (棚卸し・移行表・登録制) (draft)"]
   class test-templates-layout design
   test-trace-check["テスト仕様 — 設計書のつながり (ID の上流・下流、コードの @trace、基準) (draft)"]
@@ -179,6 +183,8 @@ graph LR
   adr-0014-templates-tree ==> adr-0017-mobile-ios-is-unchecked-leaf
   adr-0004-folder-internal-structure-and-growth ==> adr-0018-docs-folders-exempt-from-file-count-rule
   adr-0014-templates-tree ==> adr-0018-docs-folders-exempt-from-file-count-rule
+  adr-0009-kind-placement ==> adr-0019-task-progress-in-github-issues
+  adr-0008-human-approval-scope ==> adr-0019-task-progress-in-github-issues
   provenance-and-agreement ==> agreement-ledger
   requirements ==> audience-directories
   human-review-layer ==> audience-layers
@@ -213,6 +219,7 @@ graph LR
   adr-0011-person-diagram-first ==> test-person-form
   adr-0002-role-boundary-invariants ==> test-review-sheet
   adr-0008-human-approval-scope ==> test-review-sheet
+  adr-0019-task-progress-in-github-issues ==> test-task-progress
   adr-0014-templates-tree ==> test-templates-layout
   adr-0015-trace-check ==> test-trace-check
   adr-0015-trace-check ==> test-trace-template-adoption
@@ -233,6 +240,8 @@ graph LR
   adr-0009-kind-placement -.- audience-directories
   adr-0013-decision-status-folders -.- adr-0009-kind-placement
   adr-0014-templates-tree -.- adr-0012-persistence-library
+  adr-0019-task-progress-in-github-issues -.- adr-0013-decision-status-folders
+  adr-0019-task-progress-in-github-issues -.- adr-0005-enforcement-rollout-and-canonical-sync
   agreement-ledger -.- coverage-and-learning
   agreement-ledger -.- export-deliverable
   audience-layers -.- provenance-and-agreement
@@ -273,6 +282,7 @@ graph LR
   test-person-diagram -.- audience-directories
   test-person-form -.- audience-directories
   test-review-sheet -.- test-person-form
+  test-task-progress -.- test-review-sheet
   test-templates-layout -.- test-init-scaffold
   test-trace-check -.- test-doc-graph
   test-trace-template-adoption -.- test-trace-check
@@ -303,6 +313,7 @@ graph LR
 - **adr-0016-igeta-docs-no-client-dir** _(proposed)_ — [ADR-0016 Igeta 自身の docs に client/ を置かない — 顧客と合意する文書を持つ repo だけが作る](person/decisions/proposed/0016-igeta-docs-no-client-dir.md)
 - **adr-0017-mobile-ios-is-unchecked-leaf** _(proposed)_ — [ADR-0017 templates/mobile/ios は 4 層の鏡の木の検査対象外の葉 — 使う案件が出たときに決め直す](person/decisions/proposed/0017-mobile-ios-is-unchecked-leaf.md)
 - **adr-0018-docs-folders-exempt-from-file-count-rule** _(proposed)_ — [ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す](person/decisions/proposed/0018-docs-folders-exempt-from-file-count-rule.md)
+- **adr-0019-task-progress-in-github-issues** _(proposed)_ — [ADR-0019 task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す](person/decisions/proposed/0019-task-progress-in-github-issues.md)
 
 ### design
 
@@ -319,6 +330,7 @@ graph LR
 - **test-person-diagram** _(draft)_ — [テスト仕様 — 人の文書の冒頭の図 (PersonFormCheck の図種と位置)](ai/specs/shared/tests/08-person-diagram.md)
 - **test-person-form** _(draft)_ — [テスト仕様 — 人の文書の型・量・書き込み口 (PersonFormCheck)](ai/specs/shared/tests/03-person-form.md)
 - **test-review-sheet** _(draft)_ — [テスト仕様 — 人が読む「変わった行」の一覧 (review-sheet --diff)](ai/specs/shared/tests/05-review-sheet.md)
+- **test-task-progress** _(draft)_ — [テスト仕様 — tasks の文書の進み具合と Issue の行の検査 (TaskProgressCheck・タスク行の読み方)](ai/specs/shared/tests/15-task-progress.md)
 - **test-templates-layout** _(draft)_ — [テスト仕様 — templates/ の木と置き場の検査 (棚卸し・移行表・登録制)](ai/specs/shared/tests/11-templates-layout.md)
 - **test-trace-check** _(draft)_ — [テスト仕様 — 設計書のつながり (ID の上流・下流、コードの @trace、基準)](ai/specs/shared/tests/13-trace-check.md)
 - **test-trace-template-adoption** _(draft)_ — [テスト仕様 — つながりの検査の雛形・番号の帯・利用 repo への当て方](ai/specs/shared/tests/14-trace-template-adoption.md)

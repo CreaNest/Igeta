@@ -1,7 +1,7 @@
 // node --test dist
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { after, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { AnalyzeModule } from './AnalyzeModule.js';
@@ -35,7 +35,7 @@ describe('AnalyzeModule', () => {
     writeDoc(
       root,
       'design/tasks/feature.md',
-      ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- [ ] T001 [P] [FN-001] 実装する (src/feature.ts)', ''].join('\n'),
+      ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T001 [P] [FN-001] 実装する (src/feature.ts)', ''].join('\n'),
     );
     const result = new AnalyzeModule({ targetRoot: root }).analyze();
     assert.equal(result.hasCritical, false, result.markdown);
@@ -195,5 +195,58 @@ describe('AnalyzeModule', () => {
     assert.ok(hit, result.markdown);
     assert.match(hit?.summary ?? '', /1 件/);
     assert.match(hit?.location ?? '', /design[\\/]tasks[\\/]feature\.md:6/);
+  });
+
+  it('[TST-111] 旧い `- [ ] T001` と `- [x] T001` の行も、移行の間はタスクとして読む (テスト仕様 15)', () => {
+    writeDoc(root, 'product/requirements.md', ['---', 'id: requirements', 'kind: requirements', '---', '', '| REQ-001 |', ''].join('\n'));
+    writeDoc(
+      root,
+      'design/basic/function-list.md',
+      ['---', 'id: function-list', 'kind: function-list', '---', '', '| FN-001 | REQ-001 |', '| FN-002 | REQ-001 |', ''].join('\n'),
+    );
+    writeDoc(
+      root,
+      'design/tasks/feature.md',
+      ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- [ ] T001 [FN-001] 旧い形 (src/a.ts)', '- [x] T002 [FN-002] 旧い形 (src/b.ts)', ''].join('\n'),
+    );
+    const result = new AnalyzeModule({ targetRoot: root }).analyze();
+    assert.ok(!result.findings.some((f) => f.kind === 'パース失敗'), result.markdown);
+    assert.match(result.markdown, /FN → タスク: 2\/2/);
+  });
+
+  it('[TST-112] チェックボックスの無い `- T001 [` の行が行形式から外れたら、パース失敗として数える (テスト仕様 15)', () => {
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', '- T001 [FN-001] path が無い', ''].join('\n'));
+    const hit = new AnalyzeModule({ targetRoot: root }).analyze().findings.find((f) => f.kind === 'パース失敗');
+    assert.ok(hit);
+    assert.match(hit?.location ?? '', /feature\.md:6/);
+  });
+
+  it('[TST-113] 散文と path らしくない括弧の行は失敗に数え、HTML コメントの中の T 行は数えない (テスト仕様 15)', () => {
+    const body = [
+      '- T004 の後に T007 を進める',
+      '- T001 と T002 は同じファイルを触る (並列にしない)',
+      '<!--',
+      '  - T001    連番。振り直さない (完了後も番号を再利用しない)',
+      '-->',
+    ];
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', ...body, ''].join('\n'));
+    const result = new AnalyzeModule({ targetRoot: root }).analyze();
+    const hit = result.findings.find((f) => f.kind === 'パース失敗');
+    assert.equal(hit?.location, ['docs/design/tasks/feature.md:6', 'docs/design/tasks/feature.md:7'].map((p) => p.split('/').join(sep)).join(', '));
+    assert.doesNotMatch(result.markdown, /完了後も番号を再利用しない/);
+  });
+
+  it('[TST-111] 旧い `- [ ] T001`・`- [x] T002` と新しい `- T003` が混ざった文書を全部読む (テスト仕様 15)', () => {
+    writeDoc(root, 'product/requirements.md', ['---', 'id: requirements', 'kind: requirements', '---', '', '| REQ-001 |', ''].join('\n'));
+    writeDoc(
+      root,
+      'design/basic/function-list.md',
+      ['---', 'id: function-list', 'kind: function-list', '---', '', '| FN-001 | REQ-001 |', '| FN-002 | REQ-001 |', '| FN-003 | REQ-001 |', ''].join('\n'),
+    );
+    const body = ['- [ ] T001 [FN-001] 旧い空 (src/a.ts)', '- [x] T002 [FN-002] 旧い済 (src/b.ts)', '- T003 [FN-003] 新しい形 (src/c.ts)'];
+    writeDoc(root, 'design/tasks/feature.md', ['---', 'id: tasks-feature', 'kind: tasks', '---', '', ...body, ''].join('\n'));
+    const result = new AnalyzeModule({ targetRoot: root }).analyze();
+    assert.ok(!result.findings.some((f) => f.kind === 'パース失敗'), result.markdown);
+    assert.match(result.markdown, /FN → タスク: 3\/3/);
   });
 });

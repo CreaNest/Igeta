@@ -41,8 +41,7 @@ import type { MermaidBlock } from '../core/MermaidBlocks.js';
 import { extractMermaidBlocks } from '../core/MermaidBlocks.js';
 import type { Violation } from '../core/Report.js';
 import { detectLayout, isGeneratedIndex, kindOfPath, placementOf, roleOfPath } from '../core/Role.js';
-import type { SemVer } from '../core/Version.js';
-import { readIgetaVersion } from '../core/Version.js';
+import { enforcementFromVersion } from '../core/Version.js';
 
 /** ○ の kind の 1 本の行数 (P6)。requirements だけ 150 行 */
 export const PERSON_LINE_LIMIT = 100;
@@ -241,15 +240,13 @@ export class PersonFormCheck implements Check {
       .sort(([a], [b]) => a.localeCompare(b));
     if (over.length === 0) return [];
 
-    let version: SemVer;
-    try {
-      version = readIgetaVersion(ctx.igetaRoot);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+    const enforcement = enforcementFromVersion(ctx.igetaRoot, SIZE_LIMIT_VIOLATION_FROM_MAJOR);
+    if (enforcement.kind === 'cannot-check') {
       // 版が読めないと、警告で済ませるか違反にするかを決められない。どちらかに倒さず検査不能にする
-      return [{ severity: 'cannot-check', message: `Igeta の版を読めないため、本文の合計字数の上限を警告にするか違反にするか決められない: ${detail}` }];
+      const message = `Igeta の版を読めないため、本文の合計字数の上限を警告にするか違反にするか決められない: ${enforcement.detail}`;
+      return [{ severity: 'cannot-check', message }];
     }
-    const asViolation = version.major >= SIZE_LIMIT_VIOLATION_FROM_MAJOR;
+    const asViolation = enforcement.kind === 'violation';
     const violations: Violation[] = [];
     for (const [group, total] of over) {
       const isGlobal = group === GLOBAL_GROUP;

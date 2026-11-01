@@ -31,8 +31,7 @@ import { loadIgetaConfig } from '../core/IgetaConfig.js';
 import { classifyLines } from '../core/LineClassifier.js';
 import type { Violation } from '../core/Report.js';
 import { detectLayout, isGeneratedIndex, matchPlacement, placementOf, ROLES, roleOfPath } from '../core/Role.js';
-import type { SemVer } from '../core/Version.js';
-import { readIgetaVersion } from '../core/Version.js';
+import { enforcementFromVersion } from '../core/Version.js';
 import { matchesGlob } from '../gate/PathGlob.js';
 
 /** 旧い構成を、警告から違反に上げる Igeta のメジャー版 (ADR-0005 決定 1) */
@@ -107,19 +106,16 @@ export class RoleBoundaryCheck implements Check {
   }
 
   #legacy(ctx: CheckContext): readonly Violation[] {
-    let version: SemVer;
-    try {
-      version = readIgetaVersion(ctx.igetaRoot);
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+    const enforcement = enforcementFromVersion(ctx.igetaRoot, LEGACY_LAYOUT_VIOLATION_FROM_MAJOR);
+    if (enforcement.kind === 'cannot-check') {
       // 版が読めないと、旧い構成を警告で済ませるか違反にするかを決められない。どちらかに倒さず検査不能にする
-      return [{ severity: 'cannot-check', message: `Igeta の版を読めないため、旧い構成の扱いを決められない: ${detail}` }];
+      return [{ severity: 'cannot-check', message: `Igeta の版を読めないため、旧い構成の扱いを決められない: ${enforcement.detail}` }];
     }
-    if (version.major >= LEGACY_LAYOUT_VIOLATION_FROM_MAJOR) {
+    if (enforcement.kind === 'violation') {
       return [
         {
           severity: 'violation',
-          message: `${LEGACY_LAYOUT_MESSAGE} (Igeta ${version.toString()} は、旧い構成を違反にする ${LEGACY_LAYOUT_VIOLATION_FROM_MAJOR}.0.0 以降)`,
+          message: `${LEGACY_LAYOUT_MESSAGE} (Igeta ${enforcement.version.toString()} は、旧い構成を違反にする ${LEGACY_LAYOUT_VIOLATION_FROM_MAJOR}.0.0 以降)`,
         },
       ];
     }

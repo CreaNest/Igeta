@@ -32,6 +32,22 @@ export function readIgetaVersion(igetaRoot: string): SemVer {
   return parsed;
 }
 
+/** 版で強さが変わる検査の、いまの強さ。版が読めなければ、どちらにも倒さず検査不能 */
+export type Enforcement =
+  | { readonly kind: 'violation' | 'warning'; readonly version: SemVer }
+  | { readonly kind: 'cannot-check'; readonly detail: string };
+
+/** Igeta の版が fromMajor 以上なら違反、より前なら警告。版を読めなければ検査不能 (検査の強さは版だけで決まる。ADR-0005) */
+export function enforcementFromVersion(igetaRoot: string, fromMajor: number): Enforcement {
+  let version: SemVer;
+  try {
+    version = readIgetaVersion(igetaRoot);
+  } catch (error) {
+    return { kind: 'cannot-check', detail: error instanceof Error ? error.message : String(error) };
+  }
+  return { kind: version.major >= fromMajor ? 'violation' : 'warning', version };
+}
+
 /** マイナー 2 つ以上、またはメジャーが 1 つ以上遅れていたら追従が必要。 */
 export function isOutdated(pinned: SemVer, current: SemVer): boolean {
   if (pinned.major < current.major) return true;
