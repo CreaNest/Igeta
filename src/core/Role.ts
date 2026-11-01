@@ -4,11 +4,14 @@
 // 表を直すときは、まず §7 を直し、ここを写す。TaxonomyGuideSync.test.ts が §7 とこの表を突き合わせ、
 // Role.test.ts が ARC42_BY_KIND と kind の集合が一致することを見る。
 //
-// パターンは docs/ からの相対パスの glob (区切りは `/`)。使える記法は次の 5 つだけ。
+// パターンは docs/ からの相対パスの glob (区切りは `/`)。使える記法は次の 7 つだけ。
 //   `*`              1 階層の中の任意の文字 (`/` を含まない)
 //   `<c>`            まとまり (context) の名前 1 階層。当たった名前が context (`shared` を含む)。ただし、同じ階層に
 //                    固定のフォルダとして置く名前 (`ai/specs/` の下の `tasks`) は、まとまりの名前ではないので除く。
 //                    context-contract の `<c>` は `shared` も除く (KINDS_WITHOUT_SHARED_CONTEXT)
+//   `<p>`            PRD の名前 (`PRD01-bookshelf`)。`PRDnn-` を外した slug が context。`PRD00-overview` だけは
+//                    製品全体の PRD で、まとまり `shared` と読む (ADR-0022)
+//   `<e>`            Epic の名前 (`PRD01-E01_本を記録する`)。context を持たない (ADR-0023)
 //   `<year>`         西暦 4 桁の 1 階層 (日付のある記録)
 //   `<deliverable>`  提出物の名前 1 階層
 //   `NN`             2 桁の連番
@@ -36,7 +39,7 @@ export interface Placement {
   /** 置ける場所。docs/ からの相対パスの glob。空なら利用 repo には置かない kind */
   readonly patterns: readonly string[];
   readonly formCheck: FormCheck;
-  /** kind が許す図種。空なら図を要しない (adr・feature-brief など) */
+  /** kind が許す図種。空なら図を要しない (adr・feature など) */
   readonly diagrams: readonly DiagramKind[];
 }
 
@@ -60,11 +63,16 @@ const aiPerContext = (kind: string, dir: string): Placement =>
 /** 15 本を超えたら、まとまりの下位フォルダ (`shared` を含む) へ全部移す (§7 の「決まり」の最終行) */
 const splittable = (dir: string): readonly string[] => [`${dir}/*.md`, `${dir}/<c>/*.md`];
 
-/** §7 の表の行の順。人 (18) → AI (27) → 顧客 (2) の計 47 kind。図種は要件 02 §8 の正本 */
+/** §7 の表の行の順。人 (23) → AI (27) → 顧客 (2) の計 52 kind。図種は要件 02 §8 の正本 */
 export const PLACEMENTS: readonly Placement[] = [
   // person: 確定する前に人が全部読んで承認する
   place('map', 'person', ['person/design/shared/00-map.md'], 'diagram', ['flowchart', 'mindmap']),
-  place('context-map', 'person', ['person/design/<c>/00-map.md'], 'diagram', ['flowchart']),
+  place('context-relations', 'person', ['person/design/shared/11-context-relations.md'], 'diagram', ['flowchart']),
+  // 人が決める 3 層 (PRD / Epic / Feature)。番号と名前はファイル名、所属はパスが持つ (ADR-0021・ADR-0023)
+  place('prd-overview', 'person', ['person/prd/PRD00-overview.md'], 'diagram', ['flowchart']),
+  place('prd', 'person', ['person/prd/<p>.md'], 'diagram', ['flowchart']),
+  place('epic', 'person', ['person/epics/<p>/<e>/PRDNN-ENN.md'], 'diagram', ['flowchart']),
+  place('feature', 'person', ['person/epics/<p>/<e>/PRDNN-ENN-FNN_*.md'], 'none', []),
   // 01-requirements.md が本体。150 行を超えたら NN-<まとまり>.md へ分ける
   place('requirements', 'person', ['person/requirements/01-requirements.md', 'person/requirements/*.md'], 'full', ['flowchart']),
   personSharedFixed('function-list', ['mindmap', 'flowchart']),
@@ -76,9 +84,11 @@ export const PLACEMENTS: readonly Placement[] = [
   personSharedFixed('risks-tech-debt', ['quadrantChart']),
   personSharedFixed('operations', ['flowchart']),
   personSharedFixed('migration-plan', ['flowchart', 'gantt', 'timeline']),
-  place('business-flow', 'person', ['person/design/<c>/flows/*.md'], 'full', ['flowchart', 'sequenceDiagram']),
+  place('business-flow', 'person', ['person/design/<c>/flows/*.md'], 'full', ['flowchart', 'sequenceDiagram', 'stateDiagram']),
   place('screen-spec', 'person', ['person/design/<c>/screens/*.md'], 'full', ['flowchart', 'stateDiagram']),
+  // 退役 (ADR-0021)。新しく作らない。版を上げた利用 repo の旧文書を落とさないため、Igeta 1.0.0 まで行を残す
   place('feature-brief', 'person', ['person/design/<c>/features/*.md'], 'none', []),
+  place('context-map', 'person', ['person/design/<c>/00-map.md'], 'diagram', ['flowchart']),
   place('glossary', 'person', ['person/design/shared/NN-glossary.md'], 'none', ['flowchart', 'mindmap']),
   // 状態でフォルダを分ける (ADR-0013 決定 1)。旧い `<year>/` は、移行するまで許す (テスト仕様 10 の DS12 が警告にする)
   place(
@@ -165,6 +175,8 @@ interface CompiledPattern {
 }
 
 const WILDCARD_REGEX: ReadonlyMap<string, string> = new Map([
+  ['<p>', '(?<prd>PRD\\d{2}-(?<prdSlug>[a-z0-9-]+))'],
+  ['<e>', 'PRD\\d{2}-E\\d{2}_[^/]+'],
   ['<year>', '\\d{4}'],
   ['<deliverable>', '[^/]+'],
   ['*', '[^/]*'],
@@ -184,7 +196,7 @@ function contextSource(excluded: ReadonlySet<string>): string {
 function compilePattern(source: string, excluded: ReadonlySet<string> = NO_NAMES): CompiledPattern {
   let body = '';
   let literalLength = 0;
-  for (const token of source.split(/(<c>|<year>|<deliverable>|NN|\*)/)) {
+  for (const token of source.split(/(<c>|<p>|<e>|<year>|<deliverable>|NN|\*)/)) {
     const wildcard = token === '<c>' ? contextSource(excluded) : WILDCARD_REGEX.get(token);
     if (wildcard !== undefined) {
       body += wildcard;
@@ -200,7 +212,7 @@ function compilePattern(source: string, excluded: ReadonlySet<string> = NO_NAMES
   };
 }
 
-const isLiteralSegment = (segment: string): boolean => !/<c>|<year>|<deliverable>|NN|\*/.test(segment);
+const isLiteralSegment = (segment: string): boolean => !/<c>|<p>|<e>|<year>|<deliverable>|NN|\*/.test(segment);
 
 /**
  * 固定のフォルダの名前。ワイルドカードを含まない親の下にある、ワイルドカードを含まない階層 (ファイル名を除く)。
@@ -257,15 +269,24 @@ export function roleOfPath(docsRelPath: string): Role | null {
   return ROLES.find((role) => role === first) ?? null;
 }
 
+/** 製品全体の PRD。slug `overview` はまとまりの名前にせず、まとまり `shared` と読む (ADR-0022) */
+const OVERVIEW_PRD = 'PRD00-overview';
+
+/** 当たった `<c>` の名前か、`<p>` の slug。どちらも無ければ undefined */
+function contextOfMatch(groups: Readonly<Record<string, string | undefined>> | undefined): string | undefined {
+  if (groups?.['prd'] === OVERVIEW_PRD) return SHARED_CONTEXT;
+  return groups?.['context'] ?? groups?.['prdSlug'];
+}
+
 /**
- * kind の置き場所のどれかに当たるか。context はフォルダ名から導いたまとまり (パターンの `<c>`、または
- * 階層の `shared`)。まとまりのフォルダを持たない場所 (要件・決定・提出物など) は null。
+ * kind の置き場所のどれかに当たるか。context はフォルダ名から導いたまとまり (パターンの `<c>`、`<p>` の slug、
+ * または階層の `shared`)。まとまりのフォルダを持たない場所 (要件・決定・提出物など) は null。
  */
 export function matchPlacement(kind: string, docsRelPath: string): { ok: boolean; context: string | null } {
   for (const pattern of COMPILED_BY_KIND.get(kind) ?? []) {
     const matched = pattern.regex.exec(docsRelPath);
     if (matched === null) continue;
-    return { ok: true, context: matched.groups?.['context'] ?? (pattern.hasSharedSegment ? SHARED_CONTEXT : null) };
+    return { ok: true, context: contextOfMatch(matched.groups) ?? (pattern.hasSharedSegment ? SHARED_CONTEXT : null) };
   }
   return { ok: false, context: null };
 }

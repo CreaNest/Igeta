@@ -300,6 +300,11 @@ function checkEars(lines: readonly string[], bodyStart: number, add: AddViolatio
 // ---------------------------------------------------------------------------
 export const ARC42_BY_KIND: ReadonlyMap<string, number | null> = new Map<string, number | null>([
   ['requirements', 1],
+  // 人が決める 3 層 (PRD / Epic / Feature) は、要件と同じ arc42 §1 (ADR-0021)
+  ['prd-overview', 1],
+  ['prd', 1],
+  ['epic', 1],
+  ['feature', 1],
   ['feature-brief', 1],
   ['function-list', 1],
   ['as-is-overview', 3],
@@ -347,6 +352,7 @@ export const ARC42_BY_KIND: ReadonlyMap<string, number | null> = new Map<string,
   ['human-review', null],
   // まとまり (業務コンテキスト) の境界。docs/ai/handbook/explanation/07-context-boundaries.md
   ['context-map', null],
+  ['context-relations', null],
   ['context-contract', null],
   // 由来 (provenance) の手引き。01-document-taxonomy 等と同じく固定名の単独文書で、
   // 汎用 kind: guide (__slug__.md) と kind を共有できない (テンプレ登録は kind 単位で 1 枚)
