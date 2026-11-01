@@ -12,7 +12,7 @@ owners: [eng-domain-architect]
 created: YYYY-MM-DD
 context: <context>          # 境界づけられたコンテキスト名 (kebab)
 code_root: apps/api/src/modules/<context>   # 必須。CI の図↔実装照合がこれを使う
-depends_on: [requirements, business-flow]
+depends_on: [requirements, business-flow, glossary]
 relates_to: [table-spec, sequence-spec, module-spec]
 ---
 
@@ -35,7 +35,7 @@ relates_to: [table-spec, sequence-spec, module-spec]
 
 | 区分 | 文書 | 対応 ID |
 |---|---|---|
-| 上流 (depends_on) | [要件定義書](../../../../person/requirements/01-requirements.md) / 業務フロー (`person/design/<まとまり>/flows/`) | REQ-* / BF-* |
+| 上流 (depends_on) | [要件定義書](../../../../person/requirements/01-requirements.md) / 業務フロー (`person/design/<まとまり>/flows/`) / [用語集](../../../../person/design/shared/10-glossary.md) | REQ-* / BF-* |
 | 下流 | テーブル定義 (`ai/specs/<まとまり>/tables/`) / モジュール仕様 (`ai/specs/<まとまり>/modules/`) | TBL-* / MOD-* |
 
 ## 1. クラス図
@@ -99,10 +99,3 @@ classDiagram
 
 | 相手 | 方向 | 連携様式 (Published Language / ACL / 共有カーネル) | 受け渡すもの |
 |---|---|---|---|
-
-## 6. 用語の対応
-
-<!-- 用語集の語と、クラス名・英語識別子の対応。表示名そのものは用語集が持つ -->
-
-| 用語集の語 | クラス名・英語識別子 |
-|---|---|

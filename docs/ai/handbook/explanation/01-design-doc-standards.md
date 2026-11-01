@@ -78,7 +78,7 @@ relates_to: [docs-index]
 | §9 | Architecture Decisions | アーキテクチャ決定 | 重要・高コスト・リスクの高い決定と根拠。形式は ADR | `adr/NNNN-*.md` |
 | §10 | Quality Requirements | 品質要求 | 測定可能な品質シナリオと、その検証手段 | `design/basic/03-nonfunctional.md` / `design/test/` |
 | §11 | Risks and Technical Debt | リスクと技術的負債 | 優先度順のリスク・負債と低減策。台帳の SoT は課題管理ツール | `design/01-risks-tech-debt.md` |
-| §12 | Glossary | 用語集 | 関係者が使う業務・技術用語の定義 (ユビキタス言語) | `architecture/02-glossary.md` |
+| §12 | Glossary | 用語集 | 関係者が使う業務・技術用語の定義 (ユビキタス言語) | `person/design/shared/10-glossary.md` |
 
 ## 4. 日本の SI 用語との対応
 
