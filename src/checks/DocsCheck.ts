@@ -2,7 +2,8 @@
 //
 // 索引と参照の整合性 (DocGraphCheck) に、新しい構成 (docs/person・ai・client) の検査 3 本を足す:
 // 置き場所 (RoleBoundaryCheck)・1 フォルダの本数 (FolderSizeCheck)・AI の入口 (AgentsEntrypointCheck)・
-// 決定の状態 (DecisionStatusCheck。テスト仕様 10 の DS1〜DS14)・tasks の文書の進み具合 (TaskProgressCheck。ADR-0019)。
+// 決定の状態 (DecisionStatusCheck。テスト仕様 10 の DS1〜DS14)・tasks の文書の進み具合 (TaskProgressCheck。ADR-0019)・
+// 用語集の英語識別子とソースの突き合わせ (GlossaryCheck。ADR-0020、テスト仕様 16 の GL1〜GL11)。
 // 利用 repo は CI で `igeta docs-check` を呼んでいるので、コマンドの中に足せば CI の設定を変えずに効く
 // (ADR-0005 決定 3)。旧い構成の repo では、移行を促す警告 1 件のほかは何も増えない。
 
@@ -15,6 +16,7 @@ import type { DecisionStatusOptions } from './DecisionStatusCheck.js';
 import { DecisionStatusCheck } from './DecisionStatusCheck.js';
 import { DocGraphCheck } from './DocGraphCheck.js';
 import { FolderSizeCheck } from './FolderSizeCheck.js';
+import { GlossaryCheck } from './GlossaryCheck.js';
 import { RoleBoundaryCheck } from './RoleBoundaryCheck.js';
 import { TaskProgressCheck } from './TaskProgressCheck.js';
 import { TraceCheck } from './TraceCheck.js';
@@ -29,6 +31,7 @@ export class DocsCheck implements Check {
   readonly #decisionStatus: DecisionStatusCheck;
   readonly #trace = new TraceCheck();
   readonly #taskProgress = new TaskProgressCheck();
+  readonly #glossary = new GlossaryCheck();
   #warnings: string[] = [];
 
   constructor(options: DecisionStatusOptions = {}) {
@@ -51,6 +54,8 @@ export class DocsCheck implements Check {
     this.#warnings.push(...this.#trace.warnings);
     violations.push(...this.#taskProgress.run(ctx));
     this.#warnings.push(...this.#taskProgress.warnings);
+    violations.push(...this.#glossary.run(ctx));
+    this.#warnings.push(...this.#glossary.warnings);
     return violations;
   }
 }
