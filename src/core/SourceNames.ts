@@ -1,5 +1,5 @@
 // ソースの名前の読み取り: 範囲 (glob) のファイルの列挙・export の宣言・語としての出現 (テスト仕様 16 の GL6〜GL8)。
-// 構文木は作らず、行ごとの正規表現と語の一致だけで読む (ADR-0020 の Decision Drivers)。コメントの行は読まない。
+// 構文木は作らず、行ごとの正規表現と語の一致だけで読む (ADR-0020 の Decision Drivers)。コメントの行 (SQL は `--` も) は読まない。
 // テストのファイルと、テストの補助 (`test-support/` の下・`*.test-support.*`) は外す。テストにしか無い型で
 // 「宣言がある」を満たさないため。
 
@@ -18,6 +18,8 @@ const WORD_ONLY_EXTENSIONS = new Set(['.sql']);
 const TS_DECLARATION_RE = /^\s*export\s+(?:declare\s+)?(?:default\s+)?(?:abstract\s+)?(?:class|interface|type|enum|const\s+enum)\s+([A-Za-z_$][\w$]*)/;
 const RUST_DECLARATION_RE = /^\s*pub(?:\([^)]*\))?\s+(?:struct|enum|trait|type)\s+([A-Za-z_][\w]*)/;
 const COMMENT_RE = /^\s*(?:\/\/|\/\*|\*)/;
+// SQL は `--` の行もコメント。`/* */` の行は TS と同じに読まない
+const SQL_COMMENT_RE = /^\s*(?:--|\/\*|\*)/;
 // 語の区切り: 英数字・`_`・`$`・`-` 以外
 const WORD_SEPARATOR_RE = /[^A-Za-z0-9_$-]+/;
 const MODULE_RE = /(?:^|\/)modules\/([^/]+)\//;
@@ -66,12 +68,13 @@ function declarationOf(text: string, extension: string): string {
 /** ファイル 1 本を読む */
 export function readSourceFile(root: string, rel: string): SourceFile {
   const extension = extname(rel);
+  const commentPattern = WORD_ONLY_EXTENSIONS.has(extension) ? SQL_COMMENT_RE : COMMENT_RE;
   const declarations: { name: string; line: number }[] = [];
   const words = new Set<string>();
   readFileSync(join(root, rel), 'utf8')
     .split(/\r?\n/)
     .forEach((text, index) => {
-      if (COMMENT_RE.test(text)) return;
+      if (commentPattern.test(text)) return;
       for (const word of text.split(WORD_SEPARATOR_RE)) if (word !== '') words.add(word);
       const name = DECLARATION_EXTENSIONS.has(extension) ? declarationOf(text, extension) : '';
       if (name !== '') declarations.push({ name, line: index + 1 });

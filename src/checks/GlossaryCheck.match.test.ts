@@ -42,10 +42,13 @@ describe('GlossaryCheck: 識別子 → ソース (GL6・GL7)', () => {
     for (const files of cases) assert.equal(countFor(rows, files), 1, JSON.stringify(files));
   });
 
-  it('[TST-112] reservedAt がどこにも無い / reservedAtUtc と \'reservedAtX\' にだけある、はどちらも 1 件', () => {
+  it('[TST-112] reservedAt がどこにも無い / reservedAtUtc と \'reservedAtX\' にだけある / .sql の `--`・`/* */` の行にだけある、はどれも 1 件', () => {
     const rows = [row('予約日時', '`reservedAt`')];
     assert.equal(countFor(rows, { [`${BACKEND}/a.ts`]: 'const at = 1;\n' }), 1);
     assert.equal(countFor(rows, { [`${BACKEND}/a.ts`]: "const reservedAtUtc = 'reservedAtX';\n" }), 1);
+    // .sql の `--` の行と `/* */` の行にしか無い reserved_at は語として数えない。コメントの外の列なら数える
+    assert.equal(countFor(rows, { [`${BACKEND}/db/schema.sql`]: '-- reserved_at は予約の確定時刻\n/* reserved_at */\n * reserved_at\nCREATE TABLE bookings (id text);\n' }), 1);
+    assert.equal(countFor(rows, { [`${BACKEND}/db/schema.sql`]: '-- 予約\nCREATE TABLE bookings (reserved_at timestamptz);\n' }), 0);
   });
 });
 

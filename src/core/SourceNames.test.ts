@@ -76,4 +76,11 @@ describe('SourceNames: 列挙と読み取り', () => {
     assert.deepEqual(rsFile.declarations.map((declaration) => declaration.name), ['Inner', 'State']);
     assert.equal(rsFile.context, '');
   });
+
+  it('.sql は `--`・`/*`・`*` で始まる行を読まない。TS の `--` で始まる行は読む', () => {
+    const root = treeOf({ 'a.sql': '-- hidden_col\n/* other_col */\nSELECT shown_col;\n', 'b.ts': '--count;\n' });
+    const sql = readSourceFile(root, 'a.sql');
+    assert.deepEqual([sql.words.has('hidden_col'), sql.words.has('other_col'), sql.words.has('shown_col')], [false, false, true]);
+    assert.ok(readSourceFile(root, 'b.ts').words.has('--count'));
+  });
 });
