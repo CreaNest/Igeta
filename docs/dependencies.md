@@ -142,6 +142,8 @@ graph LR
   class test-doc-graph design
   test-docs-migrate["テスト仕様 — 移行コマンド (docs-migrate) (draft)"]
   class test-docs-migrate design
+  test-glossary["テスト仕様 — 用語集の英語識別子とコードの突き合わせ (GlossaryCheck) (draft)"]
+  class test-glossary design
   test-init-scaffold["テスト仕様 — 新しい repo の骨格 (init・雛形・手引きの突き合わせ) (draft)"]
   class test-init-scaffold design
   test-persistence-library["テスト仕様 — DB 層ライブラリ (@igeta/persistence) (draft)"]
@@ -216,6 +218,7 @@ graph LR
   adr-0004-folder-internal-structure-and-growth ==> test-doc-graph
   adr-0003-docs-model-migration-and-dogfooding ==> test-docs-migrate
   adr-0006-provenance-migration-handling ==> test-docs-migrate
+  adr-0020-glossary-identifiers ==> test-glossary
   adr-0005-enforcement-rollout-and-canonical-sync ==> test-init-scaffold
   adr-0008-human-approval-scope ==> test-init-scaffold
   adr-0012-persistence-library ==> test-persistence-library
@@ -283,6 +286,7 @@ graph LR
   test-docs-migrate -.- test-init-scaffold
   test-docs-migrate -.- test-doc-graph
   test-docs-migrate -.- test-person-form
+  test-glossary -.- test-init-scaffold
   test-init-scaffold -.- adr-0009-kind-placement
   test-init-scaffold -.- test-doc-graph
   test-person-diagram -.- test-person-form
@@ -337,6 +341,7 @@ graph LR
 - **test-decision-status** _(draft)_ — [テスト仕様 — 決定の状態・承認の記録・フォルダ (decision コマンドと docs-check)](ai/specs/shared/tests/10-decision-status.md)
 - **test-doc-graph** _(draft)_ — [テスト仕様 — 文書のつながり (依存の向き・索引・まとまりの境界)](ai/specs/shared/tests/04-doc-graph.md)
 - **test-docs-migrate** _(draft)_ — [テスト仕様 — 移行コマンド (docs-migrate)](ai/specs/shared/tests/07-docs-migrate.md)
+- **test-glossary** _(draft)_ — [テスト仕様 — 用語集の英語識別子とコードの突き合わせ (GlossaryCheck)](ai/specs/shared/tests/16-glossary.md)
 - **test-init-scaffold** _(draft)_ — [テスト仕様 — 新しい repo の骨格 (init・雛形・手引きの突き合わせ)](ai/specs/shared/tests/06-init-scaffold.md)
 - **test-persistence-library** _(draft)_ — [テスト仕様 — DB 層ライブラリ (@igeta/persistence)](ai/specs/shared/tests/09-persistence-library.md)
 - **test-person-diagram** _(draft)_ — [テスト仕様 — 人の文書の冒頭の図 (PersonFormCheck の図種と位置)](ai/specs/shared/tests/08-person-diagram.md)
