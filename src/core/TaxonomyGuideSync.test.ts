@@ -4,7 +4,7 @@
 //
 // §7 とコードで突き合わせる項目: kind の集合 / 確定させる人 / 型の検査の区分 / 置き場所のフォルダと
 // ファイル名 / 「15 本の対象外」/ 1 フォルダの上限 / 区分ごとの kind の数。
-// 図が要る kind と図種は §8 (テスト仕様 08 の TST-108・315) とコードの diagrams を突き合わせ、手引き §4・解説 09 §3 の「16 kind」の
+// 図が要る kind と図種は §8 (テスト仕様 08 の TST-108・315) とコードの diagrams を突き合わせ、手引き §4・解説 09 §3 の「20 kind」の
 // 書き方が §8 の kind 数と合うことも見る。
 // 文書体系の手引き (templates/docs/ai/handbook/how-to/01-document-taxonomy.md) の「kind の置き場所」の節は、§7 の転記なので、
 // 表の行 (kind の表と「決まり」の表) が 1 行ずつ同じことを見る。
@@ -232,7 +232,7 @@ function diffAgainstRoleTable(markdown: string): string[] {
     if (!sameSet(names, codeSide)) diffs.push(`${label}: 置き場所のファイル名が違う (表 ${show(names)} / コード ${show(codeSide)})`);
   }
 
-  // 区分ごとの kind の数 (「計 47 kind (person 18・ai 27・client 2)」)
+  // 区分ごとの kind の数 (「計 52 kind (person 23・ai 27・client 2)」)
   const counts = /計\s*(\d+)\s*kind\s*\(person\s*(\d+)・ai\s*(\d+)・client\s*(\d+)\)/.exec(lines.join('\n'));
   if (counts === null) {
     diffs.push('「計 N kind (person N・ai N・client N)」の行が無い');
@@ -320,8 +320,8 @@ function diffAgainstDiagramTable(markdown: string, code: DiagramsOfKind = codeDi
     if (diagrams.length > 0) diffs.push(`${kind}: §8 では図が要らないが、コードは図種を持つ ${show(diagrams)}`);
   }
   for (const kind of table.noDiagramKinds) if (inTable.has(kind)) diffs.push(`${kind}: §8 の表と「図が要らない kind」の両方にある`);
-  if (!sameSet(new Set(table.noDiagramKinds), new Set(['adr', 'feature-brief']))) {
-    diffs.push(`図が要らない kind は adr・feature-brief の 2 つ (§8: ${show(table.noDiagramKinds)})`);
+  if (!sameSet(new Set(table.noDiagramKinds), new Set(['adr', 'feature', 'feature-brief']))) {
+    diffs.push(`図が要らない kind は adr・feature・feature-brief の 3 つ (§8: ${show(table.noDiagramKinds)})`);
   }
   return diffs;
 }
@@ -396,20 +396,20 @@ function mutateDiagrams(from: string, to: string): string {
 }
 
 describe('TaxonomyGuideSync: 要件定義書 02 §7 と ROLE_OF_KIND', () => {
-  it('[TST-108] §7・手引き・ROLE_OF_KIND の 3 つで、47 kind の置き場所と型の検査の区分が全部同じ (§7 とコードは項目ごと、手引きは表の行が 1 行ずつ同じ)', () => {
+  it('[TST-108] §7・手引き・ROLE_OF_KIND の 3 つで、52 kind の置き場所と型の検査の区分が全部同じ (§7 とコードは項目ごと、手引きは表の行が 1 行ずつ同じ)', () => {
     assert.deepEqual(diffAgainstRoleTable(requirements), []);
     assert.deepEqual(diffGuideAgainstRequirements(guide, requirements), []);
   });
 
-  it('[TST-108 / spec 08] §8・Role.ts の diagrams・手引き §4・解説 09 §3 で、16 kind の図種が一致し、図が要らない kind は adr・feature-brief の 2 つで、本文の「16」が §8 の kind 数と合う', () => {
+  it('[TST-108 / spec 08] §8・Role.ts の diagrams・手引き §4・解説 09 §3 で、20 kind の図種が一致し、図が要らない kind は adr・feature・feature-brief の 3 つで、本文の「20」が §8 の kind 数と合う', () => {
     assert.deepEqual(diffAgainstDiagramTable(requirements), []);
     const explanation = readFileSync(join(IGETA_ROOT, 'docs', 'ai', 'handbook', 'explanation', '09-reader-granularity.md'), 'utf8');
     assert.deepEqual(diffDiagramProse('手引き §4', guide, 4, requirements), []);
     assert.deepEqual(diffDiagramProse('解説 09 §3', explanation, 3, requirements), []);
     const table = readDiagramTable(requirements);
     assert.ok(typeof table !== 'string');
-    assert.equal(table.rows.flatMap((row) => row.kinds).length, 16);
-    assert.deepEqual(table.noDiagramKinds, ['adr', 'feature-brief']);
+    assert.equal(table.rows.flatMap((row) => row.kinds).length, 20);
+    assert.deepEqual(table.noDiagramKinds, ['adr', 'feature', 'feature-brief']);
   });
 
   it('表の kind の集合は ARC42_BY_KIND と一致する (REQ-102)', () => {
@@ -420,23 +420,15 @@ describe('TaxonomyGuideSync: 要件定義書 02 §7 と ROLE_OF_KIND', () => {
     assert.deepEqual([...ROLE_OF_KIND.keys()].sort(), [...ARC42_BY_KIND.keys()].sort());
   });
 
-  it('1 行に kind が複数ある行 (`a / b (図) / c`) と、型の検査の欄の並び (`○ / ○ / —`) を、同じ順に読める', () => {
+  it('1 行に kind が複数ある行 (`a / b / c / d`) と、型の検査の欄の並び (`図 / 図 / 図 / —`) を、同じ順に読める', () => {
     const lines = section7Lines(requirements) ?? [];
     const rows = (tablesOf(lines).find((table) => table.header[1] === 'kind')?.rows ?? []).filter((cells) =>
-      (cells[1] ?? '').startsWith('business-flow'),
+      (cells[1] ?? '').startsWith('prd-overview'),
     );
     assert.equal(rows.length, 1);
-    assert.deepEqual(parseKindCell(rows[0]?.[1] ?? ''), [
-      { kind: 'business-flow' },
-      { kind: 'screen-spec' },
-      { kind: 'feature-brief' },
-    ]);
-    assert.equal(rows[0]?.[3], '○ / ○ / —');
-    assert.deepEqual(tableDirs(rows[0]?.[2] ?? ''), [
-      'person/design/<c>/flows',
-      'person/design/<c>/screens',
-      'person/design/<c>/features',
-    ]);
+    assert.deepEqual(parseKindCell(rows[0]?.[1] ?? ''), [{ kind: 'prd-overview' }, { kind: 'prd' }, { kind: 'epic' }, { kind: 'feature' }]);
+    assert.equal(rows[0]?.[3], '図 / 図 / 図 / —');
+    assert.deepEqual(tableDirs(rows[0]?.[2] ?? ''), ['person/prd', 'person/prd', 'person/epics/<p>/<e>', 'person/epics/<p>/<e>']);
   });
 });
 
@@ -454,7 +446,8 @@ describe('TaxonomyGuideSync: 表を書き換えると、食い違いを見つけ
   });
 
   it('型の検査の区分の書き換え', () => {
-    assert.ok(found(mutate('| ○ / ○ / — |', '| ○ / — / — |'), 'screen-spec: 型の検査の区分が違う'));
+    assert.ok(found(mutate('| ○ / ○ |', '| ○ / — |'), 'screen-spec: 型の検査の区分が違う'));
+    assert.ok(found(mutate('| 図 / 図 / 図 / — |', '| 図 / 図 / 図 / 図 |'), 'feature: 型の検査の区分が違う'));
     assert.ok(
       found(
         mutate('| person | glossary | `person/design/shared/NN-glossary.md` | — |', '| person | glossary | `person/design/shared/NN-glossary.md` | ○ |'),
@@ -464,8 +457,9 @@ describe('TaxonomyGuideSync: 表を書き換えると、食い違いを見つけ
   });
 
   it('置き場所のフォルダの取り違え・並べ替え・追加', () => {
-    assert.ok(found(mutate('{flows,screens,features}', '{flows,screens,notes}'), '置き場所のフォルダが違う'));
-    assert.ok(found(mutate('{flows,screens,features}', '{screens,flows,features}'), 'business-flow: 置き場所のフォルダが違う'));
+    assert.ok(found(mutate('{flows,screens}', '{flows,notes}'), '置き場所のフォルダが違う'));
+    assert.ok(found(mutate('{flows,screens}', '{screens,flows}'), 'business-flow: 置き場所のフォルダが違う'));
+    assert.ok(found(mutate('`person/epics/<p>/<e>/PRDNN-ENN.md`', '`person/epics/<p>/PRDNN-ENN.md`'), 'epic: 置き場所のフォルダが違う'));
     assert.ok(found(mutate('`ai/specs/<c>/contract.md`', '`ai/specs/contracts/<c>.md`'), 'context-contract: 置き場所のフォルダが違う'));
     assert.ok(found(mutate('`person/decisions/01-decisions.md`', '`person/decisions/ledger/01-decisions.md`'), 'decision-log: 置き場所のフォルダが違う'));
     assert.ok(found(mutate('`ai/specs/shared/NN-*.md` (固定番号)', '`ai/specs/common/NN-*.md` (固定番号)'), '置き場所のフォルダが違う'));
@@ -479,12 +473,13 @@ describe('TaxonomyGuideSync: 表を書き換えると、食い違いを見つけ
     assert.ok(found(mutate('`person/decisions/01-decisions.md`', '`person/decisions/01-ledger.md`'), 'adr / decision-log: 置き場所のファイル名が違う'));
     assert.ok(found(mutate('`how-to/02-implementation-order.md`', '`how-to/03-implementation-order.md`'), '置き場所のファイル名が違う'));
     assert.ok(found(mutate('`person/requirements/01-requirements.md`', '`person/requirements/00-requirements.md`'), 'requirements: 置き場所のファイル名が違う'));
+    assert.ok(found(mutate('`person/prd/PRD00-overview.md`', '`person/prd/PRD00-index.md`'), '置き場所のファイル名が違う'));
   });
 
   it('15 本の対象外・1 フォルダの上限・kind の数', () => {
     assert.ok(found(mutate('`client/proposals/<year>/`', ''), '15 本の対象外のフォルダが違う'));
     assert.ok(found(mutate('15 本の対象外', '16 本の対象外'), '1 フォルダの上限が違う'));
-    assert.ok(found(mutate('計 47 kind (person 18・ai 27・client 2)', '計 47 kind (person 17・ai 28・client 2)'), 'kind の数が違う'));
+    assert.ok(found(mutate('計 52 kind (person 23・ai 27・client 2)', '計 52 kind (person 22・ai 28・client 2)'), 'kind の数が違う'));
   });
 
   it('[TST-315 / spec 08] §8 の食い違い: 1 行の図種を変える / 複数 kind の行の片方の kind を消す / Role.ts の diagrams を 1 つ変える / 旧い列挙を戻す / 本文の「16」を変える', () => {
@@ -494,15 +489,15 @@ describe('TaxonomyGuideSync: 表を書き換えると、食い違いを見つけ
     const changed = new Map(codeDiagrams);
     changed.set('operations', ['sequenceDiagram']);
     assert.ok(diagrams(requirements, changed).some((diff) => diff.includes('operations: 許す図種が違う')));
-    assert.ok(diagrams(mutateDiagrams('図が要らない kind: adr・feature-brief', '図が要らない kind: adr')).some((diff) => diff.includes('図が要らない kind は adr・feature-brief')));
+    assert.ok(diagrams(mutateDiagrams('図が要らない kind: adr・feature・feature-brief', '図が要らない kind: adr・feature-brief')).some((diff) => diff.includes('図が要らない kind は adr・feature・feature-brief')));
 
     const guideProse = (text: string): string[] => diffDiagramProse('手引き §4', text, 4, requirements);
     const explanation = readFileSync(join(IGETA_ROOT, 'docs', 'ai', 'handbook', 'explanation', '09-reader-granularity.md'), 'utf8');
     const explanationProse = (text: string): string[] => diffDiagramProse('解説 09 §3', text, 3, requirements);
-    assert.ok(guideProse(guide.replace('図が要る 16 kind', '図が要る 15 kind')).some((diff) => diff.includes('「16 kind」と書く')));
-    assert.ok(guideProse(guide.replace('図が要る 16 kind', '図が要る map・context-map・business-flow・screen-spec・solution-strategy・as-is-overview の 6 kind')).length > 0);
-    assert.ok(explanationProse(explanation.replace('16 kind は', '17 kind は')).some((diff) => diff.includes('「16 kind」と書く')));
-    assert.ok(explanationProse(explanation.replace('16 kind は', 'map・business-flow は')).length > 0);
+    assert.ok(guideProse(guide.replace('図が要る 20 kind', '図が要る 16 kind')).some((diff) => diff.includes('「20 kind」と書く')));
+    assert.ok(guideProse(guide.replace('図が要る 20 kind', '図が要る map・context-map・business-flow・screen-spec・solution-strategy・as-is-overview の 6 kind')).length > 0);
+    assert.ok(explanationProse(explanation.replace('20 kind は', '16 kind は')).some((diff) => diff.includes('「20 kind」と書く')));
+    assert.ok(explanationProse(explanation.replace('20 kind は', 'map・business-flow は')).length > 0);
   });
 
   it('[TST-305] 手引きがずれる: 手引きの表の 1 行の置き場所を書き換える / 1 行を消すと、§7 との突き合わせが食い違いを見つける', () => {

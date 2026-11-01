@@ -43,7 +43,18 @@ const FILE_NAMES: Readonly<Record<string, string>> = {
   '__chapter__.md': '01-intro.md',
 };
 
+/** PRD・Epic の印 (フォルダと文書の名前)。まとまり reservation の PRD に替える */
+const PRD_NAMES: ReadonlyArray<readonly [string, string]> = [
+  ['__prd__', 'PRD01-reservation'],
+  ['__epic__', 'PRD01-E01_予約する'],
+  ['__epic-id__', 'PRD01-E01'],
+  ['__feature-id__', 'PRD01-E01-F01_予約を入れる'],
+];
+
+const replacePrdNames = (path: string): string => PRD_NAMES.reduce((replaced, [mark, name]) => replaced.replace(mark, name), path);
+
 function concreteName(dir: string, name: string): string {
+  if (dir.startsWith('person/prd') || dir.startsWith('person/epics')) return replacePrdNames(name);
   const fixed = FILE_NAMES[name];
   if (fixed !== undefined) return fixed;
   if (name === '__feature__.md') return '01-booking.md';
@@ -66,7 +77,7 @@ function instantiate(): string {
     const kind = meta === null ? undefined : scalar(meta.data, 'kind');
     const isReadme = basename(relPath) === 'README.md';
     if (!isReadme && (kind === undefined || kind === 'adr' || (placementOf(kind)?.patterns.length ?? 0) === 0)) continue;
-    const dir = dirname(relPath).replace('__context__', 'reservation').replace('__year__', '2026').replace('__deliverable__', 'design-document');
+    const dir = replacePrdNames(dirname(relPath).replace('__context__', 'reservation').replace('__year__', '2026').replace('__deliverable__', 'design-document'));
     const dest = join(root, 'docs', dir, isReadme ? 'README.md' : concreteName(dir, basename(relPath)));
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(
@@ -102,7 +113,7 @@ describe('雛形の全部を実際の置き場所に置いたとき、新しい�
 });
 
 
-describe('雛形 16 本の図 (テスト仕様 08 の TST-101・TST-314)', () => {
+describe('雛形 20 本の図 (テスト仕様 08 の TST-101・TST-314)', () => {
   /** 置いた person の雛形のうち、図が要る kind の文書 (絶対パス) と、その kind */
   function placedDiagramDocs(root: string): ReadonlyArray<{ readonly file: string; readonly kind: string }> {
     return globSync('docs/person/**/*.md', { cwd: root })
@@ -115,12 +126,12 @@ describe('雛形 16 本の図 (テスト仕様 08 の TST-101・TST-314)', () =>
       .filter(({ kind }) => (placementOf(kind)?.diagrams.length ?? 0) > 0);
   }
 
-  it('[TST-101 / spec 08] 雛形 16 本を置き場所の通りに置くと、図の違反が 0 件。16 kind の全部が許す図種の図を持つ。adr・feature-brief は図が無くても 0 件', () => {
+  it('[TST-101 / spec 08] 雛形 20 本を置き場所の通りに置くと、図の違反が 0 件。20 kind の全部が許す図種の図を持つ。adr・feature・feature-brief は図が無くても 0 件', () => {
     const root = instantiate();
     const docs = placedDiagramDocs(root);
     const diagramKinds = PLACEMENTS.filter((placement) => placement.diagrams.length > 0).map((placement) => placement.kind).sort();
-    assert.deepEqual(docs.map(({ kind }) => kind).sort(), diagramKinds, '図が要る 16 kind の雛形が 1 本ずつ置かれている');
-    assert.equal(docs.length, 16);
+    assert.deepEqual(docs.map(({ kind }) => kind).sort(), diagramKinds, '図が要る 20 kind の雛形が 1 本ずつ置かれている');
+    assert.equal(docs.length, 20);
     for (const { file, kind } of docs) {
       const lines = readFileSync(file, 'utf8').split(/\r?\n/);
       const types = extractMermaidBlocks(lines, 0).filter((block) => block.closed && block.contentLines > 0).map((block) => block.type ?? '');
@@ -132,14 +143,14 @@ describe('雛形 16 本の図 (テスト仕様 08 の TST-101・TST-314)', () =>
     assert.deepEqual(templateCheck.warnings, [], '図が 40 行を超える雛形が無い');
   });
 
-  it('[TST-314 / spec 08] 雛形 16 本の図を checkMermaidRendering に渡すと、描画失敗が 0 件 (Chromium が無い環境は skip と明示)', async (t) => {
+  it('[TST-314 / spec 08] 雛形 20 本の図を checkMermaidRendering に渡すと、描画失敗が 0 件 (Chromium が無い環境は skip と明示)', async (t) => {
     if (findChromiumExecutable() === null) {
       t.skip('Chromium が見つからないので、雛形の図の描画は確かめていない (npx playwright install chromium で走る)');
       return;
     }
     const root = instantiate();
     const files = placedDiagramDocs(root).map(({ file }) => file);
-    assert.equal(files.length, 16);
+    assert.equal(files.length, 20);
     const { violations } = await checkMermaidRendering({ targetRoot: root, files });
     assert.deepEqual(violations, []);
   });

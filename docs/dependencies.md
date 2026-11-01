@@ -62,6 +62,22 @@ graph LR
   class adr-0019-task-progress-in-github-issues adr
   adr-0020-glossary-identifiers["ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に英語識別子とまとまりの列を持たせ、PRD・設計書・コードはその語だけを使う (accepted)"]
   class adr-0020-glossary-identifiers adr
+  adr-0021-document-layers-person-ai["ADR-0021 文書は人の 3 層と AI の 5 層に置く (proposed)"]
+  class adr-0021-document-layers-person-ai adr
+  adr-0022-context-is-prd-slug["ADR-0022 まとまりは PRD と 1 対 1 で、名前は PRD の slug (proposed)"]
+  class adr-0022-context-is-prd-slug adr
+  adr-0023-numbering-and-value-owners["ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ (proposed)"]
+  class adr-0023-numbering-and-value-owners adr
+  adr-0024-diagrams-generate-frontmatter["ADR-0024 人は図で決め、機械が frontmatter を作る (proposed)"]
+  class adr-0024-diagrams-generate-frontmatter adr
+  adr-0025-cross-context-defaults["ADR-0025 まとまりを跨ぐときの既定値 (proposed)"]
+  class adr-0025-cross-context-defaults adr
+  adr-0026-adr-five-row-format["ADR-0026 ADR は 5 行様式にする (proposed)"]
+  class adr-0026-adr-five-row-format adr
+  adr-0027-pbi-issue-title-key["ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める (proposed)"]
+  class adr-0027-pbi-issue-title-key adr
+  adr-0028-epic-acceptance-by-pr["ADR-0028 人の受け入れは Epic 文書の「受け入れ」節への PR の merge で取る (proposed)"]
+  class adr-0028-epic-acceptance-by-pr adr
   agreement-ledger["顧客との合意台帳の形 (提出・承認・その後の変更)"]
   class agreement-ledger explanation
   ai-handbook-explanation-index["explanation — 索引"]
@@ -193,6 +209,18 @@ graph LR
   adr-0008-human-approval-scope ==> adr-0019-task-progress-in-github-issues
   adr-0010-value-ownership ==> adr-0020-glossary-identifiers
   adr-0009-kind-placement ==> adr-0020-glossary-identifiers
+  adr-0009-kind-placement ==> adr-0021-document-layers-person-ai
+  adr-0019-task-progress-in-github-issues ==> adr-0021-document-layers-person-ai
+  adr-0020-glossary-identifiers ==> adr-0021-document-layers-person-ai
+  adr-0021-document-layers-person-ai ==> adr-0022-context-is-prd-slug
+  adr-0021-document-layers-person-ai ==> adr-0023-numbering-and-value-owners
+  adr-0010-value-ownership ==> adr-0023-numbering-and-value-owners
+  adr-0011-person-diagram-first ==> adr-0024-diagrams-generate-frontmatter
+  adr-0023-numbering-and-value-owners ==> adr-0024-diagrams-generate-frontmatter
+  adr-0022-context-is-prd-slug ==> adr-0025-cross-context-defaults
+  adr-0019-task-progress-in-github-issues ==> adr-0027-pbi-issue-title-key
+  adr-0023-numbering-and-value-owners ==> adr-0027-pbi-issue-title-key
+  adr-0019-task-progress-in-github-issues ==> adr-0028-epic-acceptance-by-pr
   provenance-and-agreement ==> agreement-ledger
   requirements ==> audience-directories
   human-review-layer ==> audience-layers
@@ -252,6 +280,11 @@ graph LR
   adr-0019-task-progress-in-github-issues -.- adr-0013-decision-status-folders
   adr-0019-task-progress-in-github-issues -.- adr-0005-enforcement-rollout-and-canonical-sync
   adr-0020-glossary-identifiers -.- adr-0005-enforcement-rollout-and-canonical-sync
+  adr-0021-document-layers-person-ai -.- adr-0005-enforcement-rollout-and-canonical-sync
+  adr-0022-context-is-prd-slug -.- adr-0020-glossary-identifiers
+  adr-0024-diagrams-generate-frontmatter -.- adr-0010-value-ownership
+  adr-0026-adr-five-row-format -.- adr-0013-decision-status-folders
+  adr-0028-epic-acceptance-by-pr -.- adr-0023-numbering-and-value-owners
   agreement-ledger -.- coverage-and-learning
   agreement-ledger -.- export-deliverable
   audience-layers -.- provenance-and-agreement
@@ -330,6 +363,14 @@ graph LR
 - **adr-0018-docs-folders-exempt-from-file-count-rule** _(proposed)_ — [ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す](person/decisions/proposed/0018-docs-folders-exempt-from-file-count-rule.md)
 - **adr-0019-task-progress-in-github-issues** _(accepted)_ — [ADR-0019 task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す](person/decisions/accepted/2026/0019-task-progress-in-github-issues.md)
 - **adr-0020-glossary-identifiers** _(accepted)_ — [ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に英語識別子とまとまりの列を持たせ、PRD・設計書・コードはその語だけを使う](person/decisions/accepted/2026/0020-glossary-identifiers.md)
+- **adr-0021-document-layers-person-ai** _(proposed)_ — [ADR-0021 文書は人の 3 層と AI の 5 層に置く](person/decisions/proposed/0021-document-layers-person-ai.md)
+- **adr-0022-context-is-prd-slug** _(proposed)_ — [ADR-0022 まとまりは PRD と 1 対 1 で、名前は PRD の slug](person/decisions/proposed/0022-context-is-prd-slug.md)
+- **adr-0023-numbering-and-value-owners** _(proposed)_ — [ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ](person/decisions/proposed/0023-numbering-and-value-owners.md)
+- **adr-0024-diagrams-generate-frontmatter** _(proposed)_ — [ADR-0024 人は図で決め、機械が frontmatter を作る](person/decisions/proposed/0024-diagrams-generate-frontmatter.md)
+- **adr-0025-cross-context-defaults** _(proposed)_ — [ADR-0025 まとまりを跨ぐときの既定値](person/decisions/proposed/0025-cross-context-defaults.md)
+- **adr-0026-adr-five-row-format** _(proposed)_ — [ADR-0026 ADR は 5 行様式にする](person/decisions/proposed/0026-adr-five-row-format.md)
+- **adr-0027-pbi-issue-title-key** _(proposed)_ — [ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める](person/decisions/proposed/0027-pbi-issue-title-key.md)
+- **adr-0028-epic-acceptance-by-pr** _(proposed)_ — [ADR-0028 人の受け入れは Epic 文書の「受け入れ」節への PR の merge で取る](person/decisions/proposed/0028-epic-acceptance-by-pr.md)
 
 ### design
 

@@ -27,7 +27,7 @@ PBI の進み具合 (状態) はファイルに書かず、GitHub Issue と Proj
 矛盾したら、分ける軸についてはこのスキルを優先する。
 
 Igeta の docs を使う repo では、tasks の型 (`node_modules/igeta/templates/docs/ai/specs/tasks/__feature__.md`) に従う。
-ID 形式は `T001`、上流は `[FN-nnn]`、置き場は `docs/ai/specs/tasks/` で、1 機能 1 ファイルにする。
+ID 形式は `T001`、上流は Feature の番号 (`PRD01-E01-F01`)、PBI は `PRD01-E01-F01/PBI-01`、置き場は `docs/ai/specs/tasks/` で、1 機能 1 ファイルにする。
 PBI 単位の分割は、1 機能のファイルの中の節で表す。`tasks.md` + `tasks/pbi-XX-*.md` のファイル分割は、
 Igeta の docs を使わない repo の既定。
 
@@ -127,18 +127,20 @@ plan.md には方針、ファイル構成、API の一覧、異常系のバリ�
 
 ### 8. 承認を得たら、PBI ごとに Issue を作り Projects に載せる
 
-承認された PBI ごとに Issue を 1 件作り、Projects に載せ、PBI ファイルの先頭に URL を書く (`<URL>` の後ろに `(PBI-11)` のようなラベルを付けてよい)。
+承認された PBI ごとに Issue を 1 件作り、Projects に載せ、PBI ファイルの先頭に URL を書く (`<URL>` の後ろに `(PBI-11)` のようなラベルを付けてよい。Igeta の docs を使う repo では題の鍵 `PRD01-E01-F01/PBI-01`)。
 状態 (未着手・作業中・完了など) は Projects の項目だけが持つ。Issue を作るのは承認の後 (却下された計画の Issue を残さないため)。PBI の PR の本文に `Closes #<番号>` を書き、merge で閉じる。
 
 ```bash
 # 載せる先を確かめる (1 回だけ)。権限が無ければ先に `gh auth refresh -s project`
 owner=$(gh repo view --json owner --jq .owner.login)
 gh project list --owner "$owner" --format json --jq '.projects[] | "\(.number)\t\(.title)"'
-# PBI 1 つにつき 1 回。本文は PBI ファイルへのリンク・依存・DoD (タスクは写さない)
-url=$(gh issue create --title "PBI-11: Feature 1.1 <名称>" --body-file <本文のファイル>)
+# PBI 1 つにつき 1 回。題は鍵 (Igeta の docs を使う repo では PRD01-E01-F01/PBI-01) で始め、空白の後に名前を付けてよい
+# 本文は tasks 文書 (PBI ファイル) へのリンクだけ。依存と DoD は文書が持つので写さない
+url=$(gh issue create --title "PRD01-E01-F01/PBI-01 <名称>" --body "<tasks 文書へのリンク>")
 gh project item-add <Project の番号> --owner "$owner" --url "$url"
 ```
 
+- 作る前に、同じ鍵の Issue が無いかを確かめる。比べるのは題の最初の空白までの鍵だけ (名前を直しても二重に作らない): `gh issue list --state all --search "PRD01-E01-F01/PBI-01 in:title" --json number,title --jq '.[] | select(.title | split(" ")[0] == "PRD01-E01-F01/PBI-01")'`。あればその Issue を使う。
 - Project の番号は、プロジェクトの規約か人の指示に書かれたものを使う。候補が複数あって決まらなければ、推測で選ばず人に聞く。
 - Project が 1 つも無い repo は、Issue だけを作って進めてよい (状態は Issue の open / closed だけになる)。Project が無いことを人への報告に書く。Project を作るかは人が決める。
 - `gh` が失敗したら、その PBI を `未起票` のまま止め、失敗した PBI とエラーを人に返す。ファイルの URL を推測で埋めない。

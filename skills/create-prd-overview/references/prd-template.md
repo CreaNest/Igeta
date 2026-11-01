@@ -5,14 +5,18 @@ Product Requirements Document（PRD）
 <!--
 使い方:
 - この雛形は、Igeta の docs モデル (docs/person・docs/ai・docs/client) を使わない repo 向け。
-  Igeta の docs/ を使う repo では、この雛形ではなく docs/person/requirements/01-requirements.md
-  (kind: requirements、REQ-nnn) と docs/person/design/shared/01-function-list.md (FN-nnn) に書く。
-  型は node_modules/igeta/templates/docs/person/requirements/01-requirements.md と
-  node_modules/igeta/templates/docs/person/design/shared/01-function-list.md にある。
+  Igeta の docs/ を使う repo では、この雛形ではなく docs/person/prd/PRDnn-<slug>.md (kind: prd) と、
+  docs/person/epics/PRDnn-<slug>/PRDnn-Enn_<名前>/ の Epic (PRDnn-Enn.md) と Feature (PRDnn-Enn-Fnn_<名前>.md) に書く。
+  型は node_modules/igeta/templates/docs/person/prd/ と node_modules/igeta/templates/docs/person/epics/ にある。
+  合意範囲の REQ-nnn と機能の FN-nnn は docs/person/requirements/01-requirements.md と
+  docs/person/design/shared/01-function-list.md に書き、PRD・Epic・Feature からは ID で指す。
   写し方は下の表に従い、写した後はこの雛形の ID を使わない
 
   | この雛形 | Igeta の docs モデル |
   | :-- | :-- |
+  | この PRD 1 本 | 機能別 PRD (prd)。範囲の図・誰のどの困りごと・新しい語の候補 |
+  | EPIC | Epic (epic)。Feature の作る順は冒頭の図で決める |
+  | Feature | Feature (feature)。受入条件 S1.. と確認事項 Q-01.. |
   | 機能要件 [FR-nn] | 要件定義書 (requirements) の機能要件 REQ-nnn と、機能一覧 (function-list) の FN-nnn |
   | 画面ID SCR-nnn | 画面一覧・画面設計 (screen-spec) の SCR-nnn |
   | 6) の TBD 一覧 | person の文書の「決めてほしいこと」の節 (仮置きの値は決定台帳の OPEN-nnn) |

@@ -1,6 +1,7 @@
 // node --test dist/checks/TemplatesTree.test.js
 // 雛形の木が、要件定義書 02 §7 の置き場所 (src/core/Role.ts) と一致していること (ADR-0005 決定 4・ADR-0009)。
 // 雛形は docs/ と同じ木に置く。まとまりのフォルダは __context__、年は __year__、提出物は __deliverable__。
+// PRD は __prd__、Epic のフォルダは __epic__、Epic と Feature の文書は __epic-id__・__feature-id__。
 import { globSync, readFileSync } from 'node:fs';
 import { posix, join } from 'node:path';
 import { describe, it } from 'node:test';
@@ -48,21 +49,30 @@ function listTemplates(): readonly Template[] {
 
 const templates = listTemplates();
 
+/** 印を、置き場所のパターンに当たる実際の名前に替える (`__context__` はそのまま `<c>` に当たる) */
+const concreteTemplatePath = (relPath: string): string =>
+  relPath
+    .replace('__year__', '2026')
+    .replace('__prd__', 'PRD01-example')
+    .replace('__epic__', 'PRD01-E01_example')
+    .replace('__epic-id__', 'PRD01-E01')
+    .replace('__feature-id__', 'PRD01-E01-F01_example');
+
 describe('雛形の木: 要件定義書 02 §7 の置き場所と一致する', () => {
-  it('雛形を持つ kind は 45 (47 kind から、雛形なしの 2 kind を除く) で、kind ごとに 1 枚', () => {
+  it('雛形を持つ kind は 50 (52 kind から、雛形なしの 2 kind を除く) で、kind ごとに 1 枚', () => {
     const kinds = templates.map((template) => template.kind);
     assert.equal(new Set(kinds).size, kinds.length, '同じ kind の雛形が 2 枚ある');
     const expected = [...ROLE_OF_KIND.keys()].filter((kind) => !KINDS_WITHOUT_TEMPLATE.has(kind));
-    assert.equal(expected.length, 45);
+    assert.equal(expected.length, 50);
     assert.deepEqual([...kinds].sort(), expected.sort());
   });
 
-  it('雛形は、自分の kind の置き場所のパターンに当たるパスにある (まとまりは __context__ が当たる。年は西暦 4 桁に替えて当てる)', () => {
+  it('雛形は、自分の kind の置き場所のパターンに当たるパスにある (まとまりは __context__ が当たる。年と PRD・Epic・Feature の印は実際の名前に替えて当てる)', () => {
     for (const { relPath, kind } of templates) {
       const placement = placementOf(kind);
       assert.ok(placement !== undefined, `${relPath}: 置き場所の表に無い kind: ${kind}`);
       if (PINNED_GUIDE_KINDS.has(kind)) continue;
-      const concrete = relPath.replace('__year__', '2026');
+      const concrete = concreteTemplatePath(relPath);
       assert.ok(matchPlacement(kind, concrete).ok, `${relPath}: kind ${kind} の置き場所ではない (${placement.patterns.join(' / ')})`);
     }
   });
