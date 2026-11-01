@@ -17,6 +17,7 @@ relates_to: []
 # <機能名> — 機能ブリーフ
 
 > **TL;DR**: <この機能が何のためにあるかを 1 文で>
+> - 退役。新しく作らない (ADR-0021)。Epic のフォルダと Feature へ移す
 
 ## 1. WHAT/WHY
 
@@ -24,9 +25,11 @@ relates_to: []
 
 ## 2. ユーザーストーリー
 
-| 優先度 | ストーリー | 単独で試せる | Given | When | Then |
-|---|---|---|---|---|---|
-| P1 | | Yes/No | | | |
+```mermaid
+flowchart TB
+  story1["P1 ストーリー 1"] --> story2["P2 ストーリー 2"]
+  story1 --> story3["P3 ストーリー 3"]
+```
 
 ## 3. 対象外
 
@@ -34,7 +37,7 @@ relates_to: []
 
 ## 4. 関わる REQ ID
 
-- `<doc-id>/REQ-nnn`
+関わる REQ は、関連の表の「対応 ID」の欄に `<doc-id>/REQ-nnn` の形で書く。
 
 ## 決めてほしいこと (任意)
 

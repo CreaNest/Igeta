@@ -91,6 +91,7 @@ const NON_ARC42_KINDS = new Set([
   'human-review',
   // まとまり (業務コンテキスト) の境界。docs/ai/handbook/explanation/07-context-boundaries.md
   'context-map',
+  'context-relations',
   'context-contract',
   // 由来 (provenance) の手引き。固定名の単独文書 (01-document-taxonomy 等と同型)
   'provenance-workflow',
