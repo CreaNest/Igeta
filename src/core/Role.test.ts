@@ -48,49 +48,53 @@ describe('ROLE_OF_KIND (要件定義書 02 §7 のコード側の表)', () => {
     assert.deepEqual([...ROLE_OF_KIND.keys()].sort(), [...ARC42_BY_KIND.keys()].sort());
   });
 
-  it('確定させる人ごとの数は person 18・ai 27・client 2 の計 47 (ADR-0009 決定 2)', () => {
+  it('確定させる人ごとの数は person 23・ai 27・client 2 の計 52 (ADR-0021 が ADR-0009 決定 2 の 47 を改める)', () => {
     const count = (role: Role): number => [...ROLE_OF_KIND.values()].filter((placement) => placement.role === role).length;
-    assert.deepEqual(ROLES.map(count), [18, 27, 2]);
-    assert.equal(ROLE_OF_KIND.size, 47);
+    assert.deepEqual(ROLES.map(count), [23, 27, 2]);
+    assert.equal(ROLE_OF_KIND.size, 52);
   });
 
-  it('全パターンが自分の確定させる人のフォルダの下にあり、使う記法は * <c> <year> <deliverable> NN だけ', () => {
+  it('全パターンが自分の確定させる人のフォルダの下にあり、使う記法は * <c> <p> <e> <year> <deliverable> NN だけ', () => {
     for (const placement of ROLE_OF_KIND.values()) {
       for (const pattern of placement.patterns) {
         assert.ok(pattern.startsWith(`${placement.role}/`), `${placement.kind}: ${pattern} が ${placement.role}/ の外にある`);
         assert.ok(pattern.endsWith('.md'), `${placement.kind}: ${pattern} が .md で終わらない`);
-        const rest = pattern.replace(/<c>|<year>|<deliverable>|NN/g, '');
+        const rest = pattern.replace(/<c>|<p>|<e>|<year>|<deliverable>|NN/g, '');
         assert.ok(!/[<>{}]/.test(rest), `${placement.kind}: ${pattern} に未対応の記法がある`);
         assert.ok((pattern.match(/<c>/g) ?? []).length <= 1, `${placement.kind}: ${pattern} の <c> が複数ある`);
       }
     }
   });
 
-  it('全パターンが、ワイルドカードを埋めた自分のパスに当たり、<c> のときだけ context を返す', () => {
+  it('全パターンが、ワイルドカードを埋めた自分のパスに当たり、<c> と <p> のときだけ context を返す', () => {
     for (const placement of ROLE_OF_KIND.values()) {
       for (const pattern of placement.patterns) {
         const sample = pattern
           .replace('<c>', 'ctx')
+          .replace('<p>', 'PRD01-ctx')
+          .replace('<e>', 'PRD01-E01_x')
           .replace('<year>', '2026')
           .replace('<deliverable>', 'deliverable-1')
           .replaceAll('NN', '01')
           .replaceAll('*', 'x');
         const matched = matchPlacement(placement.kind, sample);
         assert.equal(matched.ok, true, `${placement.kind}: ${sample}`);
-        if (pattern.includes('<c>')) assert.equal(matched.context, 'ctx', `${placement.kind}: ${sample}`);
+        if (pattern.includes('<c>') || pattern.includes('<p>')) assert.equal(matched.context, 'ctx', `${placement.kind}: ${sample}`);
       }
     }
   });
 
-  it('[TST-108 / spec 08] 図が要る kind は ADR-0011 の 16 種、型の検査が 図 の kind は map と context-map だけ (spec 08 §8)', () => {
+  it('[TST-108 / spec 08] 図が要る kind は 20 種 (ADR-0011 の 16 種に ADR-0024 が 4 種を足す)、型の検査が 図 の kind は地図と PRD・Epic の 6 種', () => {
     assert.deepEqual(
       kindsWhere((kind) => placementOf(kind)!.diagrams.length > 0),
       [
         'as-is-overview',
         'business-flow',
         'context-map',
+        'context-relations',
         'data-management',
         'decision-log',
+        'epic',
         'function-list',
         'glossary',
         'map',
@@ -98,6 +102,8 @@ describe('ROLE_OF_KIND (要件定義書 02 §7 のコード側の表)', () => {
         'nonfunctional',
         'operations',
         'permission-matrix',
+        'prd',
+        'prd-overview',
         'requirements',
         'risks-tech-debt',
         'screen-spec',
@@ -106,7 +112,7 @@ describe('ROLE_OF_KIND (要件定義書 02 §7 のコード側の表)', () => {
     );
     assert.deepEqual(
       kindsWhere((kind) => placementOf(kind)?.formCheck === 'diagram'),
-      ['context-map', 'map'],
+      ['context-map', 'context-relations', 'epic', 'map', 'prd', 'prd-overview'],
     );
   });
 
@@ -174,6 +180,23 @@ describe('matchPlacement', () => {
     ['map', 'person/design/billing/00-map.md', false, null],
     ['context-map', 'person/design/billing/00-map.md', true, 'billing'],
     ['context-map', 'person/design/billing/flows/00-map.md', false, null],
+    ['context-relations', 'person/design/shared/11-context-relations.md', true, 'shared'],
+    ['context-relations', 'person/design/billing/11-context-relations.md', false, null],
+    // person: PRD・Epic・Feature (PRD の slug がまとまり。PRD00-overview は shared。ADR-0022)
+    ['prd-overview', 'person/prd/PRD00-overview.md', true, null],
+    ['prd-overview', 'person/prd/PRD01-overview.md', false, null],
+    ['prd', 'person/prd/PRD01-bookshelf.md', true, 'bookshelf'],
+    ['prd', 'person/prd/PRD02-book-notes.md', true, 'book-notes'],
+    ['prd', 'person/prd/bookshelf.md', false, null],
+    ['prd', 'person/prd/PRD1-bookshelf.md', false, null],
+    ['prd', 'person/prd/PRD01_Bookshelf.md', false, null],
+    ['epic', 'person/epics/PRD01-bookshelf/PRD01-E01_本を記録する/PRD01-E01.md', true, 'bookshelf'],
+    ['epic', 'person/epics/PRD00-overview/PRD00-E01_ログイン/PRD00-E01.md', true, 'shared'],
+    ['epic', 'person/epics/PRD01-bookshelf/PRD01-E01/PRD01-E01.md', false, null],
+    ['epic', 'person/epics/PRD01-bookshelf/PRD01-E01.md', false, null],
+    ['feature', 'person/epics/PRD01-bookshelf/PRD01-E01_本を記録する/PRD01-E01-F01_本を登録する.md', true, 'bookshelf'],
+    ['feature', 'person/epics/PRD01-bookshelf/PRD01-E01_本を記録する/PRD01-E01.md', false, null],
+    ['feature', 'person/epics/PRD01-bookshelf/PRD01-E01_本を記録する/F01_本を登録する.md', false, null],
     // person: 要件
     ['requirements', 'person/requirements/01-requirements.md', true, null],
     ['requirements', 'person/requirements/02-billing.md', true, null],
@@ -281,6 +304,9 @@ describe('kindOfPath (パスの型から kind を引く)', () => {
     assert.equal(kindOfPath('person/design/payment/screens/01-top.md'), 'screen-spec');
     assert.equal(kindOfPath('person/design/payment/features/01-refund.md'), 'feature-brief');
     assert.equal(kindOfPath('person/design/payment/00-map.md'), 'context-map');
+    assert.equal(kindOfPath('person/prd/PRD01-bookshelf.md'), 'prd');
+    assert.equal(kindOfPath('person/epics/PRD01-bookshelf/PRD01-E01_本を記録する/PRD01-E01.md'), 'epic');
+    assert.equal(kindOfPath('person/epics/PRD01-bookshelf/PRD01-E01_本を記録する/PRD01-E01-F01_本を登録する.md'), 'feature');
     assert.equal(kindOfPath('ai/specs/billing/api/01-charge.md'), 'api-spec');
     assert.equal(kindOfPath('ai/specs/billing/state-machines/01-charge.md'), 'state-machine');
     assert.equal(kindOfPath('ai/specs/billing/contract.md'), 'context-contract');
@@ -295,6 +321,8 @@ describe('kindOfPath (パスの型から kind を引く)', () => {
 
   it('名前まで決まった型は、同じ階層の広い型より優先する', () => {
     assert.equal(kindOfPath('person/design/shared/00-map.md'), 'map');
+    assert.equal(kindOfPath('person/design/shared/11-context-relations.md'), 'context-relations');
+    assert.equal(kindOfPath('person/prd/PRD00-overview.md'), 'prd-overview');
     assert.equal(kindOfPath('ai/handbook/how-to/02-implementation-order.md'), 'implementation-order');
     assert.equal(kindOfPath('ai/handbook/how-to/01-setup.md'), 'guide');
   });

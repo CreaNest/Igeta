@@ -40,10 +40,12 @@ AGENTS.md                         AI の入口。person/ を上流、ai/ を持�
 docs/
 ├── README.md / dependencies.md   生成索引 (手で書かない)。各フォルダの README.md も生成索引
 ├── person/                       人が確定前に全部読んで承認する
+│   ├── prd/                      PRD00-overview.md (製品全体) と PRDnn-<slug>.md (PRD 1 本 = まとまり 1 つ)
+│   ├── epics/<PRDnn-slug>/       PRDnn-Enn_<名前>/ に Epic の PRDnn-Enn.md と Feature の PRDnn-Enn-Fnn_<名前>.md
 │   ├── requirements/             01-requirements.md (150 行を超えたら NN-<まとまり>.md へ分ける)
 │   ├── design/
-│   │   ├── shared/               全体共通。00-map.md と NN-<kind>.md (固定番号)
-│   │   └── <まとまり>/            00-map.md と {flows,screens,features}/NN-<名前>.md
+│   │   ├── shared/               全体共通。00-map.md と NN-<kind>.md (固定番号。11 がまとまりの地図)
+│   │   └── <まとまり>/            {flows,screens}/NN-<名前>.md
 │   └── decisions/                01-decisions.md (決定台帳) と {proposed,accepted/<年>,rejected/<年>,retired/<年>}/NNNN-<slug>.md (ADR。状態でフォルダを分ける)
 ├── ai/                           AI が書き、評価する AI が確定させる
 │   ├── specs/
@@ -58,15 +60,17 @@ docs/
 
 ## 2. kind の置き場所 (正本は Igeta の要件定義書 02 §7)
 
-REQ-102 の正本は Igeta の要件定義書 02 §7。この節はその転記 (正本・この節・`src/core/Role.ts` の表は `TaxonomyGuideSync.test.ts` が突き合わせる)。`<c>` はまとまりの名前 (`shared` を含む)。
+REQ-102 の正本は Igeta の要件定義書 02 §7。この節はその転記 (正本・この節・`src/core/Role.ts` の表は `TaxonomyGuideSync.test.ts` が突き合わせる)。`<c>` はまとまりの名前 (`shared` を含む)。`<p>` は PRD の名前 (`PRD01-bookshelf`) で、`PRDnn-` を外した slug がまとまり (`PRD00-overview` は `shared`)。`<e>` は Epic の名前 (`PRD01-E01_本を記録する`)。`NN` は 2 桁の番号。
 型の検査: ○ = 状態の列・決まりの表・行数 (100 行。requirements は 150 行) を検査する。図 = 図だけを検査。— = 検査しない。図が要る kind と図種は、この列と別に要件定義書 02 §8 が決める (この手引きの §4)。
 
 | 確定させる人 | kind | 置き場所 | 型の検査 |
 |---|---|---|---|
-| person | map / context-map | `person/design/shared/00-map.md` / `person/design/<c>/00-map.md` | 図 |
+| person | map / context-relations | `person/design/shared/00-map.md` / `person/design/shared/11-context-relations.md` | 図 |
+| person | prd-overview / prd / epic / feature | `person/prd/PRD00-overview.md` / `person/prd/<p>.md` / `person/epics/<p>/<e>/PRDNN-ENN.md` / `person/epics/<p>/<e>/PRDNN-ENN-FNN_*.md` | 図 / 図 / 図 / — |
 | person | requirements | `person/requirements/01-requirements.md`・`person/requirements/NN-slug.md` | ○ |
 | person | function-list / solution-strategy / nonfunctional / permission-matrix / data-management / as-is-overview / risks-tech-debt / operations / migration-plan | `person/design/shared/NN-*.md` (固定番号)。100 行を超えたら `person/design/<c>/NN-<kind>.md` にも置ける | ○ |
-| person | business-flow / screen-spec / feature-brief | `person/design/<c>/{flows,screens,features}/NN-slug.md` | ○ / ○ / — |
+| person | business-flow / screen-spec | `person/design/<c>/{flows,screens}/NN-slug.md` | ○ / ○ |
+| person | feature-brief / context-map | `person/design/<c>/features/NN-slug.md` / `person/design/<c>/00-map.md` (退役。新しく作らない。1.0.0 で消す。ADR-0021) | — / 図 |
 | person | glossary | `person/design/shared/NN-glossary.md` | — |
 | person | adr / decision-log | `person/decisions/{proposed/NNNN-slug.md,accepted/<year>/NNNN-slug.md,rejected/<year>/NNNN-slug.md,retired/<year>/NNNN-slug.md}` (状態でフォルダを分ける。旧い `person/decisions/<year>/NNNN-slug.md` は移行するまで許し、docs-check が警告にする) / `person/decisions/01-decisions.md` | — |
 | ai | crosscutting / code-definitions / messages / i18n / infra-design / secrets-management / external-integration / test-plan / domain-overview / aggregate-map | `ai/specs/shared/NN-*.md` (固定番号) | — |
@@ -77,7 +81,7 @@ REQ-102 の正本は Igeta の要件定義書 02 §7。この節はその転記 
 | ai | document-taxonomy / human-review / provenance-workflow | 利用 repo には置かない。`AGENTS.md` と docs/README.md から、版に固定した Igeta の手引きを指す | — |
 | client | delivery-chapter / proposal | `client/delivery/<提出物名>/` / `client/proposals/<year>/NN-slug.md` | — |
 
-計 47 kind (person 18・ai 27・client 2) で、`ARC42_BY_KIND` の全件。`tutorial` (予約済み) は 47 の外で、登録するときは `ai/handbook/` に置く。
+計 52 kind (person 23・ai 27・client 2) で、`ARC42_BY_KIND` の全件。`tutorial` (予約済み) は 52 の外で、登録するときは `ai/handbook/` に置く。
 
 | 決まり | 内容 |
 |---|---|
@@ -87,14 +91,15 @@ REQ-102 の正本は Igeta の要件定義書 02 §7。この節はその転記 
 | `person/design/shared/` の固定の文書が 100 行を超えた | 行を、属するまとまりの `person/design/<c>/NN-<kind>.md` へ移す (行の移動の扱いは ADR-0006 決定 7) |
 | `person/requirements/01-requirements.md` が 150 行を超えた | まとまりごとに `person/requirements/NN-<c>.md` へ分ける (同上) |
 | `ai/specs/tasks/`・`ai/handbook/` の 3 フォルダが 15 本を超えた | まとまりの下位フォルダ (`shared` を含む) へ全部移す。`shared` が 15 本を超えたら違反のまま |
-| docs/ の外に置く物 | task の進み具合は GitHub Issue (1 PBI = 1 件) と Projects (状態) に置く。kind ではなく、上の 47 に数えない。起票と状態の更新は AI が行ってよい (ADR-0019) |
+| docs/ の外に置く物 | task の進み具合は GitHub Issue (1 PBI = 1 件) と Projects (状態) に置く。kind ではなく、上の 52 に数えない。起票と状態の更新は AI が行ってよい (ADR-0019) |
 
 ## 3. 名前の付け方
 
 | 何 | 決まり |
 |---|---|
 | 固定番号 | `person/design/shared/` は 00 が地図、01〜10 が `NN-<kind>.md` (01 機能一覧・02 解決戦略・03 非機能要件・04 権限マトリクス・05 データの扱い・06 現行構成・07 リスク・08 運用・09 移行・10 用語集)。`ai/specs/shared/` は 01〜10 (06・07 は雛形の無い secrets-management・external-integration の番号) |
-| まとまり | フォルダ名が `context` (kebab-case)。frontmatter の `context` と同じ名前。無記入は `shared`。主題 (デプロイなど) には使わない |
+| まとまり | フォルダ名が `context` (kebab-case)。frontmatter の `context` と同じ名前。無記入は `shared`。主題 (デプロイなど) には使わない。PRD とまとまりは 1 対 1 で、まとまりの名前は PRD の slug (`PRD01-bookshelf` なら `bookshelf`。`PRD00-overview` は `shared`) |
+| PRD・Epic・Feature | 番号は `PRD01-E02-F03` (各段 2 桁。付け直さず、再利用しない)。採番は親 (PRD は PRD00-overview、Epic は PRD、Feature は Epic)。番号と名前はファイル名・フォルダ名、所属はパス、作る順は Epic の図が持つ。PRD の Epic 一覧と Epic の Feature 一覧は手で書かず、生成索引が出す。番号付きの名前は `person/prd/`・`person/epics/` に限る |
 | 年 | ADR・提案書は書いた年 (西暦 4 桁) のフォルダ。手順書・解説は年で分けない |
 | 提出物 | `client/delivery/<提出物名>/` に `deliverable.json` と章を置く。名前は提出物ごと |
 | 連番 | ファイル名先頭の `NN-` は同じフォルダの中の読む順。検査は連番を種類の判定に使わない。ADR は 4 桁 |
@@ -107,12 +112,12 @@ REQ-102 の正本は Igeta の要件定義書 02 §7。この節はその転記 
 確定する前に人が全部読む文書は、次の順に書く。作り方の詳細と `ai/` の ID は書かない。
 
 1. **結論**: `> **TL;DR**:` から 3 行まで。ID は書かない
-2. **図**: 図が要る 16 kind は、kind ごとに許す図種の Mermaid を TL;DR の次の節に 1 枚以上 (正本は要件 02 §8。adr・feature-brief は要らない)
+2. **図**: 図が要る 20 kind は、kind ごとに許す図種の Mermaid を TL;DR の次の節に 1 枚以上 (正本は要件 02 §8。adr・feature・feature-brief は要らない)
 3. **決まりの表**: 行頭が自分の ID の行は、最後の列が `状態`。値は `決定`・`仮` (AI が置いた値。人の承認待ち)・`未決`・`廃` (使わなくなった ID。消さず、番号を再利用しない)
 4. **決めてほしいこと**: `| 問い | 対象 ID | 選択肢 | 決まらないと止まること |`
 5. **関連**: 上流は文書。下流の欄は `(生成索引が出す)` と書き、`ai/`・`client/` の文書を指さない
 
-`person/`・`client/` の文書には HTML コメントを書かない。書き手に要る指示は、この手引きの §7 にある。生成器が管理する区間 (`AUTOGEN` の dir-index・adr-index・tentative-index) だけは、コメントの形のまま置く。型の検査が ○ でない kind (地図・用語集・機能ブリーフ・ADR・決定台帳) は、表の「型の検査」の区分どおり。地図・まとまりの地図・機能ブリーフ・用語集は「決めてほしいこと」を任意の節として持ち、ADR と決定台帳はそれぞれの形のまま。
+`person/`・`client/` の文書には HTML コメントを書かない。書き手に要る指示は、この手引きの §7 にある。生成器が管理する区間 (`AUTOGEN` の dir-index・adr-index・tentative-index) だけは、コメントの形のまま置く。型の検査が ○ でない kind (地図・PRD・Epic・Feature・用語集・機能ブリーフ・ADR・決定台帳) は、表の「型の検査」の区分どおり。地図・まとまりの地図・PRD・Epic・機能ブリーフ・用語集は「決めてほしいこと」を任意の節として持ち、Feature は「確認事項」、ADR と決定台帳はそれぞれの形のまま。
 
 ## 5. kind の内容・ID 接頭辞・arc42 の章・上限
 
@@ -121,7 +126,12 @@ REQ-102 の正本は Igeta の要件定義書 02 §7。この節はその転記 
 | kind | 何を書くか | arc42 | ID | 上限 |
 |---|---|---|---|---|
 | `map` | 何を作るか・誰が使うか・主要フロー (図)・やらないこと・詳細への入口 | — | — | 150 |
-| `context-map` | まとまり 1 つの概要・含む機能・隣のまとまりの約束への入口 | — | — | 150 |
+| `context-relations` | まとまりの地図 (下流 → 上流の矢印) と、既定から外れる矢印だけの表 | — | — | 100 |
+| `prd-overview` | 製品全体の PRD。全体の依存図・用語集とまとまりの地図への入口 | §1 | — | 100 |
+| `prd` | 誰のどの困りごとか・範囲の図・新しい語の候補。PRD 1 本 = まとまり 1 つ | §1 | — | 100 |
+| `epic` | 作る順の図 (Feature の依存) と受け入れの記録 | §1 | — | 100 |
+| `feature` | 誰のどの困りごと 1 文・受入条件 (S1..)・確認事項 (Q-01..)。状態は書かない | §1 | — | 100 |
+| `context-map` | (退役。context-relations と Epic へ) まとまり 1 つの概要・含む機能・隣のまとまりの約束への入口 | — | — | 150 |
 | `requirements` | 業務要件・機能要件 (EARS)・制約・前提・スコープ外。全設計書の上流 | §1 | REQ | 150 |
 | `function-list` | 機能の一覧と、要件・画面との対応 | §1 | FN | 100 |
 | `solution-strategy` | 技術選定・分割方針・費用の上限・使う外部サービス・組織的な決定 (任意)・構成の図 (部品と置き場所) | §4 | SS | 100 |
@@ -134,7 +144,7 @@ REQ-102 の正本は Igeta の要件定義書 02 §7。この節はその転記 
 | `migration-plan` | 移行とリリースの段階・リリースしてよい条件・切戻しの条件 | §7 | MIG | 100 |
 | `business-flow` | 業務の流れ (図)・アクター・例外・時間軸 | §6 | BF | 100 |
 | `screen-spec` | 画面の一覧・遷移 (図)・空とエラーの見え方・権限による表示 | §5 | SCR | 100 |
-| `feature-brief` | 機能 1 つの WHAT/WHY・ストーリー・対象外・関わる REQ ID | §1 | — | 150 |
+| `feature-brief` | (退役。Epic と Feature へ) 機能 1 つの WHAT/WHY・ストーリー・対象外・関わる REQ ID | §1 | — | 150 |
 | `glossary` | 名前になる語と英語識別子 (プロダクトに 1 つ) | §12 | — | — |
 | `adr` | 重要な決定と根拠 (MADR)。append-only | §9 | — | — |
 | `decision-log` | 決めたこと (DEC) と未決のこと (OPEN) の台帳 | — | DEC / OPEN | — |
@@ -203,7 +213,12 @@ flowchart TB
 | kind | 指示 |
 |---|---|
 | `map` | ここだけ読めば「何を作り、誰が使い、どう動くか」が分かるようにする。要件の全文・受入条件・実装の詳細は書かず、「詳細への入口」からリンクする。「何を作るか」は 2〜3 文 (業務課題と解き方だけ。技術選定は書かない)。主要フローの図は 1 枚で、分岐は 2〜3 個まで (それ以上は入口へ逃がす)。「やらないこと」は、言わないと入ってくるものを名指しする。`requirements` の全文書を「詳細への入口」に列挙する (検査が見る) |
-| `context-map` | 全体の地図の次に読む。要件の全文・受入条件・隣のまとまりの内部実装は書かない。含む機能には、関わる `feature-brief` のリンクを全部列挙する (検査が見る)。隣のまとまりへは `context-contract` (約束の 1 枚) だけを列挙し、内部の文書へ直接リンクしない |
+| `context-relations` | 製品に 1 枚。冒頭の図は `flowchart TB` で、ノード ID はまとまりの slug、矢印は下流 → 上流。跨ぎの既定 (ADR-0025) から外れる矢印だけを点線にし、表に 1 行ずつ「外す既定・代わりの決め・理由」を書く。既定どおりの矢印は表に書かない。図の向きとノード ID は検査が読む約束なので崩さない |
+| `prd-overview` | 製品全体の PRD (PRD00)。全体の依存図は機械が作る (手で直さない)。PRD の一覧は書かない (生成索引が出す)。横断の Epic は PRD00 に提げる |
+| `prd` | 誰のどの困りごとを解くかを人の言葉で書く。範囲の図は困りごとの範囲内と範囲外だけで、Epic の名前は描かない。用語の定義の表と Epic の一覧は置かない (用語集と生成索引が持つ)。「新しい語の候補」の表は、合意 (PR の merge) で用語集へ移し、行を消す |
+| `epic` | 冒頭の「作る順」の図だけで Feature の順を決める: `flowchart TB`、ノード ID は Feature の番号の `-` を `_` に、ラベルはファイル名の名前の写し、矢印は先に作る → 後に作る、他の PRD の Feature は `[[ ]]`。Feature の一覧の表は書かない。「受け入れ」節は、全 PBI の Issue が閉じた後に担当 AI が行を足す PR を出し、人が動くものを触って merge する (ADR-0028) |
+| `feature` | 誰のどの困りごとを 1 文で。受入条件は S1 から人の言葉で書き、まとまりを跨ぐ決め事 (本が消えてもメモは残る、など) もここに出す。確認事項は Q-01 から。状態の列と図は置かない。`requires`・`depends_on` は手で書かない (Epic の図から機械が作る) |
+| `context-map` | (退役。新しく作らない) 全体の地図の次に読む。要件の全文・受入条件・隣のまとまりの内部実装は書かない。含む機能には、関わる `feature-brief` のリンクを全部列挙する (検査が見る)。隣のまとまりへは `context-contract` (約束の 1 枚) だけを列挙し、内部の文書へ直接リンクしない |
 | `requirements` | 上流・下流を各 1 行以上 (「なし (最上流)」は可)。業務要件は「誰が何のために」(システム要件ではなく業務の目的)。機能要件は EARS で、「<トリガ>のとき、システムは<応答>しなければならない」に固定する (パターン: Ubiquitous 常時 / Event 事象 / State 状態 / Unwanted 異常 / Optional 機能任意)。「〜できる」「〜を考慮する」は検証できないので書かない。制約は法令・既存システム・予算・納期。前提は「崩れたら設計をやり直す」ものだけで、崩れたときのコストを添える。スコープ外は「いつ判断するか」まで書く |
 | `function-list` | 機能の粒度は画面の 1 操作 = 1 機能。「対応 REQ」が空の行を作らない (空 = 要件の漏れ)。要件 → 機能と機能 → 要件の両方向で確かめる |
 | `solution-strategy` | 1 行 1 決定、理由は 1 行。比較表は ADR に書く。ここに無い構造を実装で増やさない (増やすなら本書と ADR を先に直す)。費用は月額の上限を実数で書く。無料枠に頼るなら、枠を超えたときの額も書く |
@@ -216,12 +231,21 @@ flowchart TB
 | `migration-plan` | 切戻しの条件を、数値で先に決める。データ移行は件数の一致ではなく、業務が回ることで確かめる |
 | `business-flow` | 例外系を正常系より先に決める (「起きたらどうする」が決まっていない例外は設計されていない)。システム外の人手の作業も図に含める。図はアクター単位のレーンで、システムの境界を `subgraph` で示す |
 | `screen-spec` | 全画面に空とエラーの見え方を決める (ローディングの形はコードが決める)。ロールごとの可否は `permission-matrix` の ID を引き、画面固有の表示制御だけ書く |
-| `feature-brief` | 正本 (要件・設計) は変えない。WHAT/WHY とユーザーストーリーだけを書き、要件文と受入条件は書かない (二重になる)。優先度は P1 (無いと成立しない)・P2 (無いと不便)・P3 (無くても回る)。「単独で試せる」は、そのストーリーだけを実装して確かめられるか。関わる REQ は `<doc-id>/REQ-nnn` の形で列挙するだけ |
+| `feature-brief` | (退役。新しく作らない) 正本 (要件・設計) は変えない。WHAT/WHY とユーザーストーリーだけを書き、要件文と受入条件は書かない (二重になる)。優先度は P1 (無いと成立しない)・P2 (無いと不便)・P3 (無くても回る)。「単独で試せる」は、そのストーリーだけを実装して確かめられるか。関わる REQ は `<doc-id>/REQ-nnn` の形で列挙するだけ |
 | `glossary` | プロダクトに 1 つ置き、まとまりが複数でもファイルを分けず「まとまり」の列で分ける。載せるのは名前になる語の 3 種だけ: コードの型・表・列になる語 / 画面に出る語 / 相手と意味がぶれる語。PRD・設計書・コードは本書の語と英語識別子だけを使う。英語識別子は 1 行に 1 つをバッククォートで囲み、型は PascalCase、属性 (項目・列) は camelCase、名前にならない語は `—`。略語は先頭だけ大文字 (`HttpServer`)。ほかの名前は書かずに導く: 変数は先頭を小文字、Firestore のコレクション名は型の kebab の複数形 (`StockItem` → `stock-items`)、doc の項目名は TS が camelCase・rust が snake (`reserved_at`)、SQL の表名・列名は snake。複数形は語尾 `s` で、不規則な形 (`categories`) は `igeta expand --aggregates` に渡し、本書には書かない。まとまりの列は `—` (全体共通) か、`ai/specs/<c>` と `apps/<app>/backend/src/modules/<c>` の `<c>` と同じ slug。混同しやすい語の列は、別の正しい語を書き、使わせない語は末尾に `使わない: 語・語` と並べる。例: `` \| 予約 \| `Reservation` \| booking \| 利用者が枠を押さえたこと \| 仮押さえ \| ``・`` \| 予約日時 \| `reservedAt` \| booking \| 予約が確定した時刻 \| 利用日時 \| ``・`` \| 施設 \| — \| — \| 会議室がある建物 \| 拠点。使わない: 館・建屋 \| `` |
-| `adr` | 重要・高コストな決定を、複数案から基準に沿って 1 つ選んだものだけ。Status に日付・決めた人・決定 ID を書き、変えるときは旧い内容を履歴に残す。Context は 5 行以内。Decision Drivers は判断軸 (ここに無い理由で決めたなら軸の漏れ)。却下した選択肢は 1 案 2 行以内で、採用案より長くしない。Consequences は良い方向と代償を対で。Confirmation は守られていることの確かめ方 (手段が無ければ「未整備」と書く)。再検討トリガは観測できる条件で。関連は箇条書きでもよい |
+| `adr` | 重要・高コストな決定を、複数案から基準に沿って 1 つ選んだものだけ。Status に日付・決めた人・決定 ID を書き、変えるときは旧い内容を履歴に残す。Decision は「決めた / なぜ / 捨てた / 効く所 / 見直し」の 5 行の表だけ (表の見出し行が「決めた」)。収まらなければ決定を割る (ADR-0026)。捨てた案は採用案より長くしない。見直しは観測できる条件で。関連は箇条書きでもよい。旧い 9 節の ADR は書き直さない |
 | `decision-log` | 決定は 1 決定 1 行で、日付・決めた人・原文の引用・決定・影響する文書を空欄にしない。未決は 1 論点 1 行で、論点と「仮置き値」を空欄にしない。決定の中身 (背景・検討) は ADR か要件に書く。他の文書が「CEO が決定」などと書くなら `DEC-nnn` を、「仮置き」と書くなら `OPEN-nnn` を、ここに実在させる (検査が見る)。「仮置き」の一覧は `igeta docs-graph --write` が生成する |
 | `delivery-chapter` | `igeta export` が束ねる章 1 本。`deliverable.json` の `chapters` の順に束ね、本文 (`#` 見出しの次から) がそのまま PDF になる。社内 ID (`DEC-`・`REQ-` など) を本文に残すと `forbid` が見つけて export を止める。```` ```mermaid ```` は図として描画される。節を書いたら `igeta provenance-capture` で付属ファイルに由来を記録する (`04-provenance-workflow.md`) |
 | `proposal` | 背景と課題は相手の言葉で書く (こちらの都合を課題にしない)。調査結果は一次情報だけで、出典の URL と確認日を添える (「〜らしい」は書かない)。推奨案は相手の判断基準 (費用・期間・リスク) で説明する。崩れたら金額・期間が変わる前提を明示する |
+
+### 退役した kind からの移行
+
+`docs-migrate` は段を足さない (どれも機械で決められない)。退役した 2 kind は Igeta 1.0.0 まで検査が通り、1.0.0 で消える。
+
+| 旧 | 新 | 手順 |
+|---|---|---|
+| feature-brief (`person/design/<c>/features/`) | Epic のフォルダ + Feature | まとまりごとに Epic を切り、1 ストーリー = 1 Feature にする。Given/When/Then は受入条件 S1.. に、関わる REQ は関連へ |
+| context-map (`person/design/<c>/00-map.md`) | context-relations | 隣接の矢印を 1 枚の地図 (`person/design/shared/11-context-relations.md`) へ下流 → 上流で集める。含む機能は Epic へ |
 
 arc42 の章ごとの意味と外部標準は、[設計書テンプレが参照した外部標準](https://github.com/SakakitaniJunya/Igeta/blob/main/docs/ai/handbook/explanation/01-design-doc-standards.md) にある。
 
