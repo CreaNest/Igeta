@@ -60,7 +60,7 @@ graph LR
   class adr-0018-docs-folders-exempt-from-file-count-rule adr
   adr-0019-task-progress-in-github-issues["ADR-0019 task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す (accepted)"]
   class adr-0019-task-progress-in-github-issues adr
-  adr-0020-glossary-identifiers["ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に英語識別子とまとまりの列を持たせ、PRD・設計書・コードはその語だけを使う (proposed)"]
+  adr-0020-glossary-identifiers["ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に英語識別子とまとまりの列を持たせ、PRD・設計書・コードはその語だけを使う (accepted)"]
   class adr-0020-glossary-identifiers adr
   agreement-ledger["顧客との合意台帳の形 (提出・承認・その後の変更)"]
   class agreement-ledger explanation
@@ -325,7 +325,7 @@ graph LR
 - **adr-0017-mobile-ios-is-unchecked-leaf** _(proposed)_ — [ADR-0017 templates/mobile/ios は 4 層の鏡の木の検査対象外の葉 — 使う案件が出たときに決め直す](person/decisions/proposed/0017-mobile-ios-is-unchecked-leaf.md)
 - **adr-0018-docs-folders-exempt-from-file-count-rule** _(proposed)_ — [ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す](person/decisions/proposed/0018-docs-folders-exempt-from-file-count-rule.md)
 - **adr-0019-task-progress-in-github-issues** _(accepted)_ — [ADR-0019 task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す](person/decisions/accepted/2026/0019-task-progress-in-github-issues.md)
-- **adr-0020-glossary-identifiers** _(proposed)_ — [ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に英語識別子とまとまりの列を持たせ、PRD・設計書・コードはその語だけを使う](person/decisions/proposed/0020-glossary-identifiers.md)
+- **adr-0020-glossary-identifiers** _(accepted)_ — [ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に英語識別子とまとまりの列を持たせ、PRD・設計書・コードはその語だけを使う](person/decisions/accepted/2026/0020-glossary-identifiers.md)
 
 ### design
 
