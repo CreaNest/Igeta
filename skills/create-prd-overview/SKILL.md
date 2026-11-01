@@ -103,14 +103,20 @@ PRD 概要は、機能別 PRD の出発点になる「アプリ全体の What」
 | 確認事項リスト | TBD 一覧 |
 | 10. 用語集 | §10 新しい語の候補 |
 
-Igeta の docs/ を使う repo では、この雛形ではなく `docs/person/requirements/01-requirements.md`
-(kind: requirements、REQ-nnn) と `docs/person/design/shared/01-function-list.md` (FN-nnn) に書く。
-型は `node_modules/igeta/templates/docs/person/requirements/01-requirements.md` と
-`node_modules/igeta/templates/docs/person/design/shared/01-function-list.md` にある。
+Igeta の docs/ を使う repo では、この雛形ではなく `docs/person/prd/` と `docs/person/epics/` に書く。
+PRD 概要は `docs/person/prd/PRD00-overview.md`、機能別 PRD は `docs/person/prd/PRDnn-<slug>.md` (slug がまとまりの名前)、
+Epic と Feature は `docs/person/epics/PRDnn-<slug>/PRDnn-Enn_<名前>/` の `PRDnn-Enn.md` と `PRDnn-Enn-Fnn_<名前>.md`。
+型は `node_modules/igeta/templates/docs/person/prd/` と `node_modules/igeta/templates/docs/person/epics/` にある。
+受託の合意範囲 (REQ-nnn) と機能の一覧 (FN-nnn) は、引き続き `docs/person/requirements/01-requirements.md` と
+`docs/person/design/shared/01-function-list.md` に書き、PRD・Epic・Feature からは ID で指す (行を写さない)。
 この雛形は Igeta の docs モデルを使わない repo 向け。雛形で書いた PRD を Igeta の docs/ へ移すときは、次の表で写す。
 
 | 機能別 PRD の雛形 | Igeta の docs モデル |
 |---|---|
+| PRD 概要 | `person/prd/PRD00-overview.md` (prd-overview)。PRD の一覧は書かない (生成索引が出す) |
+| 機能別 PRD | `person/prd/PRDnn-<slug>.md` (prd)。誰のどの困りごと・範囲の図・新しい語の候補 |
+| EPIC | `person/epics/PRDnn-<slug>/PRDnn-Enn_<名前>/PRDnn-Enn.md` (epic)。Feature の作る順は冒頭の図で決める |
+| Feature | 同じフォルダの `PRDnn-Enn-Fnn_<名前>.md` (feature)。受入条件 S1.. と確認事項 Q-01.. |
 | 機能要件 `[FR-nn]` | 要件定義書 (requirements) の機能要件 REQ-nnn と、機能一覧 (function-list) の FN-nnn |
 | 画面ID `SCR-nnn` | 画面一覧・画面設計 (screen-spec) の SCR-nnn |
 | TBD 一覧 | person の文書の「決めてほしいこと」の節 (仮置きの値は決定台帳の OPEN-nnn) |
