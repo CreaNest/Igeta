@@ -24,7 +24,7 @@ relates_to: [test-review-sheet]
 
 | 区分 | 文書 | 対応 ID |
 |---|---|---|
-| 上流 (depends_on) | [ADR-0019](../../../../person/decisions/proposed/0019-task-progress-in-github-issues.md) 決定 3・4・8、移行 | ADR-0019 |
+| 上流 (depends_on) | [ADR-0019](../../../../person/decisions/accepted/2026/0019-task-progress-in-github-issues.md) 決定 3・4・8、移行 | ADR-0019 |
 | 下流 | `src/checks/TaskProgressCheck.ts`・`src/core/TaskLine.ts`・`src/core/LineClassifier.ts` (`bodyTextOf`) と各 `*.test.ts` | TST-* |
 
 ## 0. 規則

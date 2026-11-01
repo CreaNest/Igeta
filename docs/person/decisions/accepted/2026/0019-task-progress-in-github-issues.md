@@ -4,12 +4,11 @@ title: ADR-0019 task の進み具合の正本は GitHub Issue と Projects に�
 type: adr
 kind: adr
 arc42: 9
-status: proposed
+status: accepted
 canonical: true
 owners: [eng]
 created: 2026-11-01
 proposed: 2026-11-01
-awaiting: CEO
 depends_on: [adr-0009-kind-placement, adr-0008-human-approval-scope]
 relates_to: [adr-0013-decision-status-folders, adr-0005-enforcement-rollout-and-canonical-sync]
 ---
@@ -104,3 +103,9 @@ ADR-0013 の決定 (決定の状態は承認の記録だけが変え、正本は
 
 - GitHub を使えない利用 repo が出たら、その repo の進み具合の置き場所を決め直す
 - Projects の状態と Issue の open / closed が食い違う例が続いたら、状態の書き手を Actions に寄せる設計をする
+
+## 承認の履歴
+
+| 日付 | 事象 | 前→後 | 決めた人 | 根拠 | 根拠 commit | 本文指紋 | メモ |
+|---|---|---|---|---|---|---|---|
+| 2026-11-01 | 承認 | proposed→accepted | CEO | <https://github.com/CreaNest/Igeta/pull/41> | 53ca4a138db7e350984563b487db9bb2e24f5e82 | sha256:fa5e7548f09a252109600f0567224afec5e9e9687310dc152f7a00961898519b | — |
