@@ -18,5 +18,6 @@ owners: [eng]
 
 - [00-map.md](00-map.md) — **地図 — Igeta が何をするか・誰が使うか・主要フロー** `map` — Igeta は日本語の設計書を Markdown テンプレと検査 CLI で運用するための道具一式。
 - [02-solution-strategy.md](02-solution-strategy.md) — **文書モデルの解決戦略 — 確定させる人で 3 つに分け、検査で守り、モデルの進化に左右されない** `design` _(draft)_ — Igeta の文書モデルは 3 本柱。「コードから導けないものだけ手で書く」「人が決める文書と AI が作る文書を ← 上流: [requirements](../../requirements/01-requirements.md), [audience-directories](../../requirements/02-audience-directories.md)
+- [10-glossary.md](10-glossary.md) — **用語集 — Igeta の語と英語識別子** `architecture` _(draft)_ — Igeta の文書・コード・CLI の出力で使う語と、その英語識別子の正本。
 
 <!-- AUTOGEN:dir-index:end -->
