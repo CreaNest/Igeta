@@ -34,7 +34,7 @@ relates_to: [adr-0010-value-ownership, folder-placement]
 
 ## 2. 表 A — 残した節 (雛形の全部の節。答えは全部「変わらない」)
 
-「節」の欄に `;` で並べたものは、同じ理由で同じ答えの節をまとめた (連番と「(任意)」は外した)。person から ai へ出した値 (ADR-0010 決定 2) の受け皿の節は、理由に「受け皿」と書いた。
+「節」の欄に `;` で並べたものは、同じ理由で同じ答えの節をまとめた (連番と「(任意)」は外した)。person から ai へ出した値 (ADR-0010 決定 2) の受け皿の節は、理由に「受け皿」と書いた。domain-model の「用語の対応」と context-contract の「用語」は退いた (ADR-0020。英語識別子は用語集の列へ戻した) ので、表に載せない。
 
 | kind | 節 | 答え | 移した先・理由 |
 |---|---|---|---|
@@ -69,7 +69,7 @@ relates_to: [adr-0010-value-ownership, folder-placement]
 | domain-overview | 図の規約 ; 集約横断の論点 | 変わらない | 図の書き方と技術的な論点 |
 | aggregate-map | 集約と境界 | 変わらない | トランザクション境界の図 |
 | aggregate-map | 集約の責務と不変条件 | 変わらない | 業務の決まりに当たる不変条件は要件・業務フローの行 (REQ・BF) を引き、強制の仕方だけを書く |
-| context-contract | 公開 API・イベント ; 持っているデータ ; 用語 | 変わらない | 他のまとまりに見せる技術的な契約 |
+| context-contract | 公開 API・イベント ; 持っているデータ | 変わらない | 他のまとまりに見せる技術的な契約 |
 | api-spec | API 一覧 | 変わらない | OpenAPI から生成する (手で書かない) |
 | api-spec | 認可 | 変わらない | 認証方式とテナント判定。誰が呼べるかは permission-matrix (PRM) の行を引く |
 | api-spec | エラー ; ページング・ソート | 変わらない | HTTP の表現と一覧の取り方 |
@@ -80,7 +80,6 @@ relates_to: [adr-0010-value-ownership, folder-placement]
 | table-spec | 制約 (RLS / EXCLUDE / CHECK) ; インデックス ; 中核 DDL 抜粋 ; 主要トランザクション ; 主要クエリ ; マイグレーション運用 ; 接続 ; 容量試算とスケール段階 | 変わらない | DB の実装手段。費用は solution-strategy の上限の範囲内。バックアップの保持は data-management へ移した |
 | table-spec | 参照整合性 | 変わらない | 外部キーの動き。論理削除・削除の方針は data-management (DM) へ移し、行を引く |
 | domain-model | クラス図 ; クラス ↔ ファイル対応表 ; 差し替え可能点 ; 他コンテキストとの関係 | 変わらない | 実装の構造 |
-| domain-model | 用語の対応 | 変わらない | 用語集の語とクラス名の対応。表示名は用語集が持つ。glossary から外した英語識別子の受け皿 |
 | domain-model | 不変条件 | 変わらない | 従う決まり (REQ・BF) の ID と、強制する主体・違反時の扱いだけ。決まりの内容は business-flow・requirements へ移した |
 | sequence-spec | ユースケース一覧 ; シーケンス図 ; 発行イベントと購読 ; 外部サービス呼び出し | 変わらない | 実行時の構造 |
 | sequence-spec | 例外・補償 | 変わらない | 検出・ロールバック・表現。業務としての扱いは business-flow の例外 (BF-1xx) へ移し、行を引く |

@@ -363,6 +363,12 @@ ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピ�
 4. 各文書の先頭に `**Issue**:` の行を足す (Issue の URL か `未起票`)
 5. `npx igeta docs-check` で警告が 0 件になることを確かめる
 
+**用語集の列と退いた節 (ADR-0020、破壊的変更)**: 用語集 (`docs/person/design/shared/10-glossary.md`) をプロダクトに 1 つ置き、表を「用語 / 英語識別子 / まとまり / 定義 / 混同しやすい語」の 5 列にした。英語識別子はドメインクラス図の「用語の対応」から用語集へ戻し、その節と、まとまりの約束の「用語」の節を雛形から消した。この版の docs-check は列と節を見ない。既存の repo は次の 3 段で移す。
+
+1. 用語集の表の見出しを 5 列にする。まとまりの列は `—` (全体共通) か、`ai/specs/<c>` の `<c>` と同じ slug を書く
+2. ドメインクラス図の「用語の対応」と、まとまりの約束の「用語」の行を、用語集の英語識別子とまとまりの列へ移し、2 つの節を消す
+3. 書き方 (載せる語の 3 種・識別子の形・導く名前) は、手引き (`node_modules/igeta/templates/docs/ai/handbook/how-to/01-document-taxonomy.md`) §7 の `glossary` の行に従う
+
 ## ディレクトリ構成
 
 ```text
