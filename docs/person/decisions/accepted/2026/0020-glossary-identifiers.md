@@ -4,12 +4,11 @@ title: ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に�
 type: adr
 kind: adr
 arc42: 9
-status: proposed
+status: accepted
 canonical: true
 owners: [eng, product]
 created: 2026-11-01
 proposed: 2026-11-01
-awaiting: CEO
 depends_on: [adr-0010-value-ownership, adr-0009-kind-placement]
 relates_to: [adr-0005-enforcement-rollout-and-canonical-sync]
 ---
@@ -92,3 +91,9 @@ relates_to: [adr-0005-enforcement-rollout-and-canonical-sync]
 
 - 宣言の正規表現で読めない言語の利用 repo が出たら、読む言語を足す
 - 「」の中の言及と本当の使い方を取り違える例が続いたら、除外の形を決め直す
+
+## 承認の履歴
+
+| 日付 | 事象 | 前→後 | 決めた人 | 根拠 | 根拠 commit | 本文指紋 | メモ |
+|---|---|---|---|---|---|---|---|
+| 2026-11-01 | 承認 | proposed→accepted | CEO | <https://github.com/CreaNest/Igeta/pull/45> | 6a1ac8e84e8963c77d432f1649cb037ebb4eb310 | sha256:02b0c87ca2eea7837022289f4622f70703bb08487d36b14ae6702055b269a919 | — |
