@@ -23,7 +23,7 @@ relates_to: [adr-0020-glossary-identifiers]
 ## 関連
 
 - **上流 (depends_on)**: ADR-0021 (文書の層と木)
-- **下流**: Role.ts の <p> / 用語集の「まとまり」列 / まとまりの地図のノード ID / slug 一致の検査
+- **下流**: Role.ts の `<p>` / 用語集の「まとまり」列 / まとまりの地図のノード ID / slug 一致の検査
 
 ## Status
 
