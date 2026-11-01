@@ -29,7 +29,7 @@ describe('GlossaryCheck: 用語集の本数と表 (GL1・GL2)', () => {
     const old = makeDir();
     write(old, GLOSSARY_PATH, OLD_GLOSSARY);
     const oldResult = runGlossary(old);
-    assert.deepEqual(locations(oldResult), [GLOSSARY_PATH]);
+    assert.deepEqual(locations(oldResult), [`${GLOSSARY_PATH}:8`]);
     assert.match(oldResult.violations[0]?.message ?? '', /英語識別子・まとまり/);
   });
 });
@@ -45,6 +45,22 @@ describe('GlossaryCheck: 行の形 (GL3〜GL5)', () => {
     write(duplicated, 'apps/shop/backend/src/modules/booking/application/booking.ts', 'export class Booking {}\n');
     const result = runGlossary(duplicated);
     assert.deepEqual(locations(result), [`${GLOSSARY_PATH}:14`, `${GLOSSARY_PATH}:16`]);
+  });
+});
+
+describe('GlossaryCheck: 表が分かれた用語集 (GL2〜GL5)', () => {
+  it('[TST-120] 2 つ目の「用語」の見出しの表の行も GL3 で見る。小見出しを挟んだ表は列の欠けにならず、5 列の崩れた表は GL2 で見出しの行を指す', () => {
+    const lines = [
+      '---', 'id: glossary', 'kind: glossary', '---', '', '## 2. 用語', '', '### 2.1 予約', '',
+      '| 用語 | 英語識別子 | まとまり | 定義 | 混同しやすい語 |', '|---|---|---|---|---|', row('施設', '—'), '',
+      '| 場面 | 使う語 | 使わない語 |', '|---|---|---|', '| 受付 | 予約 | 仮押さえ |', '',
+      '## 2b. 用語 (請求)', '',
+      '| 用語 | 英語識別子 | まとまり | 定義 | 混同しやすい語 |', '|---|---|---|---|---|', row('請求', '`billing_id`'), '',
+      '| 用語 | 英語識別子 | まとまり | 意味 |', '|---|---|---|---|', '| 枠 | — | — | 時間帯 |', '',
+    ];
+    const root = makeDir();
+    write(root, GLOSSARY_PATH, lines.join('\n'));
+    assert.deepEqual(locations(runGlossary(root)), [`${GLOSSARY_PATH}:24`, `${GLOSSARY_PATH}:22`]);
   });
 });
 

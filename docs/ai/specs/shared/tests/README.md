@@ -30,6 +30,6 @@ owners: [eng]
 - [13-trace-check.md](13-trace-check.md) — **テスト仕様 — 設計書のつながり (ID の上流・下流、コードの @trace、基準)** `design` _(draft)_ — 決定・要件・機能・画面・API・表・テスト・コードの ID が、欄 (上流・下流) とコードの先頭行で届くかを TraceCheck で確かめる。 ← 上流: [adr-0015-trace-check](../../../../person/decisions/proposed/0015-trace-check.md)
 - [14-trace-template-adoption.md](14-trace-template-adoption.md) — **テスト仕様 — つながりの検査の雛形・番号の帯・利用 repo への当て方** `design` _(draft)_ — 規則 (テスト仕様 13) を通すために、雛形の欄とコードの先頭行を直す。雛形は ID の行を 1 つも持たず、空のままで違反を出さない。 ← 上流: [adr-0015-trace-check](../../../../person/decisions/proposed/0015-trace-check.md)
 - [15-task-progress.md](15-task-progress.md) — **テスト仕様 — tasks の文書の進み具合と Issue の行の検査 (TaskProgressCheck・タスク行の読み方)** `design` _(draft)_ — ADR-0019 の決定 3・4・8 と移行の節を、規則 TP1〜TP7 と TL1〜TL2、テスト TST-101〜113 で固定する。 ← 上流: [adr-0019-task-progress-in-github-issues](../../../../person/decisions/accepted/2026/0019-task-progress-in-github-issues.md)
-- [16-glossary.md](16-glossary.md) — **テスト仕様 — 用語集の英語識別子とコードの突き合わせ (GlossaryCheck)** `design` _(draft)_ — ADR-0020 の決定 1・3・5・6・7 を、規則 GL1〜GL11 とテスト TST-101〜119 で固定する。図は使わず、用語集の識別子とソースの名前を正規表現で直接突き合わせる。 ← 上流: [adr-0020-glossary-identifiers](../../../../person/decisions/accepted/2026/0020-glossary-identifiers.md)
+- [16-glossary.md](16-glossary.md) — **テスト仕様 — 用語集の英語識別子とコードの突き合わせ (GlossaryCheck)** `design` _(draft)_ — ADR-0020 の決定 1・3・5・6・7 を、規則 GL1〜GL11 とテスト TST-101〜120 で固定する。図は使わず、用語集の識別子とソースの名前を正規表現で直接突き合わせる。 ← 上流: [adr-0020-glossary-identifiers](../../../../person/decisions/accepted/2026/0020-glossary-identifiers.md)
 
 <!-- AUTOGEN:dir-index:end -->

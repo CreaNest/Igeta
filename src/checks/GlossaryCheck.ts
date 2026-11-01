@@ -13,6 +13,7 @@ import type { Check, CheckContext } from '../core/Check.js';
 import { isDirectory } from '../core/DocFiles.js';
 import { parseFrontmatter } from '../core/Frontmatter.js';
 import { readGlossaryTable } from '../core/Glossary.js';
+import type { ColumnProblem } from '../core/Glossary.js';
 import { resolveGlossaryConfig } from '../core/GlossaryConfig.js';
 import type { GlossaryConfig } from '../core/GlossaryConfig.js';
 import { loadIgetaConfig } from '../core/IgetaConfig.js';
@@ -31,9 +32,9 @@ const RULE = '用語集は 1 つで、英語識別子はソースの名前と一
 
 /** 1 回の検査で集めたもの。problems は検査不能、notes は版によらない警告 */
 interface Collected {
-  readonly findings: GlossaryFinding[];
-  readonly notes: string[];
-  readonly problems: Violation[];
+  readonly findings: readonly GlossaryFinding[];
+  readonly notes: readonly string[];
+  readonly problems: readonly Violation[];
 }
 
 /** `.igeta.json` の glossary を読む。形が不正なら検査不能 */
@@ -44,27 +45,40 @@ function readGlossaryConfig(root: string): { readonly config: GlossaryConfig } |
   return { config: resolveGlossaryConfig(loaded.config.glossary) };
 }
 
-/** 用語集 1 本を読み、表の形・行の形・ソースとの突き合わせを collected に足す (GL2〜GL8・GL11) */
-function inspectGlossary(root: string, glossaryRel: string, collected: Collected): void {
+/** 列が欠けた表の指摘 (GL2)。用語の表が無いときは用語集の file に、あれば表の見出しの行に付ける */
+function columnFindings(problems: readonly ColumnProblem[], file: string): GlossaryFinding[] {
+  return problems.map((problem) => ({
+    message: `「用語」の見出しの表に列が無い: ${problem.missingColumns.join('・')}。${RULE}`,
+    file,
+    ...(problem.line === 0 ? {} : { line: problem.line }),
+  }));
+}
+
+/** 用語集 1 本を読み、表の形・行の形・ソースとの突き合わせの結果を返す (GL2〜GL8・GL11) */
+function inspectGlossary(root: string, glossaryRel: string): Collected {
   const docsDir = join(root, 'docs');
   const file = `docs/${glossaryRel}`;
   const lines = readFileSync(join(docsDir, glossaryRel), 'utf8').split(/\r?\n/);
   const table = readGlossaryTable(lines, parseFrontmatter(lines)?.bodyStart ?? 0);
-  if (table.missingColumns.length > 0) {
-    collected.findings.push({ message: `「用語」の見出しの表に列が無い: ${table.missingColumns.join('・')}。${RULE}`, file });
-  }
-  if (table.missingColumns.includes('英語識別子') || table.missingColumns.includes('まとまり')) return;
+  const tableFindings = columnFindings(table.columnProblems, file);
+  if (!table.hasIdentifierTable) return { findings: tableFindings, notes: [], problems: [] };
 
   const rows = inspectRows(table.rows, contextSlugs(docsDir), file);
-  collected.findings.push(...rows.findings);
+  const findings = [...tableFindings, ...rows.findings];
   const loaded = readGlossaryConfig(root);
-  if ('violation' in loaded) {
-    collected.problems.push(loaded.violation);
-    return;
-  }
+  if ('violation' in loaded) return { findings, notes: [], problems: [loaded.violation] };
   const matched = matchSource(root, { file, entries: rows.entries }, loaded.config);
-  collected.findings.push(...matched.findings);
-  collected.notes.push(...matched.notes);
+  return { findings: [...findings, ...matched.findings], notes: matched.notes, problems: [] };
+}
+
+/** 用語集の本数を見て (GL1)、1 本なら中身を検査する */
+function inspectGlossaries(root: string, docsDir: string): Collected {
+  const glossaries = findGlossaryDocs(docsDir);
+  const [only] = glossaries;
+  if (glossaries.length === 1 && only !== undefined) return inspectGlossary(root, only);
+  const found = glossaries.length === 0 ? '無い' : `${glossaries.length} 本ある (${glossaries.join('・')})`;
+  const message = `用語集 (docs/person/design/shared/ の kind: glossary) が${found}。プロダクトに 1 本置く。${RULE}`;
+  return { findings: [{ message, file: 'docs/person/design/shared' }], notes: [], problems: [] };
 }
 
 /** 用語集の識別子とソースの名前を突き合わせる検査 */
@@ -82,16 +96,10 @@ export class GlossaryCheck implements Check {
     const docsDir = join(ctx.targetRoot, 'docs');
     if (!isDirectory(docsDir) || detectLayout(docsDir) !== 'v4') return [];
 
-    const collected: Collected = { findings: retiredSectionFindings(docsDir, 'docs'), notes: [], problems: [] };
-    const glossaries = findGlossaryDocs(docsDir);
-    const [only] = glossaries;
-    if (glossaries.length === 1 && only !== undefined) inspectGlossary(ctx.targetRoot, only, collected);
-    else {
-      const found = glossaries.length === 0 ? '無い' : `${glossaries.length} 本ある (${glossaries.join('・')})`;
-      collected.findings.push({ message: `用語集 (docs/person/design/shared/ の kind: glossary) が${found}。プロダクトに 1 本置く。${RULE}`, file: 'docs/person/design/shared' });
-    }
+    const collected = inspectGlossaries(ctx.targetRoot, docsDir);
+    const findings = [...retiredSectionFindings(docsDir, 'docs'), ...collected.findings];
     this.#warnings.push(...collected.notes);
-    return [...collected.problems, ...this.#applyEnforcement(ctx.igetaRoot, collected.findings)];
+    return [...collected.problems, ...this.#applyEnforcement(ctx.igetaRoot, findings)];
   }
 
   /** 指摘を版で警告か違反にする。指摘があって版が読めなければ検査不能 1 件 (GL10) */
