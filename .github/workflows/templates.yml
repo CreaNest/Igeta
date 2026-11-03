@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [hono, nestjs, frontend]
+        variant: [hono, nestjs, frontend, frontend-web]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,7 +54,7 @@ jobs:
           path: |
             ~/.npm
             ~/.cache/firebase/emulators
-          key: templates-node-${{ runner.os }}-${{ hashFiles('templates/backend/*/package-lock.json', 'templates/frontend/admin/package-lock.json') }}
+          key: templates-node-${{ runner.os }}-${{ hashFiles('templates/backend/*/package-lock.json', 'templates/frontend/*/package-lock.json') }}
           restore-keys: templates-node-${{ runner.os }}-
       # prepare スクリプトが走るのでここで dist/ が build される
       - run: npm ci

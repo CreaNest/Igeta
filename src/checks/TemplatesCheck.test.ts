@@ -10,6 +10,7 @@ import { ExitCode } from '../core/ExitCode.js';
 import { IGETA_ROOT } from '../core/Paths.js';
 import { Report } from '../core/Report.js';
 import type { TemplateVariant } from '../generators/TemplateExpandModule.js';
+import { isScreenVariant, sideOf } from '../generators/TemplateExpandModule.js';
 import { CheckTemplatesCommand } from '../cli/commands/CheckTemplatesCommand.js';
 import { Cli } from '../cli/Cli.js';
 import type { Handler } from './templatesFake.test-support.js';
@@ -27,15 +28,19 @@ after(() => {
   for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
 });
 
-const appDirOf = (work: string, variant: TemplateVariant): string =>
-  join(work, variant, 'apps', FIXED_APP, variant === 'frontend' ? 'frontend/admin' : 'backend');
+const appDirOf = (work: string, variant: TemplateVariant): string => join(work, variant, 'apps', FIXED_APP, sideOf(variant));
 
-/** 全部成功する handler。vitest は 1 件合格の結果を書き、cargo test は合格の行を出し、vite build は dist/app.js を置く */
+/** 全部成功する handler。vitest は 1 件合格の結果を書き、cargo test は合格の行を出し、vite build は dist/ の成果物を置く */
 const allGood: Handler = (call) => {
   if (call.args.some((a) => a.includes('vitest run')) || isVitest(call)) writeVitestResult(call, [{ file: '/w/a.spec.ts', status: 'passed' }]);
   if (call.command === 'npm' && call.args.join(' ') === 'run build' && call.cwd?.endsWith('admin') === true) {
     mkdirSync(join(call.cwd, 'dist'), { recursive: true });
     writeFileSync(join(call.cwd, 'dist', 'app.js'), '');
+  }
+  if (call.command === 'npm' && call.args.join(' ') === 'run build' && call.cwd?.endsWith('web') === true) {
+    mkdirSync(join(call.cwd, 'dist'), { recursive: true });
+    writeFileSync(join(call.cwd, 'dist', 'app.js'), '');
+    writeFileSync(join(call.cwd, 'dist', 'index.html'), '');
   }
   if (call.args.some((a) => a.includes('cargo test')) || (call.command === 'cargo' && call.args[0] === 'test') || (call.command === 'docker' && call.args.includes('test'))) {
     return { output: 'test result: ok. 3 passed; 0 failed' };
@@ -74,11 +79,11 @@ function leftoverMarks(root: string): string[] {
 }
 
 describe('TemplatesCheck: 全部成功', () => {
-  for (const variant of ['hono', 'nestjs', 'rust', 'frontend'] as const) {
+  for (const variant of ['hono', 'nestjs', 'rust', 'frontend', 'frontend-web'] as const) {
     it(`${variant}: 違反 0。展開と登録が実際に書かれ、印の残りが無く、目印は残る`, async () => {
       const work = tmp();
       const runner = new FakeRunner(allGood);
-      const { report } = await check([variant], runner, { requireEmulator: variant !== 'frontend', work });
+      const { report } = await check([variant], runner, { requireEmulator: !isScreenVariant(variant), work });
       assert.deepEqual(report.violations, []);
       assert.equal(report.exitCode, ExitCode.Ok);
 
@@ -98,7 +103,7 @@ describe('TemplatesCheck: 全部成功', () => {
         assert.match(text('src/main.rs'), /let stock_item = backend::modules::stock_item::create_module\(db\.clone\(\)\);\n {4}\/\/ @igeta:register-module/);
         assert.match(text('src/entries/admin_api/routes.rs'), /\.route\("\/order-lines", /);
       }
-      if (variant === 'frontend') {
+      if (variant === 'frontend' || variant === 'frontend-web') {
         assert.match(text('src/app/routes.ts'), /\{ path: '\/order-lines', screen: OrderLinesScreen \},\n {2}\/\/ @igeta:register-route/);
         assert.ok(existsSync(join(app, 'src/features/order-lines/index.ts')));
       }
@@ -174,6 +179,20 @@ describe('TemplatesCheck: 落ちたとき', () => {
     const { report } = await check(['frontend'], new FakeRunner((call) => (call.command === 'npm' && call.args[0] === 'run' && call.args[1] === 'build' ? undefined : allGood(call))));
     assert.equal(report.violations.length, 1);
     assert.match(report.violations[0]?.message ?? '', /dist\/app\.js を出していない/);
+  });
+
+  it('frontend-web は vite build が雛形自身の dist/index.html を出さなければ違反', async () => {
+    const runner = new FakeRunner((call) => {
+      if (call.command === 'npm' && call.args.join(' ') === 'run build' && call.cwd?.endsWith('web') === true) {
+        mkdirSync(join(call.cwd, 'dist'), { recursive: true });
+        writeFileSync(join(call.cwd, 'dist', 'app.js'), '');
+        return undefined;
+      }
+      return allGood(call);
+    });
+    const { report } = await check(['frontend-web'], runner);
+    assert.equal(report.violations.length, 1);
+    assert.match(report.violations[0]?.message ?? '', /dist\/index\.html を出していない/);
   });
 });
 

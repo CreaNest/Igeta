@@ -25,7 +25,7 @@ export const TEMPLATES_REGISTRY: TemplatesRegistry = {
     'README.md': undefined,
     docs: undefined,
     backend: ['hono', 'nestjs', 'rust'],
-    frontend: ['admin'],
+    frontend: ['admin', 'web'],
     mobile: ['ios'],
   },
   variants: [
@@ -33,6 +33,7 @@ export const TEMPLATES_REGISTRY: TemplatesRegistry = {
     { variant: 'nestjs', folder: folderOf('nestjs'), extensions: [] },
     { variant: 'rust', folder: folderOf('rust'), extensions: ['rs'] },
     { variant: 'frontend', folder: folderOf('frontend'), extensions: [] },
+    { variant: 'frontend-web', folder: folderOf('frontend-web'), extensions: [] },
   ],
   exempt: { 'mobile/ios': '自己検査が無い (xcodegen と Xcode のため macOS が要る)' },
 };

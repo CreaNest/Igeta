@@ -1,15 +1,31 @@
-# frontend — React + Vite + TypeScript の管理画面の雛形 (4 層)
+# frontend — React + Vite + TypeScript の画面の雛形 (4 層)
 
-> **TL;DR**: `templates/frontend/admin/` は `apps/<app>/frontend/admin/` の鏡で、中の path が同じ。**土台** (印の無いファイル) は最初に 1 回コピーし、**1 単位** (印の付いた `src/features/__feature__/`) は足すたびに印を置き換えて展開する。feature は backend の module と同じ 4 層 (presentation・application・domain・infrastructure) で、`shared/` も同じ 4 層。共通機能と部品の既定の置き場は `shared/`。向きは `.dependency-cruiser.cjs` の 12 本が落とす。
+> **TL;DR**: `templates/frontend/<admin|web>/` は `apps/<app>/frontend/<admin|web>/` の鏡で、中の path が同じ。**土台** (印の無いファイル) は最初に 1 回コピーし、**1 単位** (印の付いた `src/features/__feature__/`) は足すたびに印を置き換えて展開する。feature は backend の module と同じ 4 層 (presentation・application・domain・infrastructure) で、`shared/` も同じ 4 層。共通機能と部品の既定の置き場は `shared/`。向きは `.dependency-cruiser.cjs` の 12 本が落とす。
 > - 木に無いファイルは雛形に無い。雛形のファイルには対のテスト (`*.test.ts(x)`) が隣にある。例外は型だけ (dto・`shared/domain/api.ts`)、再 export だけ (`index.ts`)、起動の 1 行 (`main.tsx`・`test-support/`)
 > - 画面は空・読み込み中・エラーの 3 状態を必ず出す。経路の正本は `app/routes.ts`
+
+## 2 種類ある: admin と web
+
+| | `admin/` | `web/` |
+|---|---|---|
+| 用途 | 認証付きの運用画面 (Shopify アプリの管理画面) | 認証を持たない公開サイト (来訪者・顧客向け) |
+| 展開先 | `apps/<app>/frontend/admin/` | `apps/<app>/frontend/web/` |
+| 検査の変種 (`--variant`) | `frontend` | `frontend-web` |
+| 見た目の部品 | Polaris の web components (`s-*`、型は `@shopify/polaris-types`) | 素の HTML 要素 (`button`・`dialog`・`table`・`input`)。色と状態は `data-tone` 属性と className を目印にサイト側の CSS で決める |
+| 認証 | App Bridge のセッショントークンを Bearer に付け、401 はトークンを取り直して 1 回再送 | なし (公開 API。`createApi(fetchImpl?)` は認証を付けない) |
+| API のパス | `/admin/api/…` | `/api/…` |
+| 描画の入口 | 配る側の HTML が `dist/app.js` を読み込む | 雛形自身の `index.html` (成果物に `dist/index.html` も出る) |
+| 入力欄の値の読み方 | `bind-field.ts` (s-\* はプロパティを読む) | 素の `input` の `onChange` (bind-field は置かない) |
+| web だけ無い物 | — | `app-bridge`・`fake-app-bridge`・`polaris.ts` (見出しの探索)・`bind-field`・package-lock.json (npm 環境で生成して npm ci に戻すまでの間) |
+
+以下 (置き場・印・木・層の決まり・見本・書き方・テスト) は 2 種類に共通の形を、admin の木で説明する。web の木は上の表の差分だけ違う (ファイル構成・層の向き・目印は同じ)。
 
 ## 置き場の規則
 
 - `templates/frontend/admin/` の中の path = `apps/<app>/frontend/admin/` の中の path。展開先を別に指定しない
 - 土台 = 印の無いファイル (`shared/`・`app/`・`main.tsx`・package.json・tsconfig・vite 設定・`.dependency-cruiser.cjs`)。Igeta に土台も置くのは、実アプリが無い Igeta が雛形だけで組み立てて検査するためで、利用 repo が最初にコピーする骨格でもある
 - 1 単位 = `src/features/__feature__/` だけ。`__Component__` の印は無い。共通の部品は `shared/presentation/ui/` の state・control・label に分けて置く
-- 展開は `igeta expand templates/frontend/admin/src/features/__feature__ --app <app> --feature <kebab>`。展開先は path から決まり、既存は上書きしない
+- 展開は `igeta expand templates/frontend/admin/src/features/__feature__ --app <app> --feature <kebab>` (web は `templates/frontend/web/…` に替える)。展開先は path から決まり、既存は上書きしない
 - 展開したあと、`src/app/routes.ts` の目印 `// @igeta:register-import` の上に `import { <Feature>Screen } from '@/features/<feature>';`、`// @igeta:register-route` の上に `{ path: '/<feature>', screen: <Feature>Screen },` を足す。**目印は消さない**。`igeta check-templates --variant frontend` が登録後の形を型・テスト・層の規則・`vite build` まで検査する (Node は `engines` の 22 か 24 で走らせる。Node 25 は組み込みの `localStorage` が jsdom のものを隠して `session.test.ts` が落ちることを実測した)
 - 利用 repo 側の `templates/` には 1 単位 (`src/features/__feature__/`) だけ置けばよい。土台はそのアプリ自身
 - 案件固有の枠 (拠点の切替など) は雛形に置かない。feature をまたぐ合成は `app/` だけ
@@ -166,16 +182,16 @@ feature 間は 3 経路。(1) 経路と合成は `app/` が組む。(2) 複数�
 
 ## 書き方の決まり
 
-- 見た目は Polaris の web components (`s-*`) だけ。import しない (型は `@shopify/polaris-types`)。値は文字として出し、HTML として差し込まない
+- 見た目は admin では Polaris の web components (`s-*`)、web では素の HTML 要素だけ (import しない。admin の型は `@shopify/polaris-types`)。値は文字として出し、HTML として差し込まない
 - 画面は空・読み込み中・エラー (やり直し付き) の 3 状態を必ず出す。アイコンは Phosphor、絵文字は使わない
 - API のパスはその feature の `*.endpoint.ts` にだけ書く。読み込みと保存は application の hook に書き、見た目に書かない
-- React の `onChange` は 1 回の確定で 2 回呼ばれる。副作用を置かず、確定の購読は `shared/presentation/bind-field.ts` の `useBindField` を使う
+- admin の `s-*` 入力欄は React の `onChange` が 1 回の確定で 2 回呼ばれるので `shared/presentation/bind-field.ts` の `useBindField` を使う。web の素の `input` は `onChange` をそのまま使う
 - TypeScript は strict・`noUncheckedIndexedAccess`・`any` 禁止。npm の規則は `(^|/)node_modules/<名前>` から書く
 - Node は 22 か 24 (jsdom の engine。25 は組み込みの localStorage が jsdom を覆い session.test が落ちる、実測)
 
-## E2E が頼る DOM の目印
+## E2E が頼る DOM の目印 (admin)
 
-E2E (Playwright など) の入力・押下は次の形に頼る。部品を差し替えるときはここを保つ。
+E2E (Playwright など) の入力・押下は次の形に頼る。部品を差し替えるときはここを保つ (web は素の要素なので、`label` と関連づいた `input`・`role=status`/`alert`・`button` の `disabled` を使う)。
 
 | 目印 | 確かめるテスト |
 |---|---|

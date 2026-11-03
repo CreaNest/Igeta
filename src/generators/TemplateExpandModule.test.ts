@@ -70,6 +70,17 @@ describe('TemplateExpandModule: 実 templates', () => {
     assert.ok(existsSync(join(root, 'apps/shop/frontend/admin/src/features/locations/presentation/screen/LocationsScreen.tsx')));
   });
 
+  it('frontend-web の feature は apps/<app>/frontend/web/ の鏡へ展開する', () => {
+    const root = tmp();
+    const expand = new TemplateExpandModule({ targetRoot: root, igetaRoot: IGETA_ROOT });
+    const plan = expand.prepare({ templatePath: tpl('frontend', 'web', 'src', 'features', '__feature__'), app: 'shop', names: NAMES });
+    assert.deepEqual(plan.violations, []);
+    assert.equal(plan.variant, 'frontend-web');
+    expand.execute(plan);
+    assert.ok(existsSync(join(root, 'apps/shop/frontend/web/src/features/locations/index.ts')));
+    assert.ok(existsSync(join(root, 'apps/shop/frontend/web/src/features/locations/presentation/screen/LocationsScreen.tsx')));
+  });
+
   it('rust は全ての印をスネークにするが、URL と collection の __aggregatesPath__ はケバブのまま', () => {
     const root = tmp();
     const expand = new TemplateExpandModule({ targetRoot: root, igetaRoot: IGETA_ROOT });

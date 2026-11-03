@@ -14,9 +14,9 @@ const isVariant = (value: string): value is TemplateVariant => (ALL_VARIANTS as 
 
 export class CheckTemplatesCommand extends CheckCommand {
   readonly name = 'check-templates';
-  readonly summary = '雛形 (backend の 3 変種・frontend) を一時 dir で展開し、型・テスト・層の規則・build を通す';
+  readonly summary = '雛形 (backend の 3 変種・frontend の 2 変種) を一時 dir で展開し、型・テスト・層の規則・build を通す';
   override readonly usage = [
-    '  --variant <hono|nestjs|rust|frontend>  1 変種だけ検査する (既定: 全部)',
+    '  --variant <hono|nestjs|rust|frontend|frontend-web>  1 変種だけ検査する (既定: 全部)',
     '  --require-emulator                     Firestore emulator で走らせ、skip が 1 件でもあれば落とす',
     '  --step-timeout <分>                    1 手順あたりの上限 (既定: 20)。超えたら止めて違反にする',
     '  --work <dir>                           作業 dir (既定: OS の一時 dir。成功したら消す。指定した dir は消さない)',

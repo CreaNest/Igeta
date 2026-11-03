@@ -5,7 +5,7 @@ import type { Check, CheckContext } from '../core/Check.js';
 import type { Violation } from '../core/Report.js';
 import { cannotCheck, violation } from '../core/Report.js';
 import type { ExpandNames, TemplateVariant } from '../generators/TemplateExpandModule.js';
-import { sideOf, TemplateExpandModule, templateBaseDir, UNITS } from '../generators/TemplateExpandModule.js';
+import { isScreenVariant, sideOf, TemplateExpandModule, templateBaseDir, UNITS } from '../generators/TemplateExpandModule.js';
 import { insertAtMarker, registrationFor } from '../generators/TemplateRegistration.js';
 import type { CommandRunner, RunResult } from './CommandRunner.js';
 import { DOCKER_FIREBASE_JSON, firebaseJsonPath, planSteps, RUST_IMAGE, VITEST_RESULT_FILE } from './templatesSteps.js';
@@ -17,7 +17,7 @@ import { summarizeVitestJson } from './templatesVitest.js';
  * 型・テスト・層の規則・build を実際に通す。前提の道具が無いときは黙って飛ばさず cannot-check (exit 2)。
  */
 
-export const ALL_VARIANTS: readonly TemplateVariant[] = ['hono', 'nestjs', 'rust', 'frontend'];
+export const ALL_VARIANTS: readonly TemplateVariant[] = ['hono', 'nestjs', 'rust', 'frontend', 'frontend-web'];
 
 /** 固定の名前 (雛形の印はこれで埋まる) */
 // ハイフンを含む名前にして、ケバブ・キャメル・パスカル・スネークの印の取り違えを検査で捕まえる
@@ -80,7 +80,7 @@ export class TemplatesCheck implements Check {
     rmSync(variantDir, { recursive: true, force: true });
 
     // 1. 前提の道具。無ければ検査不能 (黙って飛ばさない)
-    const needsEmulator = variant !== 'frontend';
+    const needsEmulator = !isScreenVariant(variant);
     let emulator = false;
     if (needsEmulator) {
       emulator = await this.#available('java', ['-version']);

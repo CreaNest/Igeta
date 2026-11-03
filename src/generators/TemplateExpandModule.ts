@@ -6,9 +6,10 @@ import type { Violation } from '../core/Report.js';
 import { violation } from '../core/Report.js';
 
 /**
- * templates/ の「1 単位」(印の付いたフォルダ 3 つ) を apps/<app>/ の鏡の path へ展開する。
+ * templates/ の「1 単位」(印の付いたフォルダ) を apps/<app>/ の鏡の path へ展開する。
  *   templates/backend/<変種>/src/modules/__context__ → apps/<app>/backend/src/modules/<context>/
  *   templates/frontend/admin/src/features/__feature__ → apps/<app>/frontend/admin/src/features/<feature>/
+ *   templates/frontend/web/src/features/__feature__ → apps/<app>/frontend/web/src/features/<feature>/
  * 利用 repo 側の雛形 (<root>/templates/backend/src/…、変種の段なし) も同じ式で写す。
  *
  * 書く前に全部検査し、1 件でも違反なら 1 ファイルも書かない。既存は上書きしない。
@@ -16,7 +17,9 @@ import { violation } from '../core/Report.js';
 
 export type NameKey = 'context' | 'aggregate' | 'entry' | 'feature';
 export type UnitKind = 'entry' | 'module' | 'feature';
-export type TemplateVariant = 'hono' | 'nestjs' | 'rust' | 'frontend';
+export type TemplateVariant = 'hono' | 'nestjs' | 'rust' | 'frontend' | 'frontend-web';
+/** 展開先の側 (apps/<app>/ の下の段) */
+export type TemplateSide = 'backend' | 'frontend/admin' | 'frontend/web';
 
 export interface ExpandNames {
   readonly context?: string | undefined;
@@ -52,7 +55,11 @@ export interface ExpandPlan {
 }
 
 /** 変種が展開される側 (apps/<app>/ の下の path) */
-export const sideOf = (variant: TemplateVariant): 'backend' | 'frontend/admin' => (variant === 'frontend' ? 'frontend/admin' : 'backend');
+export const sideOf = (variant: TemplateVariant): TemplateSide =>
+  variant === 'frontend' ? 'frontend/admin' : variant === 'frontend-web' ? 'frontend/web' : 'backend';
+
+/** 画面側の変種 (frontend = 管理画面、frontend-web = 公開サイト)。Firestore の emulator も認証も持たない。 */
+export const isScreenVariant = (variant: TemplateVariant): boolean => variant === 'frontend' || variant === 'frontend-web';
 
 /** 変種の雛形の置き場 (templates/ からの相対)。templateBaseDir と TemplatesRegistry が、この 1 つの表を読む */
 export const VARIANT_FOLDERS: Readonly<Record<TemplateVariant, string>> = {
@@ -60,19 +67,21 @@ export const VARIANT_FOLDERS: Readonly<Record<TemplateVariant, string>> = {
   nestjs: 'backend/nestjs',
   rust: 'backend/rust',
   frontend: 'frontend/admin',
+  'frontend-web': 'frontend/web',
 };
 
-/** 変種の雛形の根 (templates/backend/<変種> か templates/frontend/admin) */
+/** 変種の雛形の根 (templates/backend/<変種> か templates/frontend/<admin|web>) */
 export const templateBaseDir = (igetaRoot: string, variant: TemplateVariant): string =>
   join(igetaRoot, 'templates', VARIANT_FOLDERS[variant]);
 
 const VARIANTS: ReadonlySet<string> = new Set(['hono', 'nestjs', 'rust']);
 
 /** 展開できる 1 単位の path (side の根からの相対) */
-export const UNITS: ReadonlyArray<{ readonly path: string; readonly kind: UnitKind; readonly side: 'backend' | 'frontend/admin' }> = [
+export const UNITS: ReadonlyArray<{ readonly path: string; readonly kind: UnitKind; readonly side: TemplateSide }> = [
   { path: 'src/entries/__entry__', kind: 'entry', side: 'backend' },
   { path: 'src/modules/__context__', kind: 'module', side: 'backend' },
   { path: 'src/features/__feature__', kind: 'feature', side: 'frontend/admin' },
+  { path: 'src/features/__feature__', kind: 'feature', side: 'frontend/web' },
 ];
 
 // `__tests__` など、印ではない慣用の名前。
@@ -137,7 +146,7 @@ const replaceMarks = (text: string, table: ReadonlyMap<string, string>): string 
 const real = (path: string): string => (existsSync(path) ? realpathSync(path) : resolve(path));
 
 interface Located {
-  readonly side: 'backend' | 'frontend/admin';
+  readonly side: TemplateSide;
   readonly unit: (typeof UNITS)[number];
   /** 展開先の側の根 (apps/<app>/backend など) からの相対。印のまま */
   readonly variant?: TemplateVariant;
@@ -161,7 +170,7 @@ export class TemplateExpandModule {
     ];
     const shape =
       '雛形は templates/backend/<hono|nestjs|rust>/src/{entries/__entry__,modules/__context__} か ' +
-      'templates/frontend/admin/src/features/__feature__ の 1 単位だけを渡す';
+      'templates/frontend/<admin|web>/src/features/__feature__ の 1 単位だけを渡す';
     for (const base of bases) {
       const rel = relative(base.root, abs);
       if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) continue;
@@ -179,9 +188,9 @@ export class TemplateExpandModule {
         } else {
           rest = parts.slice(1);
         }
-      } else if (parts[0] === 'frontend' && parts[1] === 'admin') {
-        side = 'frontend/admin';
-        if (base.igeta) variant = 'frontend';
+      } else if (parts[0] === 'frontend' && (parts[1] === 'admin' || parts[1] === 'web')) {
+        side = parts[1] === 'admin' ? 'frontend/admin' : 'frontend/web';
+        if (base.igeta) variant = parts[1] === 'admin' ? 'frontend' : 'frontend-web';
         rest = parts.slice(2);
       } else {
         continue;
