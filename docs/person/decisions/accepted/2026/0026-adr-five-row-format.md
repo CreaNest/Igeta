@@ -4,12 +4,11 @@ title: ADR-0026 ADR は 5 行様式にする
 type: adr
 kind: adr
 arc42: 9
-status: proposed
+status: accepted
 canonical: true
 owners: [eng, product]
 created: 2026-11-01
 proposed: 2026-11-01
-awaiting: CEO
 depends_on: []
 relates_to: [adr-0013-decision-status-folders]
 ---
@@ -37,3 +36,9 @@ relates_to: [adr-0013-decision-status-folders]
 | 捨てた | 9 節の雛形を残す / 既存の ADR も 5 行に直す (承認後の本文の変更になる) |
 | 効く所 | `templates/docs/person/decisions/proposed/NNNN-__slug__.md`、本 ADR 以降の Igeta の ADR、手引き |
 | 見直し | 割った ADR 同士の参照で読めなくなる例が 2 件出たとき |
+
+## 承認の履歴
+
+| 日付 | 事象 | 前→後 | 決めた人 | 根拠 | 根拠 commit | 本文指紋 | メモ |
+|---|---|---|---|---|---|---|---|
+| 2026-11-01 | 承認 | proposed→accepted | CEO | <https://github.com/CreaNest/Igeta/pull/47> | 1e47ae5e122955aa5e2a0de9fb914146fbbca857 | sha256:0ba08b7267c46d6b784cf769279989833b44025a0fb05d51532b7b5547feb60b | — |

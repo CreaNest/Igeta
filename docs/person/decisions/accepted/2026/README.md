@@ -129,5 +129,6 @@ owners: [eng]
       - [0023-numbering-and-value-owners.md](0023-numbering-and-value-owners.md) — **ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ** `adr` _(accepted)_ — 番号は PRD01-E02-F03/PBI-04 の形。番号と名前はファイル名、所属はパス、作る順は Epic の図が持つ。
         - [0024-diagrams-generate-frontmatter.md](0024-diagrams-generate-frontmatter.md) — **ADR-0024 人は図で決め、機械が frontmatter を作る** `adr` _(accepted)_ — 人は ID を frontmatter に書かず、Epic の「作る順」とまとまりの地図の 2 枚の図で決める。requires と depends_on は機械が作る。
 - [0012-persistence-library.md](0012-persistence-library.md) — **ADR-0012 DB 層は雛形の写しをやめ、ライブラリ @igeta/persistence に置く — 受入条件は Firestore と Postgres の同じ契約テスト** `adr` _(accepted)_ — 雛形 (hono・nestjs) に写して持っている DB 層を、library/persistence の 1 つの package (@igeta/persistence) に移す。入口は core・firestore・postgre…
+- [0026-adr-five-row-format.md](0026-adr-five-row-format.md) — **ADR-0026 ADR は 5 行様式にする** `adr` _(accepted)_ — これから足す ADR の Decision は「決めた / なぜ / 捨てた / 効く所 / 見直し」の 5 行の表だけにする。
 
 <!-- AUTOGEN:dir-index:end -->
