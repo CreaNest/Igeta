@@ -11,7 +11,6 @@ import { DECISIONS_README, adrText, pullUrl } from '#core/decision/adr.test-supp
 import { ExitCode } from '#core/ExitCode.js';
 import { disposeAllRepos } from '#core/decision/decision.test-support.js';
 import { legacyPath, legacyAdr, legacyRepo, run, checkOf } from './DocsMigrateDecisions.test-support.js';
-import { parseEvidenceTable } from './DocsMigrateDecisions.js';
 
 after(disposeAllRepos);
 

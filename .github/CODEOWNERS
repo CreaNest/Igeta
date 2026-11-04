@@ -9,11 +9,6 @@
 AGENTS.md @SakakitaniJunya
 CLAUDE.md @SakakitaniJunya
 /templates/ @SakakitaniJunya
-/src/checks/ @SakakitaniJunya
-/src/gate/ @SakakitaniJunya
-/src/core/Role.ts @SakakitaniJunya
-/src/core/IgetaConfig.ts @SakakitaniJunya
-/src/core/LineClassifier.ts @SakakitaniJunya
 # humanPaths (.igeta.json): 解説 03〜09 は glob (角括弧) を CODEOWNERS に書けないので、1 件ずつ書く
 /src/ @SakakitaniJunya
 /package.json @SakakitaniJunya

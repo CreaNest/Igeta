@@ -2,14 +2,13 @@
 // decision-supersede と decision-amend (TST-103・104・307)。
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
 import { parseHistory } from '#decision/core';
 import { APPROVER, DECISIONS, disposeAllRepos } from '#core/decision/decision.test-support.js';
 import { adrText, landAccepted, pullUrl } from '#core/decision/adr.test-support.js';
 import { ExitCode } from '#core/ExitCode.js';
 import { fixturePort, unavailablePort } from './port.test-support.js';
 import { recordDecision } from './record.js';
-import { newRepo, request, status, checkClean } from './record.test-support.js';
+import { newRepo, request, checkClean } from './record.test-support.js';
 
 after(disposeAllRepos);
 
