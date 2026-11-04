@@ -74,7 +74,7 @@ graph LR
   class adr-0025-cross-context-defaults adr
   adr-0026-adr-five-row-format["ADR-0026 ADR は 5 行様式にする (accepted)"]
   class adr-0026-adr-five-row-format adr
-  adr-0027-pbi-issue-title-key["ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める (proposed)"]
+  adr-0027-pbi-issue-title-key["ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める (accepted)"]
   class adr-0027-pbi-issue-title-key adr
   adr-0028-epic-acceptance-by-pr["ADR-0028 人の受け入れは Epic 文書の「受け入れ」節への PR の merge で取る (proposed)"]
   class adr-0028-epic-acceptance-by-pr adr
@@ -365,7 +365,7 @@ graph LR
 - **adr-0024-diagrams-generate-frontmatter** _(accepted)_ — [ADR-0024 人は図で決め、機械が frontmatter を作る](person/decisions/accepted/2026/0024-diagrams-generate-frontmatter.md)
 - **adr-0025-cross-context-defaults** _(accepted)_ — [ADR-0025 まとまりを跨ぐときの既定値](person/decisions/accepted/2026/0025-cross-context-defaults.md)
 - **adr-0026-adr-five-row-format** _(accepted)_ — [ADR-0026 ADR は 5 行様式にする](person/decisions/accepted/2026/0026-adr-five-row-format.md)
-- **adr-0027-pbi-issue-title-key** _(proposed)_ — [ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める](person/decisions/proposed/0027-pbi-issue-title-key.md)
+- **adr-0027-pbi-issue-title-key** _(accepted)_ — [ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める](person/decisions/accepted/2026/0027-pbi-issue-title-key.md)
 - **adr-0028-epic-acceptance-by-pr** _(proposed)_ — [ADR-0028 人の受け入れは Epic 文書の「受け入れ」節への PR の merge で取る](person/decisions/proposed/0028-epic-acceptance-by-pr.md)
 
 ### design
