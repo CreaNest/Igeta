@@ -68,7 +68,7 @@ graph LR
   class adr-0022-context-is-prd-slug adr
   adr-0023-numbering-and-value-owners["ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ (accepted)"]
   class adr-0023-numbering-and-value-owners adr
-  adr-0024-diagrams-generate-frontmatter["ADR-0024 人は図で決め、機械が frontmatter を作る (proposed)"]
+  adr-0024-diagrams-generate-frontmatter["ADR-0024 人は図で決め、機械が frontmatter を作る (accepted)"]
   class adr-0024-diagrams-generate-frontmatter adr
   adr-0025-cross-context-defaults["ADR-0025 まとまりを跨ぐときの既定値 (proposed)"]
   class adr-0025-cross-context-defaults adr
@@ -362,7 +362,7 @@ graph LR
 - **adr-0021-document-layers-person-ai** _(accepted)_ — [ADR-0021 文書は人の 3 層と AI の 5 層に置く](person/decisions/accepted/2026/0021-document-layers-person-ai.md)
 - **adr-0022-context-is-prd-slug** _(accepted)_ — [ADR-0022 まとまりは PRD と 1 対 1 で、名前は PRD の slug](person/decisions/accepted/2026/0022-context-is-prd-slug.md)
 - **adr-0023-numbering-and-value-owners** _(accepted)_ — [ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ](person/decisions/accepted/2026/0023-numbering-and-value-owners.md)
-- **adr-0024-diagrams-generate-frontmatter** _(proposed)_ — [ADR-0024 人は図で決め、機械が frontmatter を作る](person/decisions/proposed/0024-diagrams-generate-frontmatter.md)
+- **adr-0024-diagrams-generate-frontmatter** _(accepted)_ — [ADR-0024 人は図で決め、機械が frontmatter を作る](person/decisions/accepted/2026/0024-diagrams-generate-frontmatter.md)
 - **adr-0025-cross-context-defaults** _(proposed)_ — [ADR-0025 まとまりを跨ぐときの既定値](person/decisions/proposed/0025-cross-context-defaults.md)
 - **adr-0026-adr-five-row-format** _(proposed)_ — [ADR-0026 ADR は 5 行様式にする](person/decisions/proposed/0026-adr-five-row-format.md)
 - **adr-0027-pbi-issue-title-key** _(proposed)_ — [ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める](person/decisions/proposed/0027-pbi-issue-title-key.md)
