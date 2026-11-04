@@ -27,6 +27,8 @@ relates_to: [adr-0010-value-ownership, audience-directories]
 
 2026-10-02 提案。
 
+決定 2 (計 47) は ADR-0021 で改めた。
+
 ## Context
 
 置き場所の表を解説 (承認の要らない側) に置くと、承認の要らない文書が決めの正本になる。ADR に置くと、kind を

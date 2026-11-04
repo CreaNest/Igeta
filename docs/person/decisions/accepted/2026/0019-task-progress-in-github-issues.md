@@ -30,6 +30,8 @@ relates_to: [adr-0013-decision-status-folders, adr-0005-enforcement-rollout-and-
 
 2026-11-01 提案。CEO が「進み具合の正本を GitHub Issue と Projects に置き、文書からチェックボックスと『状況:』の文を消す」案を選んだのを受けて起案。CEO の判断待ち。
 
+決定 1 (題は PBI の ID と名前、本文はリンク・依存・DoD) は ADR-0027 で改めた。決定 5 (47 を変えない・kind を足さない) は ADR-0021 で改めた。
+
 ## Context
 
 tasks の文書は、行頭のチェックボックスと「状況:」の文で進み具合を持っていた。進み具合は人が承認する決まりではなく、作業のたびに変わる状態で、
