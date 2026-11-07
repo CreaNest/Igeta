@@ -44,6 +44,7 @@ description: |
    移行計画に書く。切り戻しの条件を先に決める。
 4. **決済を先に申し込む** — 審査と本人確認に日数がかかるため、商品の移行と並行して最初に進める。
 5. **テーマを決める** — [テーマと納品](./references/theme-and-handover.md) §1。コードを触るかどうかを先に決める。
+   触るなら、テーマ専用 repo に [`templates/storefront/shopify-theme`](../../templates/storefront/shopify-theme/README.md) の枠を重ねる。
 6. **データを移す** — 商品 CSV・会員 CSV・転送 CSV を取り込み、件数を旧サイトの一覧と突き合わせる。
 7. **公開前の確認をする** — [決済・切り替え・公開前の確認](./references/payments-and-cutover.md) §3 の表を全部通す。
 8. **切り替える** — 同 §2 の順 (TTL を下げる → メール → サイト) で DNS を変え、翌日にもう一度確かめる。

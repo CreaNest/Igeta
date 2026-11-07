@@ -40,7 +40,8 @@
 - テーマとの接続を外した branch を繋ぎ直すと、元のテーマには戻らず、新しいテーマとして追加される
 - 公式の勧め: main (か master) を店に繋いで公開する。セールなどは別の branch のテーマを一時的に公開する
 - `shopify theme dev` の開発テーマは非公開で、テーマ数の上限に数えない。7 日使わないと消える
-- 検査は `shopify theme check` を回す (設定は `.theme-check.yml`、`shopify theme check --init` で作る)
+- 検査は `shopify theme check` を回す (設定は `.theme-check.yml`、`shopify theme check --init` で作る)。テーマ専用 repo の根に重ねる枠 (検査の設定・PR で回す検査・PR の欄) と手順は
+  [`templates/storefront/shopify-theme`](../../../templates/storefront/shopify-theme/README.md)
 
 ## 2. 納品
 
