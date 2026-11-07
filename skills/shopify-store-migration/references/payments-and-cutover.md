@@ -85,7 +85,10 @@
 | テスト注文 | 使う支払いの手段ごとに注文が通り、管理画面に注文が届く |
 | 返金 | 注文を取り消して返金でき、お客様に通知が届く |
 | 送料 | 地域・重さ・無料の条件ごとに、旧サイトの送料表と同じ額になる |
+| 送料の地域別 | 配送プロファイルのゾーン (国か地域のまとまり) ごとに料金を置き、1 つの地域が 2 つのゾーンに入っていない。商品で送料が違うならカスタムの配送プロファイル (99 個まで) に分ける。出典: <https://help.shopify.com/en/manual/fulfillment/setup/shipping-profiles>、<https://help.shopify.com/en/manual/fulfillment/setup/shipping-rates/setting-up-shipping-rates> |
+| 税込の総額表示 | 設定 > 税金と関税 で「商品価格と配送料に売上税を含める」が有効で、表示価格がそのまま支払額になる。税抜きで取り込んだ価格は税込に直してある。出典: <https://help.shopify.com/ja/manual/taxes/japan> |
 | 会員 | 新しいメールアドレスでログインと登録ができ、取り込んだ会員がログインできる |
 | 転送 | 旧 URL の一覧の全件が 301 で新しいページに着き、404 が残らない |
 | メール | 注文確認・発送の通知が届き、迷惑メールに入らない。自分のドメインの宛先に外から送って届く |
+| 解析と検索 | GA4 のタグを Google & YouTube の販売チャネルで入れ、パスワード保護 (private mode) を外した後に計測が出る。Search Console で新しいドメインを確認し、`/sitemap.xml` を送る。出典: <https://help.shopify.com/en/manual/reports-and-analytics/google-analytics/google-analytics-setup>、<https://help.shopify.com/en/manual/promoting-marketing/seo/find-site-map> |
 | 法定表記 | 特定商取引法に基づく表記・プライバシーポリシー・返品の決まりが、フッターとチェックアウトから開ける |
