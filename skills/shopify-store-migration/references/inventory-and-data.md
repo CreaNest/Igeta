@@ -69,6 +69,7 @@
 
 **案内の文面に入れること**: 旧サイトのパスワードは使えないこと / 同じメールアドレスでログインすると確認コードが届くこと /
 会員 CSV を取り込まない場合は、初回のログインで顧客の情報が新しく作られること / ポイントと注文の履歴を移すかどうか。
+(出典: customer-accounts のページの "If someone signs in with an email address that's not associated with an existing customer profile, then a new customer profile is created automatically.")
 
 ## 4. 301 転送
 
@@ -77,8 +78,12 @@
 - 転送は、表示すると 404 になる URL からしか掛からない。旧 URL と同じパスのページが Shopify にあると効かない
 - 上限は 100,000 件 (Shopify Plus は 20,000,000 件)
 - CSV で取り込める (管理画面の Content > Menus > URL redirects > Import。表示の言語で名前が変わる)。見本の CSV をそこから落とせる
-- 掛けられない URL: `/collections/vendors`・`/collections/types`・`/collections/all`・`/apps/`・`/a/`・`/community/`・`/tools/`、
-  コレクションのタグの絞り込みの URL
+- 次の prefix で始まる URL は転送できない: `/apps`・`/application`・`/cart`・`/carts`・`/orders`・`/services`・`/shop`
+- Shopify の固定パス `/products`・`/collections`・`/collections/all` は転送できない
+  (同じページの例は、消した商品の `/products/<handle>` から転送している。止まるのはパスそのもの)
+- 予約されたパスも転送できない: `/collections/vendors`・`/collections/types`・`/collections/all`・`/apps/`・`/a/`・`/community/`・`/tools/`。
+  コレクションのタグの絞り込みの URL も同じ
+- 罠: 旧サイトの URL が `/shop/…` や `/cart` で始まると転送が掛からない。旧 URL の一覧で先に洗い出し、行き先を決め直す
 - `.html` で終わる URL は、`.html` を外しただけの同じ URL へは転送できない。クエリ文字列を含む URL は期待どおりに動かないことがある
 - 301 はブラウザと検索エンジンが覚える。消しても、覚えている間は転送が残る
 

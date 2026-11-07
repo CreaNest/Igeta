@@ -37,7 +37,7 @@
 - GitHub 連携で繋げるのは、既定のテーマのフォルダ構成に合う branch だけ。合わないフォルダは無視される。
   繋ぐ branch に `src` と `dist` を置けない。そのため、アプリの monorepo の下ではなく、テーマ専用の repo の根にテーマを置く
 - 繋いだテーマを管理画面で変えると、Shopify が自動で commit する。これは止められない
-- 切った branch はテーマに繋ぎ直せない (繋ぐと新しいテーマとして足される)
+- テーマとの接続を外した branch を繋ぎ直すと、元のテーマには戻らず、新しいテーマとして追加される
 - 公式の勧め: main (か master) を店に繋いで公開する。セールなどは別の branch のテーマを一時的に公開する
 - `shopify theme dev` の開発テーマは非公開で、テーマ数の上限に数えない。7 日使わないと消える
 - 検査は `shopify theme check` を回す (設定は `.theme-check.yml`、`shopify theme check --init` で作る)

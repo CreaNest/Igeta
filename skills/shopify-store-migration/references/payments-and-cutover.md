@@ -12,7 +12,8 @@
 出典: <https://help.shopify.com/en/manual/payments/shopify-payments/onboarding>、
 <https://help.shopify.com/ja/manual/payments/shopify-payments/supported-countries/japan/requirements>、
 <https://help.shopify.com/ja/manual/payments/shopify-payments/supported-countries/japan/payment-methods>、
-<https://help.shopify.com/ja/manual/payments/shopify-payments/onboarding/eligibility>
+<https://help.shopify.com/ja/manual/payments/shopify-payments/onboarding/eligibility>、
+<https://help.shopify.com/en/manual/payments/shopify-payments/onboarding/account-setup>
 
 **申し込みに要るもの**
 
@@ -27,15 +28,17 @@
 **審査の目安**
 
 - JCB は申請ごとに手動で審査され、有効になるまで最大 3 週間かかることがある
-- 一部の国内の決済方法は、Shopify ペイメントを有効にした後に別の審査が自動で始まる
+- クレジットカードとデビットカードは、Shopify ペイメントを有効にすると自動で有効になり、追加の設定は要らない (payment-methods のページ)
+- 一部の現地の決済方法は有効にする前に追加の承認が要り、Shopify ペイメントを有効にすると審査が自動で始まる
+  (account-setup のページの "Some local payment methods for Shopify Payments require additional approval before they can be activated.")
 - 支払いの手段が使えるようになるまで売れない。公開日から逆算して、商品の移行より先に申し込む
 
 **売れない商品**
 
 - 規制当局の承認や法令の遵守が要る商品 (処方薬・医療機器・たばこなど)、検証されていない効能をうたう商品などは、
   Shopify ペイメントで禁止されている。一覧は全部ではなく、国で違う
-- 日本の禁止と制限の一覧: <https://www.shopify.com/legal/terms-payments/jp#prohibited-businesses>
-  (制限の対象は、使う前に Shopify の追加の審査が要る)
+- 日本の禁止と制限の一覧: <https://www.shopify.com/legal/terms-payments/jp> の「B. Getting a Payments Services Account」の
+  「5. Prohibited and Restricted Businesses」の節 (制限の対象は、使う前に Shopify の追加の審査が要る)
 - 医薬品・医療機器・健康食品などを扱う店は、次を確認事項に載せる。当方は判断しない
   - Shopify ペイメントで売れるか (Shopify に問い合わせる)
   - 医薬品をネットで売るための薬機法上の届出 (特定販売の届出など) や許可が要るか (先方が所管の窓口に確かめる)
