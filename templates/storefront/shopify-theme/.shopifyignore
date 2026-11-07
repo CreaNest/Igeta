@@ -1,0 +1,5 @@
+# Shopify CLI (theme push / pull / dev) に触らせない物。テーマの外の、repo を保つための物を書く。
+# 書式: ファイル名 (templates/product.json)・ワイルドカード (config/*_secret.json)・正規表現 (/\.(txt|gif)$/)
+# 出典: https://shopify.dev/docs/storefronts/themes/tools/cli (Excluding files from Shopify CLI)
+README.md
+.github/*

@@ -1,0 +1,3 @@
+# shopify theme check の設定。書式: https://shopify.dev/docs/storefronts/themes/tools/theme-check/configuration
+# 推奨の組 (theme-check:recommended) から始める。外す check は、理由を PR に書いてから下に足す。
+extends: theme-check:recommended

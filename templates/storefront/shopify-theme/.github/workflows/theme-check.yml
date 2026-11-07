@@ -1,0 +1,19 @@
+# PR ごとに shopify theme check を回す。店の認証は要らない (公式の Action: https://github.com/Shopify/theme-check-action)。
+# 設定は repo の根の .theme-check.yml。error が 1 件でもあれば落ちる (既定の fail level)。
+name: Theme Check
+
+on:
+  pull_request:
+
+jobs:
+  theme-check:
+    name: Theme Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Theme Check
+        uses: shopify/theme-check-action@v2
+        with:
+          theme_root: '.'
+          token: ${{ github.token }}
+          base: main

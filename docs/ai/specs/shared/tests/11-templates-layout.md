@@ -11,7 +11,7 @@ canonical: true
 owners: [eng]
 created: 2026-10-22
 depends_on: [adr-0014-templates-tree]
-relates_to: [test-init-scaffold]
+relates_to: [test-init-scaffold, adr-0029-storefront-shopify-theme]
 ---
 
 # テスト仕様 — templates/ の木と置き場の検査 (棚卸し・移行表・登録制)
@@ -32,9 +32,9 @@ relates_to: [test-init-scaffold]
 
 | # | 規則 |
 |---|---|
-| L1 | `templates/` の直下は登録名 (`.github`・`backend`・`docs`・`frontend`・`mobile`・`README.md`) だけで、8 エントリ以内。登録外・登録して実体の無い名前は違反 |
-| L2 | 第 2 階層も登録制: `backend` = hono・nestjs・rust / `frontend` = admin / `mobile` = ios。登録外は違反 |
-| L3 | 登録した `backend`・`frontend` の変種は、`check-templates` の `ALL_VARIANTS` と過不足なく一致する。自己検査が無い変種 (`mobile/ios`) は、登録に理由 (macOS が要る) を書いた物だけ許す |
+| L1 | `templates/` の直下は登録名 (`.github`・`backend`・`docs`・`frontend`・`mobile`・`storefront`・`README.md`) だけで、8 エントリ以内。登録外・登録して実体の無い名前は違反 |
+| L2 | 第 2 階層も登録制: `backend` = hono・nestjs・rust / `frontend` = admin / `mobile` = ios / `storefront` = shopify-theme (ADR-0029)。登録外は違反 |
+| L3 | 登録した `backend`・`frontend` の変種は、`check-templates` の `ALL_VARIANTS` と過不足なく一致する。自己検査が無い変種 (`mobile/ios`・`storefront/shopify-theme`) は、登録に理由 (macOS が要る・検査は Shopify の theme check が持つ) を書いた物だけ許す |
 | L4 | 各雛形の中は `igeta-check-layout` を通す (フォルダの本体は 7 つまで・接頭辞でフォルダにする。出典: 『Clean Code』の高凝集)。rs は引数 `--ext rs` で足す (swift・mjs は掛ける先が無いので足さない。`--ext` は既定の ts・tsx に足す。`check:templates-layout` が変種ごとに `--ext` 付きで呼ぶ。`library/eslint-config` は minor 版で出し、既存の利用 repo は版を上げても新しく落ちない)。`*_test.rs` は本体に数えず、`mod.rs` は `index.ts` と同じ扱い |
 | L5 | 禁止名 `shared` は、直下の子が層 (domain・application・infrastructure・presentation) と `test-support` (rust は `test_support`) だけで、直下の本体は `index.ts`・`mod.rs` だけのときに許す。他の禁止名は例外なし。rust の `src/shared` は `mod.rs` と層 3 つ + `test_support` で、この形に当たる |
 | L6 | ファイル名に、置かれたフォルダが言う名前を繰り返さない (`<feature>/domain/model.ts`)。接頭辞の共有は L4 が機械で、繰り返しの有無は人が見る |
@@ -78,14 +78,15 @@ relates_to: [test-init-scaffold]
 
 | ID | 層 | 対象 | 前提 (Given) | 操作 (When) | 期待結果 (Then) | 対応 |
 |---|---|---|---|---|---|---|
-| TST-101 | 結合 | 根の登録 | 移行後の `templates/` | `npm run check:templates-layout` | 直下 6 エントリで違反 0 | L1 |
-| TST-102 | 結合 | 第 2 階層 | 同上 | 同上 | `backend` の子が hono・nestjs・rust、`frontend` が admin、`mobile` が ios で違反 0 | L2 |
-| TST-103 | 結合 | matrix 一致 | `ALL_VARIANTS` と登録 | 同上 | 過不足 0。`mobile/ios` は理由つきで除外 | L3 |
+| TST-101 | 結合 | 根の登録 | 移行後の `templates/` | `npm run check:templates-layout` | 直下 7 エントリ (ADR-0029 で `storefront` を足した) で違反 0 | L1 |
+| TST-102 | 結合 | 第 2 階層 | 同上 | 同上 | `backend` の子が hono・nestjs・rust、`frontend` が admin、`mobile` が ios、`storefront` が shopify-theme で違反 0 | L2 |
+| TST-103 | 結合 | matrix 一致 | `ALL_VARIANTS` と登録 | 同上 | 過不足 0。`mobile/ios`・`storefront/shopify-theme` は理由つきで除外 | L3 |
 | TST-104 | 結合 | 雛形の中 | hono・nestjs・frontend・rust | `igeta-check-layout` を各根に (`check:templates-layout` が変種ごとに `--ext` 付きで呼ぶ) | 全部 exit 0 (今は 2・3・5・1 件) | L4 |
 | TST-105 | 結合 | shared の例外 | 子が domain・infrastructure・presentation・test-support の `src/shared` / rust の `mod.rs` + 層 + `test_support` | check-layout | 落ちない | L5 |
 | TST-106 | 結合 | 退役 | 移行後のツリーと `src` | `check:templates-layout`・`tsc`・`npm test` | `scaffold` の import・コマンド・npm script が 0。`igeta init` の出力に `scaffold` が無い | L7 |
 | TST-107 | 結合 | expand の維持 | 移行後 | `ExpandCommand.test`・`TemplateExpandModule.test`・`TemplatesInstantiation.test` (hooks・ui の import 変更を含む)・`check-templates` | 緑。UNITS の 3 つは同じ path | 決定 4 |
 | TST-108 | 結合 | 移した先 | `mobile/ios` | README の手順どおり置換 → `xcodegen generate` | 手で確認 (macOS)。結果を PR に書く。2026-10-23 実施: README の置換 (`SampleApp`・`com.example`) のあと `xcodegen generate` が通り `SampleApp.xcodeproj` ができた (xcodebuild の build・test は未実施) | 決定 3 |
+| TST-109 | 結合 | Shopify テーマの枠 | `storefront/shopify-theme` | README の手順どおり `shopify theme init` (Skeleton theme) → 枠を重ねる → `shopify theme check` | 手で確認。結果を PR に書く。2026-11-07 実施: 店へのログインの無い環境 (空の HOME) で `theme init` と `theme check` が通り、39 files で違反 0 (GitHub 連携と Action は利用 repo が無く未実施) | ADR-0029 |
 
 ## 4. 否定テスト (必須)
 

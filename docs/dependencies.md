@@ -328,6 +328,7 @@ graph LR
   test-review-sheet -.- test-person-form
   test-task-progress -.- test-review-sheet
   test-templates-layout -.- test-init-scaffold
+  test-templates-layout -.- adr-0029-storefront-shopify-theme
   test-trace-check -.- test-doc-graph
   test-trace-template-adoption -.- test-trace-check
   test-trace-template-adoption -.- test-doc-graph

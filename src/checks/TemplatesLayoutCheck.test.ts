@@ -24,7 +24,7 @@ function makeTemplates(paths: readonly string[]): string {
 
 const VALID = [
   '.github/p.md', 'README.md', 'docs/a.md', 'backend/README.md', 'backend/hono/a', 'backend/nestjs/a', 'backend/rust/a',
-  'frontend/admin/a', 'mobile/ios/a',
+  'frontend/admin/a', 'mobile/ios/a', 'storefront/README.md', 'storefront/shopify-theme/a',
 ];
 
 const messagesOf = (templatesDir: string, registry?: TemplatesRegistry): string[] =>
@@ -59,7 +59,8 @@ describe('TemplatesLayoutCheck (L1〜L3)', () => {
   });
 
   it('[TST-303] 登録が 9 個になると上限で落ちる', () => {
-    const root = { ...TEMPLATES_REGISTRY.root, a: undefined, b: undefined, c: undefined };
+    const root = { ...TEMPLATES_REGISTRY.root, a: undefined, b: undefined };
+    assert.equal(Object.keys(root).length, 9);
     const messages = messagesOf(makeTemplates(VALID), { ...TEMPLATES_REGISTRY, root });
     assert.ok(messages.some((item) => item.includes('上限 8')));
   });
@@ -92,6 +93,18 @@ describe('TemplatesLayoutCheck (L1〜L3)', () => {
     assert.deepEqual(messagesOf(makeTemplates([...VALID, 'mobile/android/a']), { ...TEMPLATES_REGISTRY, root, exempt }), []);
     const stale = { ...TEMPLATES_REGISTRY.exempt, 'mobile/windows': 'x' };
     assert.ok(messagesOf(makeTemplates(VALID), { ...TEMPLATES_REGISTRY, exempt: stale }).some((item) => item.includes('mobile/windows: 除外に書いてある')));
+  });
+
+  it('[L3] storefront/shopify-theme は除外の理由があるから通り、理由を消すと落ちる', () => {
+    assert.deepEqual(messagesOf(makeTemplates(VALID)), []);
+    const exempt = Object.fromEntries(Object.entries(TEMPLATES_REGISTRY.exempt).filter(([key]) => key !== 'storefront/shopify-theme'));
+    const messages = messagesOf(makeTemplates(VALID), { ...TEMPLATES_REGISTRY, exempt });
+    assert.ok(messages.some((item) => item.includes('templates/storefront/shopify-theme: check-templates の変種にも除外にも登録が無い')));
+  });
+
+  it('[L2] storefront の第 2 階層の登録外 (woocommerce-theme) は落ちる', () => {
+    const messages = messagesOf(makeTemplates([...VALID, 'storefront/woocommerce-theme/a']));
+    assert.ok(messages.some((item) => item.includes('templates/storefront/woocommerce-theme: 登録外')));
   });
 
   it('[L3] matrix の変種が登録に無いと、変種名つきで落ちる', () => {
