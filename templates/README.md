@@ -9,6 +9,7 @@
 | `backend/<変種>/` | `your-repo/apps/<アプリ>/backend/` | 土台は手でコピー、1 単位は `igeta expand`。変種は `hono/`・`nestjs/`・`rust/` の 3 つ (Firestore の 4 層モジュラーモノリス)。**鏡**: `templates/backend/<変種>/` の中の path = `apps/<アプリ>/backend/` の中の path。土台 (印の無いファイル) は最初に 1 回、1 単位 (印の付いた `src/entries/__entry__/`・`src/modules/__context__/`) は足すたび。手順は `backend/README.md` から変種の README へ |
 | `frontend/` | `your-repo/apps/<アプリ>/frontend/admin/` | 土台は手でコピー、1 単位は `igeta expand`。**鏡**: `templates/frontend/admin/` の中の path = `apps/<アプリ>/frontend/admin/` の中の path。React + Vite + TypeScript の管理画面 (4 層)。土台は最初に 1 回、1 単位 (印の付いた `src/features/__feature__/`) は足すたび。手順は `frontend/README.md` |
 | `mobile/ios/` | `your-repo/apps/<アプリ>/mobile/ios/` | 手でコピー。`__NAME__` / `__BUNDLE_PREFIX__` を置換して `xcodegen generate` (手順は `mobile/ios/README.md`)。xcodegen + SwiftUI + SwiftData + Share Extension + XCTest の雛形 |
+| `storefront/shopify-theme/` | テーマ専用 repo の根 (アプリの monorepo の外) | 手でコピー。`shopify theme init` で基のテーマを取ってから、`.github/`・`.theme-check.yml`・`.shopifyignore` を重ねる (手順は `storefront/shopify-theme/README.md`)。Shopify テーマの枠で、テーマ本体は持たない。検査は写した先の PR で `shopify theme check` |
 
 `backend/`・`frontend/` は 1 単位を `expand` で展開する。例: `igeta expand templates/backend/hono/src/modules/__context__ --app shop --context stock-item --aggregate location` は `apps/shop/backend/src/modules/stock-item/` を作る。雛形が壊れていないかは `igeta check-templates` が展開・型・テスト・build まで通して確かめる。
 

@@ -1,6 +1,6 @@
 // node --test dist/checks/TemplatesRegistry.test.js
 // templates/ の変種の置き場 (Issue #30 の 2 件目)。登録と expand が、同じ VARIANT_FOLDERS の表から出ることを確かめる。
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,5 +29,16 @@ describe('templates/ の変種の置き場', () => {
 
   it('登録された変種の置き場は、実在する雛形のフォルダ', () => {
     for (const item of TEMPLATES_REGISTRY.variants) assert.equal(existsSync(join(IGETA_ROOT, 'templates', item.folder)), true, item.folder);
+  });
+
+  it('storefront は shopify-theme だけを登録し、matrix の外に理由つきで置く (ADR-0029)', () => {
+    assert.deepEqual(TEMPLATES_REGISTRY.root['storefront'], ['shopify-theme']);
+    assert.match(TEMPLATES_REGISTRY.exempt['storefront/shopify-theme'] ?? '', /theme check/);
+    assert.equal(TEMPLATES_REGISTRY.variants.some((item) => item.folder.startsWith('storefront/')), false);
+  });
+
+  it('storefront/shopify-theme は枠だけで、テーマ本体のフォルダ (layout・sections など) を持たない', () => {
+    const entries = readdirSync(join(IGETA_ROOT, 'templates', 'storefront', 'shopify-theme')).sort();
+    assert.deepEqual(entries, ['.github', '.shopifyignore', '.theme-check.yml', 'README.md']);
   });
 });

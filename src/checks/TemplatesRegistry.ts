@@ -27,6 +27,7 @@ export const TEMPLATES_REGISTRY: TemplatesRegistry = {
     backend: ['hono', 'nestjs', 'rust'],
     frontend: ['admin'],
     mobile: ['ios'],
+    storefront: ['shopify-theme'],
   },
   variants: [
     { variant: 'hono', folder: folderOf('hono'), extensions: [] },
@@ -34,5 +35,8 @@ export const TEMPLATES_REGISTRY: TemplatesRegistry = {
     { variant: 'rust', folder: folderOf('rust'), extensions: ['rs'] },
     { variant: 'frontend', folder: folderOf('frontend'), extensions: [] },
   ],
-  exempt: { 'mobile/ios': '自己検査が無い (xcodegen と Xcode のため macOS が要る)' },
+  exempt: {
+    'mobile/ios': '自己検査が無い (xcodegen と Xcode のため macOS が要る)',
+    'storefront/shopify-theme': '検査は Shopify の theme check が持つ (テーマ本体は利用 repo にしか無く、写した先の PR で回す)',
+  },
 };
