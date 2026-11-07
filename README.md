@@ -27,7 +27,7 @@
 | **検査スクリプト** (`src/`) | 必須節・ID 形式・上流下流の参照・索引の鮮度・図 ↔ 実装のズレを CI で落とす |
 | **コード雛形** (`templates/backend` / `frontend`) | 図と実装を契約でつなぐ参考実装。`backend` は Firestore の 4 層モジュラーモノリスで Hono / NestJS / Rust の 3 変種、`frontend` は React + Vite の管理画面 (4 層) |
 | **ストアスクショの型** (`tools/store-screenshots/`) | iOS/Android アプリの提出用スクリーンショットを「状態注入で撮る → ブラウザで額装」で自動化するパイプライン |
-| **作法スキル** (`skills/`) | AI エージェントに渡す書き方の手順 4 本。`create-prd-overview` (アプリ全体の PRD 概要と機能別 PRD の雛形)・`specify` (PRD から spec・E2E シナリオ・打鍵テスト仕様)・`prd-to-basic-design` (PRD からエンティティ・バッチ・対向システム・帳票の一覧)・`plan-by-feature` (spec から Feature 単位の縦切りの実装計画とタスク) |
+| **作法スキル** (`skills/`) | AI エージェントに渡す書き方の手順 5 本。`create-prd-overview` (アプリ全体の PRD 概要と機能別 PRD の雛形)・`specify` (PRD から spec・E2E シナリオ・打鍵テスト仕様)・`prd-to-basic-design` (PRD からエンティティ・バッチ・対向システム・帳票の一覧)・`plan-by-feature` (spec から Feature 単位の縦切りの実装計画とタスク)・`shopify-store-migration` (既存の EC を Shopify へ移す案件で毎回確かめること。棚卸し・商品・会員・転送・決済・DNS とメール・テーマ・公開前の確認・納品) |
 
 ## 名前の由来
 
@@ -379,7 +379,7 @@ Igeta/
 │   ├── backend/            バックエンド。Firestore の 4 層モジュラーモノリス (hono・nestjs・rust の 3 変種)
 │   ├── frontend/           フロントエンド (admin)。React + Vite の管理画面 (4 層)
 │   └── mobile/             モバイル (`ios/`。xcodegen + SwiftUI)
-├── skills/                 AI エージェントに渡す作法スキル 4 本。パッケージに同梱し、使う人が `.claude/skills/` にコピーか symlink する
+├── skills/                 AI エージェントに渡す作法スキル 5 本。パッケージに同梱し、使う人が `.claude/skills/` にコピーか symlink する
 ├── tools/                  雛形でなく道具。パッケージに同梱する (`store-screenshots/`)
 ├── docs/                   【Igeta 自身の背景】採用した外部標準と、採らなかった理由の解説
 ├── src/                    CLI 本体 (TypeScript、実行時依存ゼロ)
