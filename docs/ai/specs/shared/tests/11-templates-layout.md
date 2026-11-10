@@ -37,7 +37,7 @@ relates_to: [test-init-scaffold]
 | L3 | 登録した `backend`・`frontend` の変種は、`check-templates` の `ALL_VARIANTS` と過不足なく一致する。自己検査が無い変種 (`mobile/ios`) は、登録に理由 (macOS が要る) を書いた物だけ許す |
 | L4 | 各雛形の中は `igeta-check-layout` を通す (フォルダの本体は 7 つまで・接頭辞でフォルダにする。出典: 『Clean Code』の高凝集)。rs は引数 `--ext rs` で足す (swift・mjs は掛ける先が無いので足さない。`--ext` は既定の ts・tsx に足す。`check:templates-layout` が変種ごとに `--ext` 付きで呼ぶ。`library/eslint-config` は minor 版で出し、既存の利用 repo は版を上げても新しく落ちない)。`*_test.rs` は本体に数えず、`mod.rs` は `index.ts` と同じ扱い |
 | L5 | 禁止名 `shared` は、直下の子が層 (domain・application・infrastructure・presentation) と `test-support` (rust は `test_support`) だけで、直下の本体は `index.ts`・`mod.rs` だけのときに許す。他の禁止名は例外なし。rust の `src/shared` は `mod.rs` と層 3 つ + `test_support` で、この形に当たる |
-| L6 | ファイル名に、置かれたフォルダが言う名前を繰り返さない (`<feature>/domain/model.ts`)。接頭辞の共有は L4 が機械で、繰り返しの有無は人が見る |
+| L6 | ファイル名に、置かれたフォルダが言う名前を繰り返さない (`<feature>/domain/model.ts`)。接頭辞の共有は L4 が機械で、繰り返しの有無は人が見る。frontend の雛形は例外で、feature 名をファイル名に含める (`<feature>/domain/<feature>-model.ts`。frontend の検査仕様 07 の N1・N5 による。L4 の接頭辞は、ファイル名から `use-` を除いた後、先頭に付く祖先のフォルダ名 + `-` が無くなるまで近い祖先から繰り返し除いた残りの先頭の語に変わる) |
 | L7 | 退役した名前 (`api-module`・`api-shared-kernel`・`web-feature`・`ios-app`・`store-screenshots`) は `templates/` の直下に戻せない (L1 が落とす)。`scaffold` コマンドと、`igeta init` が書く `scaffold` の npm script も無い |
 | L8 | (補助。機械では落とせない) 雛形を足す・替える PR は、同じ PR で置き換わる物を退かせる。退かせる物が無いときは PR の説明に理由を書く。主な歯止めは L1・L2 の登録制で、L8 は AGENTS.md に書く (Igeta 自身の `AGENTS.md` と `templates/README.md`。`igeta init` が置く AGENTS.md ではない) |
 
