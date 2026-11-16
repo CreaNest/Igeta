@@ -23,7 +23,7 @@ concurrency:
 jobs:
   firestore:
     name: firestore
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, creanest-local]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

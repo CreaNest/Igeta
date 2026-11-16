@@ -33,7 +33,7 @@ concurrency:
 jobs:
   node:
     name: ${{ matrix.variant }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, creanest-local]
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -63,7 +63,7 @@ jobs:
 
   rust:
     name: rust
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, creanest-local]
     timeout-minutes: 45
     env:
       # check-templates の作業 dir は毎回変わるので、target はここに固定してキャッシュする
