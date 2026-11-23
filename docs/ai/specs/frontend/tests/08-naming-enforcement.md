@@ -74,6 +74,17 @@ relates_to: [test-frontend-file-naming, test-frontend-react-lint, test-frontend-
 | `mapper` | dto ⇄ model | infrastructure |
 | `api`・`bridge`・`history`・`storage` | ブラウザと外の口 (`create-api`・`app-bridge`・`browser-history`・`local-storage`) | shared/infrastructure |
 | `fixtures` | 試験用の値 | test-support |
+| `client` | client の根 (`'use client'`)。画面の hook を 1 本呼び、部品を並べる (ADR-0034。next だけ) | presentation/screen |
+| `section` | 画面の 1 節 (部品をまとめる見た目。ADR-0036) | presentation |
+| `card` | 1 件を札の形で描く (ADR-0036) | presentation |
+| `tab` | タブ 1 枚の中身 (ADR-0036) | presentation |
+| `picker` | 一覧から選ぶ部品 (ADR-0036) | presentation |
+| `loader` | server の読み込み (`import 'server-only'`。ADR-0034。next だけ) | application |
+| `action` | Server Action (`'use server'`。ADR-0034。next だけ) | application |
+| `guard` | 認可の門 (`session-guard`。匿名と役割の無い要求を止める。ADR-0036。next だけ) | shared/application |
+| `env` | 必須の環境変数の読み取り (`server-env`。ADR-0036。next だけ) | shared/infrastructure |
+| `reducer` | 状態の移り変わりの純関数 (ADR-0036) | domain |
+| `nav` | route 専用の移動の殻 (`<segment>-nav.tsx`。ADR-0036。next だけ) | app |
 | `fake-…` | 偽物 (`fake-api`・`fake-app-bridge`) | shared/test-support |
 | `test-providers`・`vitest-setup`・`polaris-queries` | 試験の配線 / vitest の初期化 / 部品の探し方 | shared/test-support |
 | `router`・`routes`・`providers`・`not-found-screen` | 合成 (`app-router`・`app-routes`・`app-providers`) と該当なしの画面 | app |
