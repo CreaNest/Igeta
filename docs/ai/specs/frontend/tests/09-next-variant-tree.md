@@ -180,5 +180,5 @@ next.config.ts  vitest.config.ts  tsconfig.json  package.json  package-lock.json
 | 確認 | 結果 |
 |---|---|
 | ADR との対応 | 決定 1 = 2 節と README の選び方 / 決定 2 = X1〜X4 / 決定 3 = X7・X8 / 決定 4 = X9・5 節 / 決定 5 = X6・3 節 / 決定 6 = X4・X10・6 節 / 決定 8 = 1・2 節。決定 7 は検査仕様 10 |
-| 元にした物 | 元の案件の設計 (page は殻・screen は server・client の根・2 つの口・セッションを shared へ)。案件の語は抜いた |
+| 元にした物 | 先に試した構成の設計 (page は殻・screen は server・client の根・2 つの口・セッションを shared へ)。その構成に固有の語は抜いた |
 | 前提と未確認 | どれも動かしていない。版は Next 16.3 以上 (`retry` は 16.2 で `unstable_retry` として入り、16.3 で安定。16.0〜16.1 には無い)。出典 (取得 2026-11-23): `error.js` の文書 <https://nextjs.org/docs/app/api-reference/file-conventions/error> (`error.tsx` は client で `retry` を受ける・本番の server のエラーは本文が隠れ `digest` が付く)、<https://nextjs.org/docs/app/guides/upgrading/version-16> (params は await する)、<https://nextjs.org/docs/app/guides/testing/vitest> (Vitest は async の Server Component を描けない)、<https://nextjs.org/docs/app/getting-started/server-and-client-components> (client の部品も HTML の prerender に使われる)、<https://zustand.docs.pmnd.rs/learn/guides/nextjs> (server は要求を同時に扱うので store を要求の間で共有しない)。TST-107・TST-110 の書き方、`next/cache` の読み直しの関数の選び方 (`refresh` か `revalidatePath`)、`server-only` の vitest での差し替え方は、実装の PR で確かめる |

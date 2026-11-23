@@ -16,7 +16,7 @@ relates_to: [test-frontend-file-naming, test-frontend-naming-enforcement, test-f
 
 # テスト仕様 — frontend の名前の広げ方
 
-> **TL;DR**: ADR-0036 を、規則 N9〜N12・語の取捨の表・テストで固定する。ファイル名は祖先の feature か副概念のフォルダの名前で始まり、app の中で基底名を重ねない。役割の語は 11 足す (元の案件の 18 語のうち 8 語を採り 10 語を採らず、Igeta が 3 語を足す)。Next の決まりのファイルと `server.ts` は名前の形の例外。
+> **TL;DR**: ADR-0036 を、規則 N9〜N12・語の取捨の表・テストで固定する。ファイル名は祖先の feature か副概念のフォルダの名前で始まり、app の中で基底名を重ねない。役割の語は 11 足す (候補の 18 語のうち 8 語を採り 10 語を採らず、Igeta が 3 語を足す)。Next の決まりのファイルと `server.ts` は名前の形の例外。
 > - N9 は CEO の判断待ち (ADR-0036 の「決めてほしいこと」)。B (緩めない) になれば N9・N10 は外し、07 の N1 のまま
 > - N9・N10 は `igeta-check-layout` に足す。足すまでは人。N11・N12 は ESLint (F11 と next の設定の F16)
 > - 07 の N1 と 08 の 1 節の語の表は、この PR で直した (語の正本は 08 のまま)
@@ -63,7 +63,7 @@ relates_to: [test-frontend-file-naming, test-frontend-naming-enforcement, test-f
 | `parts` | 足さない | — | 意味を言わない袋の語 (`utils` と同じ) |
 
 - 足した後の presentation の語は 10 (`screen`・`toolbar`・`form`・`table`・`row`・`client`・`section`・`card`・`tab`・`picker`)。ADR-0033 の見直しの線 (10 を超えたとき) にちょうど届く。11 個目を足す PR は、語を減らすか層を割る案を一緒に出す
-- 数え方: 元の案件が足した語は 18。上の表で「足す」のうち 8 語 (`client`・`action`・`guard`・`section`・`card`・`tab`・`picker`・`reducer`) が元の案件の語、3 語 (`loader`・`env`・`nav`) は Igeta が足す語。「足さない」の 8 語に、元の案件の業務の値の表を指す 2 語 (Igeta では `model` に当たる) を加えた 10 語を採らない
+- 数え方: 候補の語は 18。上の表で「足す」のうち 8 語 (`client`・`action`・`guard`・`section`・`card`・`tab`・`picker`・`reducer`) が候補の語、3 語 (`loader`・`env`・`nav`) は Igeta が足す語。「足さない」の 8 語に、業務の値の表を指す候補の 2 語 (Igeta では `model` に当たる) を加えた 10 語を採らない
 
 ## 2. 例 (`order-lines` の feature)
 
