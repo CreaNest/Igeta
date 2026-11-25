@@ -9,7 +9,7 @@ canonical: true
 owners: [eng]
 created: 2026-10-08
 depends_on: [adr-0002-role-boundary-invariants, adr-0009-kind-placement, adr-0010-value-ownership]
-relates_to: []
+relates_to: [adr-0024-diagrams-generate-frontmatter]
 ---
 
 # ADR-0011: 人の文書は冒頭に kind ごとの図を置く — 図種は要件の表で決め、PersonFormCheck が図種と位置を見る
@@ -29,8 +29,6 @@ relates_to: []
 
 2026-10-08 提案。CEO 指摘 (原文): 「Igeta をまず修正しろって、そこにちゃんとした雛形をかっちり作ってください。
 人間のものは視覚的に」。ADR-0002 の条件 6 をこの ADR で改める。
-
-決定 1 (図が要る kind 16) と決定 2 (図が要らない kind) は ADR-0024 で改めた。
 
 ## Context
 

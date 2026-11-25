@@ -9,7 +9,7 @@ canonical: true
 owners: [eng]
 created: 2026-10-02
 depends_on: [adr-0001-document-role-directories, adr-0004-folder-internal-structure-and-growth]
-relates_to: [adr-0010-value-ownership, audience-directories]
+relates_to: [adr-0010-value-ownership, audience-directories, adr-0021-document-layers-person-ai]
 ---
 
 # ADR-0009: kind の置き場所の表は要件に置き、型の検査を掛ける kind を分ける
@@ -26,8 +26,6 @@ relates_to: [adr-0010-value-ownership, audience-directories]
 ## Status
 
 2026-10-02 提案。
-
-決定 2 (計 47) は ADR-0021 で改めた。
 
 ## Context
 

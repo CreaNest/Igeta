@@ -10,7 +10,7 @@ owners: [eng]
 created: 2026-11-01
 proposed: 2026-11-01
 depends_on: [adr-0009-kind-placement, adr-0008-human-approval-scope]
-relates_to: [adr-0013-decision-status-folders, adr-0005-enforcement-rollout-and-canonical-sync]
+relates_to: [adr-0013-decision-status-folders, adr-0005-enforcement-rollout-and-canonical-sync, adr-0021-document-layers-person-ai, adr-0027-pbi-issue-title-key]
 ---
 
 # ADR-0019: task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す
@@ -29,8 +29,6 @@ relates_to: [adr-0013-decision-status-folders, adr-0005-enforcement-rollout-and-
 ## Status
 
 2026-11-01 提案。CEO が「進み具合の正本を GitHub Issue と Projects に置き、文書からチェックボックスと『状況:』の文を消す」案を選んだのを受けて起案。CEO の判断待ち。
-
-決定 1 (題は PBI の ID と名前、本文はリンク・依存・DoD) は ADR-0027 で改めた。決定 5 (47 を変えない・kind を足さない) は ADR-0021 で改めた。
 
 ## Context
 
