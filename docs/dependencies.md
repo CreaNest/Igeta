@@ -62,22 +62,36 @@ graph LR
   class adr-0019-task-progress-in-github-issues adr
   adr-0020-glossary-identifiers["ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に英語識別子とまとまりの列を持たせ、PRD・設計書・コードはその語だけを使う (accepted)"]
   class adr-0020-glossary-identifiers adr
-  adr-0021-document-layers-person-ai["ADR-0021 文書は人の 3 層と AI の 5 層に置く (proposed)"]
+  adr-0021-document-layers-person-ai["ADR-0021 文書は人の 3 層と AI の 5 層に置く (accepted)"]
   class adr-0021-document-layers-person-ai adr
-  adr-0022-context-is-prd-slug["ADR-0022 まとまりは PRD と 1 対 1 で、名前は PRD の slug (proposed)"]
+  adr-0022-context-is-prd-slug["ADR-0022 まとまりは PRD と 1 対 1 で、名前は PRD の slug (accepted)"]
   class adr-0022-context-is-prd-slug adr
-  adr-0023-numbering-and-value-owners["ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ (proposed)"]
+  adr-0023-numbering-and-value-owners["ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ (accepted)"]
   class adr-0023-numbering-and-value-owners adr
-  adr-0024-diagrams-generate-frontmatter["ADR-0024 人は図で決め、機械が frontmatter を作る (proposed)"]
+  adr-0024-diagrams-generate-frontmatter["ADR-0024 人は図で決め、機械が frontmatter を作る (accepted)"]
   class adr-0024-diagrams-generate-frontmatter adr
-  adr-0025-cross-context-defaults["ADR-0025 まとまりを跨ぐときの既定値 (proposed)"]
+  adr-0025-cross-context-defaults["ADR-0025 まとまりを跨ぐときの既定値 (accepted)"]
   class adr-0025-cross-context-defaults adr
-  adr-0026-adr-five-row-format["ADR-0026 ADR は 5 行様式にする (proposed)"]
+  adr-0026-adr-five-row-format["ADR-0026 ADR は 5 行様式にする (accepted)"]
   class adr-0026-adr-five-row-format adr
-  adr-0027-pbi-issue-title-key["ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める (proposed)"]
+  adr-0027-pbi-issue-title-key["ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める (accepted)"]
   class adr-0027-pbi-issue-title-key adr
-  adr-0028-epic-acceptance-by-pr["ADR-0028 人の受け入れは Epic 文書の「受け入れ」節への PR の merge で取る (proposed)"]
+  adr-0028-epic-acceptance-by-pr["ADR-0028 人の受け入れは Epic 文書の「受け入れ」節への PR の merge で取る (accepted)"]
   class adr-0028-epic-acceptance-by-pr adr
+  adr-0030-frontend-logic-out-of-ui["ADR-0030 frontend の状態と手順は application の hook に置き、見た目のファイルが使える hook と import を ESLint で絞る (proposed)"]
+  class adr-0030-frontend-logic-out-of-ui adr
+  adr-0031-frontend-fetch-with-tanstack-query["ADR-0031 frontend の取得は TanStack Query を application の中だけで使い、画面へは今の 3 状態の形で返す (proposed)"]
+  class adr-0031-frontend-fetch-with-tanstack-query adr
+  adr-0032-frontend-long-lived-state-with-zustand["ADR-0032 frontend の、画面より長く生きる状態は zustand の store に置く。store は application に置き、見た目は読まない (proposed)"]
+  class adr-0032-frontend-long-lived-state-with-zustand adr
+  adr-0033-frontend-file-naming["ADR-0033 frontend の雛形のファイル名は「概念 + 役割」の kebab-case で、名前だけで層と依存が読めるようにする — ADR-0014 決定 4 (後半) を frontend について改める (proposed)"]
+  class adr-0033-frontend-file-naming adr
+  adr-0034-frontend-next-variant["ADR-0034 Next.js (App Router) の frontend の変種 templates/frontend/next を足す — page は殻、screen は server、client の根が画面の hook を 1 本呼ぶ (proposed)"]
+  class adr-0034-frontend-next-variant adr
+  adr-0035-frontend-feature-dependencies["ADR-0035 frontend の feature 間の依存は、dependency-cruiser の許可リスト 1 か所で縛る。shared に入れてはいけない物を決める (proposed)"]
+  class adr-0035-frontend-feature-dependencies adr
+  adr-0036-frontend-naming-subconcept-and-words["ADR-0036 frontend のファイル名の概念は副概念のフォルダ名でもよく、役割の語を 11 足す。Next の決まりのファイルは名前の例外 — ADR-0033 決定 1 を改める (proposed)"]
+  class adr-0036-frontend-naming-subconcept-and-words adr
   agreement-ledger["顧客との合意台帳の形 (提出・承認・その後の変更)"]
   class agreement-ledger explanation
   ai-handbook-explanation-index["explanation — 索引"]
@@ -86,6 +100,10 @@ graph LR
   class ai-handbook-index index
   ai-index["ai — 索引"]
   class ai-index index
+  ai-specs-frontend-index["frontend — 索引"]
+  class ai-specs-frontend-index index
+  ai-specs-frontend-tests-index["tests — 索引"]
+  class ai-specs-frontend-tests-index index
   ai-specs-index["specs — 索引"]
   class ai-specs-index index
   ai-specs-shared-index["shared — 索引"]
@@ -114,6 +132,8 @@ graph LR
   class export-deliverable explanation
   folder-placement["どの文書をどこに置くか — 木の図と、その理由"]
   class folder-placement explanation
+  frontend-reference-repos["解説 — frontend 雛形の参考にした公開 repo (feature で切る構成・責務の分け方)"]
+  class frontend-reference-repos explanation
   human-review-layer["人間レビュー層 (地図・決定台帳・レビューシート) を足した理由"]
   class human-review-layer explanation
   igeta-glossary["用語集 — Igeta の語と英語識別子 (draft)"]
@@ -158,6 +178,30 @@ graph LR
   class test-doc-graph design
   test-docs-migrate["テスト仕様 — 移行コマンド (docs-migrate) (draft)"]
   class test-docs-migrate design
+  test-frontend-existing-violations["テスト仕様 — frontend の雛形に lint を入れるときの既存の違反 (件数・緩める設定 3 つ・コードの直し方) (draft)"]
+  class test-frontend-existing-violations design
+  test-frontend-feature-dependencies["テスト仕様 — frontend の feature 間の依存の許可リストと、shared に入れてはいけない物 (規則 D1〜D6・設定案) (draft)"]
+  class test-frontend-feature-dependencies design
+  test-frontend-file-naming["テスト仕様 — frontend のファイルの名前 (概念-役割の形・hook と部品とテストの形・名前だけで層と依存が読める木) (draft)"]
+  class test-frontend-file-naming design
+  test-frontend-lint-rollout["テスト仕様 — frontend の lint の配り方・雛形の検査の手順・実装の割り方・版と移行 (draft)"]
+  class test-frontend-lint-rollout design
+  test-frontend-logic-out-of-ui["テスト仕様 — frontend の見た目からロジックを抜く (feature の木・hook の分け方・受け渡す値) (draft)"]
+  class test-frontend-logic-out-of-ui design
+  test-frontend-naming-enforcement["テスト仕様 — frontend の名前の検査 (役割の語と層の対応・shared と app の名前・機械で止める形と設定案) (draft)"]
+  class test-frontend-naming-enforcement design
+  test-frontend-naming-subconcept["テスト仕様 — frontend の名前の広げ方 (副概念の名前・基底名の重複・役割の語の取捨・Next の決まりのファイルの例外。規則 N9〜N12) (draft)"]
+  class test-frontend-naming-subconcept design
+  test-frontend-next-variant-checks["テスト仕様 — frontend の Next の変種の検査 (lint の next の設定 F12〜F16・dependency-cruiser・next build・Igeta の側の変更・実装の順) (draft)"]
+  class test-frontend-next-variant-checks design
+  test-frontend-next-variant-tree["テスト仕様 — frontend の Next の変種の木 (1 単位 2 つ・土台・server と client の受け渡し・3 状態・セッション・データと状態) (draft)"]
+  class test-frontend-next-variant-tree design
+  test-frontend-react-lint["テスト仕様 — frontend の見た目を絞る ESLint の react の設定 (規則 F1〜F11・掛ける file・書き起こし) (draft)"]
+  class test-frontend-react-lint design
+  test-frontend-tanstack-query["テスト仕様 — frontend の取得を TanStack Query に置き換える (状態の写し方・既定・鍵・Provider) (draft)"]
+  class test-frontend-tanstack-query design
+  test-frontend-zustand-store["テスト仕様 — frontend の画面より長く生きる状態を zustand の store に置く (状態の置き場の表・store の置き場・規則 Z1〜Z8) (draft)"]
+  class test-frontend-zustand-store design
   test-init-scaffold["テスト仕様 — 新しい repo の骨格 (init・雛形・手引きの突き合わせ) (draft)"]
   class test-init-scaffold design
   test-persistence-library["テスト仕様 — DB 層ライブラリ (@igeta/persistence) (draft)"]
@@ -219,6 +263,14 @@ graph LR
   adr-0019-task-progress-in-github-issues ==> adr-0027-pbi-issue-title-key
   adr-0023-numbering-and-value-owners ==> adr-0027-pbi-issue-title-key
   adr-0019-task-progress-in-github-issues ==> adr-0028-epic-acceptance-by-pr
+  adr-0014-templates-tree ==> adr-0030-frontend-logic-out-of-ui
+  adr-0030-frontend-logic-out-of-ui ==> adr-0031-frontend-fetch-with-tanstack-query
+  adr-0030-frontend-logic-out-of-ui ==> adr-0032-frontend-long-lived-state-with-zustand
+  adr-0030-frontend-logic-out-of-ui ==> adr-0033-frontend-file-naming
+  adr-0030-frontend-logic-out-of-ui ==> adr-0034-frontend-next-variant
+  adr-0033-frontend-file-naming ==> adr-0034-frontend-next-variant
+  adr-0030-frontend-logic-out-of-ui ==> adr-0035-frontend-feature-dependencies
+  adr-0033-frontend-file-naming ==> adr-0036-frontend-naming-subconcept-and-words
   provenance-and-agreement ==> agreement-ledger
   requirements ==> audience-directories
   human-review-layer ==> audience-layers
@@ -228,6 +280,7 @@ graph LR
   requirements ==> docs-model-strategy
   audience-directories ==> docs-model-strategy
   audience-directories ==> folder-placement
+  adr-0030-frontend-logic-out-of-ui ==> frontend-reference-repos
   docs-model-strategy ==> person-doc-background
   audience-directories ==> person-doc-background
   requirements ==> person-doc-background
@@ -244,6 +297,18 @@ graph LR
   adr-0004-folder-internal-structure-and-growth ==> test-doc-graph
   adr-0003-docs-model-migration-and-dogfooding ==> test-docs-migrate
   adr-0006-provenance-migration-handling ==> test-docs-migrate
+  adr-0030-frontend-logic-out-of-ui ==> test-frontend-existing-violations
+  adr-0035-frontend-feature-dependencies ==> test-frontend-feature-dependencies
+  adr-0033-frontend-file-naming ==> test-frontend-file-naming
+  adr-0030-frontend-logic-out-of-ui ==> test-frontend-lint-rollout
+  adr-0030-frontend-logic-out-of-ui ==> test-frontend-logic-out-of-ui
+  adr-0033-frontend-file-naming ==> test-frontend-naming-enforcement
+  adr-0036-frontend-naming-subconcept-and-words ==> test-frontend-naming-subconcept
+  adr-0034-frontend-next-variant ==> test-frontend-next-variant-checks
+  adr-0034-frontend-next-variant ==> test-frontend-next-variant-tree
+  adr-0030-frontend-logic-out-of-ui ==> test-frontend-react-lint
+  adr-0031-frontend-fetch-with-tanstack-query ==> test-frontend-tanstack-query
+  adr-0032-frontend-long-lived-state-with-zustand ==> test-frontend-zustand-store
   adr-0005-enforcement-rollout-and-canonical-sync ==> test-init-scaffold
   adr-0008-human-approval-scope ==> test-init-scaffold
   adr-0012-persistence-library ==> test-persistence-library
@@ -286,6 +351,15 @@ graph LR
   adr-0024-diagrams-generate-frontmatter -.- adr-0010-value-ownership
   adr-0026-adr-five-row-format -.- adr-0013-decision-status-folders
   adr-0028-epic-acceptance-by-pr -.- adr-0023-numbering-and-value-owners
+  adr-0030-frontend-logic-out-of-ui -.- adr-0012-persistence-library
+  adr-0031-frontend-fetch-with-tanstack-query -.- adr-0032-frontend-long-lived-state-with-zustand
+  adr-0033-frontend-file-naming -.- adr-0014-templates-tree
+  adr-0034-frontend-next-variant -.- adr-0014-templates-tree
+  adr-0034-frontend-next-variant -.- adr-0031-frontend-fetch-with-tanstack-query
+  adr-0034-frontend-next-variant -.- adr-0032-frontend-long-lived-state-with-zustand
+  adr-0034-frontend-next-variant -.- adr-0035-frontend-feature-dependencies
+  adr-0034-frontend-next-variant -.- adr-0036-frontend-naming-subconcept-and-words
+  adr-0035-frontend-feature-dependencies -.- adr-0014-templates-tree
   agreement-ledger -.- coverage-and-learning
   agreement-ledger -.- export-deliverable
   audience-layers -.- provenance-and-agreement
@@ -295,6 +369,9 @@ graph LR
   export-deliverable -.- docs-index
   folder-placement -.- reader-granularity
   folder-placement -.- context-boundaries
+  frontend-reference-repos -.- test-frontend-logic-out-of-ui
+  frontend-reference-repos -.- test-frontend-zustand-store
+  frontend-reference-repos -.- test-frontend-file-naming
   map -.- requirements
   person-doc-background -.- folder-placement
   provenance-and-agreement -.- coverage-and-learning
@@ -320,6 +397,47 @@ graph LR
   test-docs-migrate -.- test-init-scaffold
   test-docs-migrate -.- test-doc-graph
   test-docs-migrate -.- test-person-form
+  test-frontend-existing-violations -.- test-frontend-react-lint
+  test-frontend-existing-violations -.- test-frontend-lint-rollout
+  test-frontend-existing-violations -.- test-frontend-logic-out-of-ui
+  test-frontend-existing-violations -.- test-frontend-file-naming
+  test-frontend-feature-dependencies -.- test-frontend-next-variant-tree
+  test-frontend-feature-dependencies -.- test-frontend-next-variant-checks
+  test-frontend-feature-dependencies -.- test-frontend-logic-out-of-ui
+  test-frontend-feature-dependencies -.- test-frontend-zustand-store
+  test-frontend-file-naming -.- test-frontend-logic-out-of-ui
+  test-frontend-file-naming -.- test-frontend-react-lint
+  test-frontend-file-naming -.- test-frontend-naming-enforcement
+  test-frontend-file-naming -.- test-frontend-zustand-store
+  test-frontend-file-naming -.- test-templates-layout
+  test-frontend-lint-rollout -.- test-frontend-logic-out-of-ui
+  test-frontend-lint-rollout -.- test-frontend-react-lint
+  test-frontend-lint-rollout -.- test-frontend-tanstack-query
+  test-frontend-lint-rollout -.- test-frontend-zustand-store
+  test-frontend-lint-rollout -.- test-frontend-file-naming
+  test-frontend-logic-out-of-ui -.- test-frontend-react-lint
+  test-frontend-logic-out-of-ui -.- test-frontend-zustand-store
+  test-frontend-logic-out-of-ui -.- test-frontend-naming-enforcement
+  test-frontend-logic-out-of-ui -.- test-templates-layout
+  test-frontend-naming-enforcement -.- test-frontend-react-lint
+  test-frontend-naming-enforcement -.- test-frontend-lint-rollout
+  test-frontend-naming-enforcement -.- test-frontend-existing-violations
+  test-frontend-naming-subconcept -.- test-frontend-file-naming
+  test-frontend-naming-subconcept -.- test-frontend-naming-enforcement
+  test-frontend-naming-subconcept -.- test-frontend-next-variant-tree
+  test-frontend-naming-subconcept -.- test-frontend-next-variant-checks
+  test-frontend-next-variant-checks -.- test-frontend-next-variant-tree
+  test-frontend-next-variant-checks -.- test-frontend-react-lint
+  test-frontend-next-variant-checks -.- test-frontend-lint-rollout
+  test-frontend-next-variant-checks -.- test-frontend-naming-enforcement
+  test-frontend-next-variant-tree -.- test-frontend-logic-out-of-ui
+  test-frontend-next-variant-tree -.- test-frontend-file-naming
+  test-frontend-next-variant-tree -.- test-frontend-naming-enforcement
+  test-frontend-next-variant-tree -.- test-frontend-zustand-store
+  test-frontend-react-lint -.- test-frontend-zustand-store
+  test-frontend-tanstack-query -.- test-frontend-logic-out-of-ui
+  test-frontend-tanstack-query -.- test-frontend-react-lint
+  test-frontend-tanstack-query -.- test-frontend-zustand-store
   test-init-scaffold -.- adr-0009-kind-placement
   test-init-scaffold -.- test-doc-graph
   test-person-diagram -.- test-person-form
@@ -363,14 +481,21 @@ graph LR
 - **adr-0018-docs-folders-exempt-from-file-count-rule** _(proposed)_ — [ADR-0018 docs は 7 ファイルの規則と登録制の数え上げの対象外 — FolderSizeCheck の 15 本と文書モデルは残す](person/decisions/proposed/0018-docs-folders-exempt-from-file-count-rule.md)
 - **adr-0019-task-progress-in-github-issues** _(accepted)_ — [ADR-0019 task の進み具合の正本は GitHub Issue と Projects に置く — tasks の文書は作業の中身だけを書いて Issue を指す](person/decisions/accepted/2026/0019-task-progress-in-github-issues.md)
 - **adr-0020-glossary-identifiers** _(accepted)_ — [ADR-0020 用語集はプロダクトに 1 つ — 名前になる語に英語識別子とまとまりの列を持たせ、PRD・設計書・コードはその語だけを使う](person/decisions/accepted/2026/0020-glossary-identifiers.md)
-- **adr-0021-document-layers-person-ai** _(proposed)_ — [ADR-0021 文書は人の 3 層と AI の 5 層に置く](person/decisions/proposed/0021-document-layers-person-ai.md)
-- **adr-0022-context-is-prd-slug** _(proposed)_ — [ADR-0022 まとまりは PRD と 1 対 1 で、名前は PRD の slug](person/decisions/proposed/0022-context-is-prd-slug.md)
-- **adr-0023-numbering-and-value-owners** _(proposed)_ — [ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ](person/decisions/proposed/0023-numbering-and-value-owners.md)
-- **adr-0024-diagrams-generate-frontmatter** _(proposed)_ — [ADR-0024 人は図で決め、機械が frontmatter を作る](person/decisions/proposed/0024-diagrams-generate-frontmatter.md)
-- **adr-0025-cross-context-defaults** _(proposed)_ — [ADR-0025 まとまりを跨ぐときの既定値](person/decisions/proposed/0025-cross-context-defaults.md)
-- **adr-0026-adr-five-row-format** _(proposed)_ — [ADR-0026 ADR は 5 行様式にする](person/decisions/proposed/0026-adr-five-row-format.md)
-- **adr-0027-pbi-issue-title-key** _(proposed)_ — [ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める](person/decisions/proposed/0027-pbi-issue-title-key.md)
-- **adr-0028-epic-acceptance-by-pr** _(proposed)_ — [ADR-0028 人の受け入れは Epic 文書の「受け入れ」節への PR の merge で取る](person/decisions/proposed/0028-epic-acceptance-by-pr.md)
+- **adr-0021-document-layers-person-ai** _(accepted)_ — [ADR-0021 文書は人の 3 層と AI の 5 層に置く](person/decisions/accepted/2026/0021-document-layers-person-ai.md)
+- **adr-0022-context-is-prd-slug** _(accepted)_ — [ADR-0022 まとまりは PRD と 1 対 1 で、名前は PRD の slug](person/decisions/accepted/2026/0022-context-is-prd-slug.md)
+- **adr-0023-numbering-and-value-owners** _(accepted)_ — [ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイル名、所属はパス、順は図が持つ](person/decisions/accepted/2026/0023-numbering-and-value-owners.md)
+- **adr-0024-diagrams-generate-frontmatter** _(accepted)_ — [ADR-0024 人は図で決め、機械が frontmatter を作る](person/decisions/accepted/2026/0024-diagrams-generate-frontmatter.md)
+- **adr-0025-cross-context-defaults** _(accepted)_ — [ADR-0025 まとまりを跨ぐときの既定値](person/decisions/accepted/2026/0025-cross-context-defaults.md)
+- **adr-0026-adr-five-row-format** _(accepted)_ — [ADR-0026 ADR は 5 行様式にする](person/decisions/accepted/2026/0026-adr-five-row-format.md)
+- **adr-0027-pbi-issue-title-key** _(accepted)_ — [ADR-0027 PBI の Issue は題の鍵が `PRD01-E01-F01/PBI-01`、本文はリンクだけ — ADR-0019 決定 1 を改める](person/decisions/accepted/2026/0027-pbi-issue-title-key.md)
+- **adr-0028-epic-acceptance-by-pr** _(accepted)_ — [ADR-0028 人の受け入れは Epic 文書の「受け入れ」節への PR の merge で取る](person/decisions/accepted/2026/0028-epic-acceptance-by-pr.md)
+- **adr-0030-frontend-logic-out-of-ui** _(proposed)_ — [ADR-0030 frontend の状態と手順は application の hook に置き、見た目のファイルが使える hook と import を ESLint で絞る](person/decisions/proposed/0030-frontend-logic-out-of-ui.md)
+- **adr-0031-frontend-fetch-with-tanstack-query** _(proposed)_ — [ADR-0031 frontend の取得は TanStack Query を application の中だけで使い、画面へは今の 3 状態の形で返す](person/decisions/proposed/0031-frontend-fetch-with-tanstack-query.md)
+- **adr-0032-frontend-long-lived-state-with-zustand** _(proposed)_ — [ADR-0032 frontend の、画面より長く生きる状態は zustand の store に置く。store は application に置き、見た目は読まない](person/decisions/proposed/0032-frontend-long-lived-state-with-zustand.md)
+- **adr-0033-frontend-file-naming** _(proposed)_ — [ADR-0033 frontend の雛形のファイル名は「概念 + 役割」の kebab-case で、名前だけで層と依存が読めるようにする — ADR-0014 決定 4 (後半) を frontend について改める](person/decisions/proposed/0033-frontend-file-naming.md)
+- **adr-0034-frontend-next-variant** _(proposed)_ — [ADR-0034 Next.js (App Router) の frontend の変種 templates/frontend/next を足す — page は殻、screen は server、client の根が画面の hook を 1 本呼ぶ](person/decisions/proposed/0034-frontend-next-variant.md)
+- **adr-0035-frontend-feature-dependencies** _(proposed)_ — [ADR-0035 frontend の feature 間の依存は、dependency-cruiser の許可リスト 1 か所で縛る。shared に入れてはいけない物を決める](person/decisions/proposed/0035-frontend-feature-dependencies.md)
+- **adr-0036-frontend-naming-subconcept-and-words** _(proposed)_ — [ADR-0036 frontend のファイル名の概念は副概念のフォルダ名でもよく、役割の語を 11 足す。Next の決まりのファイルは名前の例外 — ADR-0033 決定 1 を改める](person/decisions/proposed/0036-frontend-naming-subconcept-and-words.md)
 
 ### design
 
@@ -382,6 +507,18 @@ graph LR
 - **test-decision-status** _(draft)_ — [テスト仕様 — 決定の状態・承認の記録・フォルダ (decision コマンドと docs-check)](ai/specs/shared/tests/10-decision-status.md)
 - **test-doc-graph** _(draft)_ — [テスト仕様 — 文書のつながり (依存の向き・索引・まとまりの境界)](ai/specs/shared/tests/04-doc-graph.md)
 - **test-docs-migrate** _(draft)_ — [テスト仕様 — 移行コマンド (docs-migrate)](ai/specs/shared/tests/07-docs-migrate.md)
+- **test-frontend-existing-violations** _(draft)_ — [テスト仕様 — frontend の雛形に lint を入れるときの既存の違反 (件数・緩める設定 3 つ・コードの直し方)](ai/specs/frontend/tests/06-existing-violations.md)
+- **test-frontend-feature-dependencies** _(draft)_ — [テスト仕様 — frontend の feature 間の依存の許可リストと、shared に入れてはいけない物 (規則 D1〜D6・設定案)](ai/specs/frontend/tests/11-feature-dependencies.md)
+- **test-frontend-file-naming** _(draft)_ — [テスト仕様 — frontend のファイルの名前 (概念-役割の形・hook と部品とテストの形・名前だけで層と依存が読める木)](ai/specs/frontend/tests/07-file-naming.md)
+- **test-frontend-lint-rollout** _(draft)_ — [テスト仕様 — frontend の lint の配り方・雛形の検査の手順・実装の割り方・版と移行](ai/specs/frontend/tests/03-lint-rollout.md)
+- **test-frontend-logic-out-of-ui** _(draft)_ — [テスト仕様 — frontend の見た目からロジックを抜く (feature の木・hook の分け方・受け渡す値)](ai/specs/frontend/tests/01-logic-out-of-ui.md)
+- **test-frontend-naming-enforcement** _(draft)_ — [テスト仕様 — frontend の名前の検査 (役割の語と層の対応・shared と app の名前・機械で止める形と設定案)](ai/specs/frontend/tests/08-naming-enforcement.md)
+- **test-frontend-naming-subconcept** _(draft)_ — [テスト仕様 — frontend の名前の広げ方 (副概念の名前・基底名の重複・役割の語の取捨・Next の決まりのファイルの例外。規則 N9〜N12)](ai/specs/frontend/tests/12-naming-subconcept.md)
+- **test-frontend-next-variant-checks** _(draft)_ — [テスト仕様 — frontend の Next の変種の検査 (lint の next の設定 F12〜F16・dependency-cruiser・next build・Igeta の側の変更・実装の順)](ai/specs/frontend/tests/10-next-variant-checks.md)
+- **test-frontend-next-variant-tree** _(draft)_ — [テスト仕様 — frontend の Next の変種の木 (1 単位 2 つ・土台・server と client の受け渡し・3 状態・セッション・データと状態)](ai/specs/frontend/tests/09-next-variant-tree.md)
+- **test-frontend-react-lint** _(draft)_ — [テスト仕様 — frontend の見た目を絞る ESLint の react の設定 (規則 F1〜F11・掛ける file・書き起こし)](ai/specs/frontend/tests/02-react-lint.md)
+- **test-frontend-tanstack-query** _(draft)_ — [テスト仕様 — frontend の取得を TanStack Query に置き換える (状態の写し方・既定・鍵・Provider)](ai/specs/frontend/tests/04-tanstack-query.md)
+- **test-frontend-zustand-store** _(draft)_ — [テスト仕様 — frontend の画面より長く生きる状態を zustand の store に置く (状態の置き場の表・store の置き場・規則 Z1〜Z8)](ai/specs/frontend/tests/05-zustand-store.md)
 - **test-init-scaffold** _(draft)_ — [テスト仕様 — 新しい repo の骨格 (init・雛形・手引きの突き合わせ)](ai/specs/shared/tests/06-init-scaffold.md)
 - **test-persistence-library** _(draft)_ — [テスト仕様 — DB 層ライブラリ (@igeta/persistence)](ai/specs/shared/tests/09-persistence-library.md)
 - **test-person-diagram** _(draft)_ — [テスト仕様 — 人の文書の冒頭の図 (PersonFormCheck の図種と位置)](ai/specs/shared/tests/08-person-diagram.md)
@@ -401,6 +538,7 @@ graph LR
 - **design-doc-standards** — [設計書テンプレが参照した外部標準](ai/handbook/explanation/01-design-doc-standards.md)
 - **export-deliverable** — [igeta export — 提出用 PDF 出力基盤](ai/handbook/explanation/06-export-deliverable.md)
 - **folder-placement** — [どの文書をどこに置くか — 木の図と、その理由](ai/handbook/explanation/10-folder-placement.md)
+- **frontend-reference-repos** — [解説 — frontend 雛形の参考にした公開 repo (feature で切る構成・責務の分け方)](ai/handbook/explanation/14-frontend-reference-repos.md)
 - **human-review-layer** — [人間レビュー層 (地図・決定台帳・レビューシート) を足した理由](ai/handbook/explanation/02-human-review-layer.md)
 - **person-doc-background** — [解説 — 人の文書の背景と作り方 (要件 01・02・解決戦略から移した行と経緯)](ai/handbook/explanation/13-person-doc-background.md)
 - **provenance-and-agreement** — [由来・鮮度の形 (delivery-chapter 限定)](ai/handbook/explanation/04-provenance-and-agreement.md)
@@ -414,6 +552,8 @@ graph LR
 | ai-handbook-explanation-index | index | [`docs/ai/handbook/explanation/README.md`](ai/handbook/explanation/README.md) |
 | ai-handbook-index | index | [`docs/ai/handbook/README.md`](ai/handbook/README.md) |
 | ai-index | index | [`docs/ai/README.md`](ai/README.md) |
+| ai-specs-frontend-index | index | [`docs/ai/specs/frontend/README.md`](ai/specs/frontend/README.md) |
+| ai-specs-frontend-tests-index | index | [`docs/ai/specs/frontend/tests/README.md`](ai/specs/frontend/tests/README.md) |
 | ai-specs-index | index | [`docs/ai/specs/README.md`](ai/specs/README.md) |
 | ai-specs-shared-index | index | [`docs/ai/specs/shared/README.md`](ai/specs/shared/README.md) |
 | ai-specs-shared-tests-index | index | [`docs/ai/specs/shared/tests/README.md`](ai/specs/shared/tests/README.md) |

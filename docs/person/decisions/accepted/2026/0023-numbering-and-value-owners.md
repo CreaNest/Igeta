@@ -4,12 +4,11 @@ title: ADR-0023 番号は `PRD01-E02-F03/PBI-04`、番号と名前はファイ�
 type: adr
 kind: adr
 arc42: 9
-status: proposed
+status: accepted
 canonical: true
 owners: [eng, product]
 created: 2026-11-01
 proposed: 2026-11-01
-awaiting: CEO
 depends_on: [adr-0021-document-layers-person-ai, adr-0010-value-ownership]
 relates_to: []
 ---
@@ -37,3 +36,9 @@ relates_to: []
 | 捨てた | 3 桁の連番 (人の型の検査が読む決まりの行の ID と同じ形) / 段ごとの独立番号 (親が名前に出ない) / Epic 文書に Feature の一覧の表を手で持つ / `cross/` フォルダ (Epic の置き場が 2 つ) |
 | 効く所 | 雛形の名前と節・生成索引・後の版の検査 (ファイル名と id・親の番号の接頭辞・図のノードとフォルダの Feature の一致・図のラベルとファイル名の名前の一致) |
 | 見直し | 1 つの親の子が 99 を超えたとき |
+
+## 承認の履歴
+
+| 日付 | 事象 | 前→後 | 決めた人 | 根拠 | 根拠 commit | 本文指紋 | メモ |
+|---|---|---|---|---|---|---|---|
+| 2026-11-01 | 承認 | proposed→accepted | CEO | <https://github.com/CreaNest/Igeta/pull/47> | 1e47ae5e122955aa5e2a0de9fb914146fbbca857 | sha256:f1aa526ab61ea5625c50a8c9c09a9adb50ef66d6b6ebc00007619f71db852032 | — |

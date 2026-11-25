@@ -4,12 +4,11 @@ title: ADR-0024 人は図で決め、機械が frontmatter を作る
 type: adr
 kind: adr
 arc42: 9
-status: proposed
+status: accepted
 canonical: true
 owners: [eng, product]
 created: 2026-11-01
 proposed: 2026-11-01
-awaiting: CEO
 depends_on: [adr-0011-person-diagram-first, adr-0023-numbering-and-value-owners]
 relates_to: [adr-0010-value-ownership]
 ---
@@ -37,3 +36,9 @@ relates_to: [adr-0010-value-ownership]
 | 捨てた | 人が `requires` を書く / 図を表示だけにして frontmatter を正本にする / 全体の依存図を人が描く (Epic の図と二重) / `depends_on` を Epic・Feature から消す (由来の追跡が切れる) |
 | 効く所 | Epic・context-relations・PRD00-overview の雛形、要件 02 §8、ADR-0011 決定 1・2 (amend)、後の版の生成器と検査 |
 | 見直し | 書き方の約束を外れて機械が読めない図が 2 件出たとき / 作る順の図が 40 行を超える Epic が出たとき |
+
+## 承認の履歴
+
+| 日付 | 事象 | 前→後 | 決めた人 | 根拠 | 根拠 commit | 本文指紋 | メモ |
+|---|---|---|---|---|---|---|---|
+| 2026-11-01 | 承認 | proposed→accepted | CEO | <https://github.com/CreaNest/Igeta/pull/47> | 1e47ae5e122955aa5e2a0de9fb914146fbbca857 | sha256:39e0e7c17c41eb9f0f456c924f474d455818bc29fe17d6b3766d9f6457c3e410 | — |
