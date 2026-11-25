@@ -14,7 +14,6 @@ import { isTaskLineCandidate, parseTaskLine } from '../core/TaskLine.js';
  */
 
 const SKIP_DIR = new Set(['node_modules', 'dist', 'coverage', '.git']);
-const ID_TOKEN_RE = /\b([A-Z]{2,8})-(\d{3})\b/g;
 
 /** 曖昧語の既定値。「速い」「適切に」等、検証不能な要件文になりがちな語彙。プロジェクトで上書き可能 */
 export const DEFAULT_AMBIGUOUS_WORDS: readonly string[] = [
