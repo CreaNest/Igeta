@@ -28,5 +28,6 @@ owners: [eng]
 - [10-folder-placement.md](10-folder-placement.md) — **どの文書をどこに置くか — 木の図と、その理由** `explanation` — 要件定義書 02 §7 (kind 47 種の置き場所) を木の形に描いた図と、なぜこう分けるかの説明。決めの正本は ← 上流: [audience-directories](../../../person/requirements/02-audience-directories.md)
 - [12-template-section-audit.md](12-template-section-audit.md) — **雛形の節の監査 — ai の雛形の全部の節に置き場所の問いを当てた表** `explanation` — ai の雛形の全部の節 (「関連」を除く) に、置き場所の問いを当てた。表 A (残した節) の「変わる」は 0 件。変わる値は person の行へ移した (表 B) ← 上流: [audience-directories](../../../person/requirements/02-audience-directories.md)
 - [13-person-doc-background.md](13-person-doc-background.md) — **解説 — 人の文書の背景と作り方 (要件 01・02・解決戦略から移した行と経緯)** `explanation` — person/ の要件・解決戦略から、作り方だけの行と経緯をここへ移した。決まりは person の行に残し、ここは行の ID を引く。 ← 上流: [docs-model-strategy](../../../person/design/shared/02-solution-strategy.md), [audience-directories](../../../person/requirements/02-audience-directories.md), [requirements](../../../person/requirements/01-requirements.md)
+- [14-frontend-reference-repos.md](14-frontend-reference-repos.md) — **解説 — frontend 雛形の参考にした公開 repo (feature で切る構成・責務の分け方)** `explanation` — GitHub の topics・検索・trending から 19 repo を開いた (取得日 2026-11-09、star は GitHub の表示の丸め)。feature で切る構成は大半が「ui / api (hook) / m… ← 上流: [adr-0030-frontend-logic-out-of-ui](../../../person/decisions/proposed/0030-frontend-logic-out-of-ui.md)
 
 <!-- AUTOGEN:dir-index:end -->

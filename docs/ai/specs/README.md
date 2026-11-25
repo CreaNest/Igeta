@@ -16,6 +16,7 @@ owners: [eng]
 
 > 階層は frontmatter `depends_on` から生成 (親 = 上流、子 = その下流)。「← 上流」は他ディレクトリの上流。上流も下流も無い文書は `docs-check` で落ちる (一覧に足すだけでは登録にならない)。
 
+- [frontend/](frontend/README.md) — **frontend — 索引** — (要記入)
 - [shared/](shared/README.md) — **shared — 索引** — (要記入)
 - [tasks/](tasks/README.md) — **tasks — 索引** — (要記入)
 
