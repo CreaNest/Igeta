@@ -81,7 +81,7 @@ relates_to: [test-init-scaffold, adr-0037-frontend-web-variant]
 | TST-101 | 結合 | 根の登録 | 移行後の `templates/` | `npm run check:templates-layout` | 直下 6 エントリで違反 0 | L1 |
 | TST-102 | 結合 | 第 2 階層 | 同上 | 同上 | `backend` の子が hono・nestjs・rust、`frontend` が admin・web、`mobile` が ios で違反 0 | L2 |
 | TST-103 | 結合 | matrix 一致 | `ALL_VARIANTS` と登録 | 同上 | 過不足 0 (`ALL_VARIANTS` は hono・nestjs・rust・frontend・frontend-web)。`mobile/ios` は理由つきで除外 | L3 |
-| TST-104 | 結合 | 雛形の中 | hono・nestjs・frontend・rust | `igeta-check-layout` を各根に (`check:templates-layout` が変種ごとに `--ext` 付きで呼ぶ) | 全部 exit 0 (今は 2・3・5・1 件) | L4 |
+| TST-104 | 結合 | 雛形の中 | hono・nestjs・frontend・frontend-web・rust | `igeta-check-layout` を各根に (`check:templates-layout` が変種ごとに `--ext` 付きで呼ぶ) | 全部 exit 0 (移行前は 2・3・5・1 件。frontend-web は足した時点で 0 件) | L4 |
 | TST-105 | 結合 | shared の例外 | 子が domain・infrastructure・presentation・test-support の `src/shared` / rust の `mod.rs` + 層 + `test_support` | check-layout | 落ちない | L5 |
 | TST-106 | 結合 | 退役 | 移行後のツリーと `src` | `check:templates-layout`・`tsc`・`npm test` | `scaffold` の import・コマンド・npm script が 0。`igeta init` の出力に `scaffold` が無い | L7 |
 | TST-107 | 結合 | expand の維持 | 移行後 | `ExpandCommand.test`・`TemplateExpandModule.test`・`TemplatesInstantiation.test` (hooks・ui の import 変更を含む)・`check-templates` | 緑。UNITS の 3 つは同じ path | 決定 4 |

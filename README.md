@@ -25,7 +25,7 @@
 |---|---|
 | **設計書テンプレート** (`templates/docs/`) | 要件定義・基本設計・詳細設計・テスト・運用・ADR など **45 種** |
 | **検査スクリプト** (`src/`) | 必須節・ID 形式・上流下流の参照・索引の鮮度・図 ↔ 実装のズレを CI で落とす |
-| **コード雛形** (`templates/backend` / `frontend`) | 図と実装を契約でつなぐ参考実装。`backend` は Firestore の 4 層モジュラーモノリスで Hono / NestJS / Rust の 3 変種、`frontend` は React + Vite の管理画面 (4 層) |
+| **コード雛形** (`templates/backend` / `frontend`) | 図と実装を契約でつなぐ参考実装。`backend` は Firestore の 4 層モジュラーモノリスで Hono / NestJS / Rust の 3 変種、`frontend` は React + Vite (4 層) の 2 種類で、`admin` が認証付きの管理画面、`web` が認証を持たない公開サイト |
 | **ストアスクショの型** (`tools/store-screenshots/`) | iOS/Android アプリの提出用スクリーンショットを「状態注入で撮る → ブラウザで額装」で自動化するパイプライン |
 | **作法スキル** (`skills/`) | AI エージェントに渡す書き方の手順 4 本。`create-prd-overview` (アプリ全体の PRD 概要と機能別 PRD の雛形)・`specify` (PRD から spec・E2E シナリオ・打鍵テスト仕様)・`prd-to-basic-design` (PRD からエンティティ・バッチ・対向システム・帳票の一覧)・`plan-by-feature` (spec から Feature 単位の縦切りの実装計画とタスク) |
 
@@ -389,7 +389,7 @@ Igeta/
 │   ├── docs/               設計書の雛形 45 種。置き先 (your-repo/docs/) と同じフォルダ構成にしてある (person・ai・client)
 │   ├── .github/            使う人の .github/ にコピーする雛形 (PR テンプレ)
 │   ├── backend/            バックエンド。Firestore の 4 層モジュラーモノリス (hono・nestjs・rust の 3 変種)
-│   ├── frontend/           フロントエンド (admin)。React + Vite の管理画面 (4 層)
+│   ├── frontend/           フロントエンド。React + Vite (4 層) の admin (管理画面) と web (公開サイト)
 │   └── mobile/             モバイル (`ios/`。xcodegen + SwiftUI)
 ├── skills/                 AI エージェントに渡す作法スキル 4 本。パッケージに同梱し、使う人が `.claude/skills/` にコピーか symlink する
 ├── tools/                  雛形でなく道具。パッケージに同梱する (`store-screenshots/`)
