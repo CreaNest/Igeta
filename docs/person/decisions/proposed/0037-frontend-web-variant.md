@@ -36,7 +36,7 @@ relates_to: [adr-0030-frontend-logic-out-of-ui, adr-0034-frontend-next-variant]
 |---|---|
 | なぜ | 写し先が `apps/<app>/frontend/` の下なので、ADR-0014 の「写し先の側で分ける」原則では第 1 階層ではなく frontend の第 2 階層の名前になる。認証と Polaris は admin の土台の深い所 (API の呼び出し・入力欄の読み方・描画の入口) に入っていて、admin を写してから外すのは毎回の手作業になる。木と 1 単位を admin と揃えると、`igeta expand` と層の検査・ADR-0030 の書き方の決まりを 2 種類で共有できる |
 | 捨てた | admin に「認証なし」の切り替えを足す (1 つの雛形に 2 つの用途の分岐が入り、Polaris の依存が公開サイトにも残る) / 第 1 階層に `site/` を足す (写し先が frontend の下で、ADR-0014 の鏡の約束を破る) / Next で作る (server を持たない成果物で足りる。server 側の機能が要る app は ADR-0034 の変種が受ける) |
-| 効く所 | `src/checks/TemplatesRegistry.ts` (frontend = admin・web と変種 `frontend-web`)、`src/checks/TemplatesCheck.ts` の `ALL_VARIANTS`、`src/checks/templatesSteps.ts` (build の成果物に `dist/index.html`)、`src/generators/TemplateExpandModule.ts`、`.github/workflows/templates.yml`、`templates/README.md`・`templates/frontend/README.md` の表、検査仕様 11 (templates の木) の L2・L3・TST-102・TST-103 |
+| 効く所 | `src/checks/TemplatesRegistry.ts` (frontend = admin・web と変種 `frontend-web`)、`src/checks/TemplatesCheck.ts` の `ALL_VARIANTS`、`src/checks/templatesSteps.ts` (build の成果物に `dist/index.html`)、`src/generators/TemplateExpandModule.ts`、`.github/workflows/templates.yml`、`templates/README.md`・`templates/frontend/README.md` の表、ai 側の templates の木の検査仕様 (第 2 階層の登録と matrix の一致の行) |
 | 見直し | frontend の第 2 階層に 3 つ目 (ADR-0034 の `next`) が入ったとき (web と next の線引きを決め直す) / web から認証付きの画面が要る app が 2 件出たとき (admin へ寄せるか、web に認証を足すかを決める) / admin と web の差分が上の 5 点を超えたとき (木を揃える前提を見直す) |
 
 退かせる物 (ADR-0014 決定 5 (a)): 無い。`templates/` に認証を持たない公開サイトの雛形は今まで無く、置き換わる物が無い。
