@@ -324,7 +324,7 @@ ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピ�
 | `npm run docs:lint` | Markdown 記法 | markdownlint 違反 |
 | `npm run check:domain-drift` | 図 ↔ 実装 | 図のクラスが実装に無い / 実装の export が図に無い |
 | `npm run secret-scan` | 機密混入 | ローカル絶対パス / メール / トークン形式 / 禁止語リストへの一致。`--internal-ids` を付けた時だけ社内制約 ID (`C-` + 3 桁) も |
-| `npm run expand -- <templates の 1 単位の path> --app <name> --context … --aggregate …` | (生成) | `templates/backend/<変種>/` と `templates/frontend/<admin|web>/` の 1 単位 (印の付いたフォルダ) を、鏡の path (`apps/<app>/backend/`・`apps/<app>/frontend/<admin|web>/`) へ展開する。書く前に全部検査し、既存・置換後の同名・印の残りは 1 ファイルも書かず exit 1、名前の不足は exit 2。`--dry-run` あり |
+| `npm run expand -- <templates の 1 単位の path> --app <name> --context … --aggregate …` | (生成) | `templates/backend/<変種>/` と `templates/frontend/<admin\|web>/` の 1 単位 (印の付いたフォルダ) を、鏡の path (`apps/<app>/backend/`・`apps/<app>/frontend/<admin\|web>/`) へ展開する。書く前に全部検査し、既存・置換後の同名・印の残りは 1 ファイルも書かず exit 1、名前の不足は exit 2。`--dry-run` あり |
 | `npm run check:templates-layout` | `templates/` の木 (Igeta 自身の repo だけ) | 第 1・第 2 階層の登録外・実体なし・9 個目・`check-templates` の変種との食い違い、と、変種ごとの雛形の中の置き場 (`igeta-check-layout`。rust は `--ext rs`)。全変種の違反を 1 回で出す |
 | `npm run check:templates -- [--variant hono\|nestjs\|rust\|frontend\|frontend-web] [--require-emulator]` | 雛形の自己検査 | 変種ごとに一時 dir へ展開・登録し、`npm ci` → 型 → テスト → 層の規則 → build (rust は `cargo build/test --locked`、cargo が無ければ Docker) を通す。落ちた手順は 1 件 = exit 1、Java・cargo と Docker など前提の道具が無ければ exit 2。CI は `templates.yml` で、必須チェックにはしない (報告だけ) |
 | `npm run export -- <deliverable.json>` | (生成) | 章 Markdown を先方提出用 PDF 1 冊にまとめる ([詳細](docs/ai/handbook/explanation/06-export-deliverable.md))。`forbid` 一致 / Mermaid 描画失敗は非 0 終了 |
