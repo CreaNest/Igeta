@@ -84,6 +84,7 @@ const OWNER = '@lead';
 /** init が雛形から置く人の文書 3 本 (docs/ からの相対パス) */
 const PERSON_DOCS: readonly string[] = [
   'person/design/shared/00-map.md',
+  'person/design/shared/10-glossary.md',
   'person/requirements/01-requirements.md',
   'person/decisions/01-decisions.md',
 ];
@@ -99,6 +100,7 @@ const I1_FILES: readonly string[] = [
   '.igeta-version',
   'docs/README.md',
   'docs/person/design/shared/00-map.md',
+  'docs/person/design/shared/10-glossary.md',
   'docs/person/requirements/01-requirements.md',
   'docs/person/decisions/01-decisions.md',
   'docs/person/decisions/README.md',

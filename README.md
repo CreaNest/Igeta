@@ -255,7 +255,7 @@ Node.js 22 以上が必要。**検査の実体と手引きはコピーしない*
 | 置くもの | 中身 |
 |---|---|
 | 検査の配線 | `.igeta-version`・npm scripts (`docs:graph`・`docs:check`・`docs:template-check`)・markdownlint の設定 |
-| docs の骨格 | `docs/README.md` (入口の 3 行と索引)・全体の地図・要件定義書・決定台帳 (どれも `docs/person/` の下) |
+| docs の骨格 | `docs/README.md` (入口の 3 行と索引)・全体の地図・用語集 (表は空)・要件定義書・決定台帳 (どれも `docs/person/` の下) |
 | AI の入口 | `AGENTS.md` (読む順・人の承認・手引きの場所・検査) |
 | 承認の割り当て | `.github/CODEOWNERS` (人の承認が要るパスを、`--owner` の持ち主に割り当てる) |
 
@@ -307,7 +307,7 @@ ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピ�
 |---|---|---|
 | `npm run docs:template-check` | テンプレ適合 | kind 未登録 / 必須節の欠落 / `## 関連` に上流・下流が無い / ID 形式違反 / `depends_on` が実在しない / EARS 記法でない機能要件 / 行数上限超過 (`line_limit` を持つ kind のみ)。**新しい構成の `docs/person/**`・`docs/client/**` では加えて (人の文書の型)**: 決まりの表 (最後の列が `状態`) の行の最初のセルが ID の形でない・列の数が見出しと違う・状態が `決定`・`仮`・`未決`・`廃` 以外 / 型の検査が要る kind に、自分の接頭辞の決まりの行が無い / 図が要る kind に mermaid の図が無い / 100 行 (要件は 150 行) 超 / HTML コメント、決まった 3 種以外の生成区間 / `廃` の ID の使い直し。`--base <宛先>` を付けると、宛先で `廃` だった行を消した変更も違反。まとまりの合計字数の超過は警告 |
 | `npm run docs:template-check -- --require-human-review` | 人間レビュー層 (既定 OFF・段階導入・**試験中**、既知の取りこぼしは人間レビュー層の手引き §7) | `kind: requirements` が地図からリンクされていない / まとまりの地図が地図からリンクされていない / `feature-brief` がまとまりの地図からリンクされていない / 決定の帰属主張に `DEC-nnn` が無いか台帳に無い / 「仮置き」に `OPEN-nnn` が無いか台帳に無い / 他ファイルの ID を修飾形式 `<doc-id>/PREFIX-nnn` で書いていない |
-| `npm run docs:check` | 索引と参照 | frontmatter スキーマ違反 / 参照切れ / 本文の相対リンク切れ / 自動生成索引が古い / 上流も下流も無い文書 (`depends_on` の木に繋がらない) / `depends_on` の循環 / 決定台帳の仮置き一覧 (AUTOGEN) が古い / `docs/common/` が残っている (v3 の構成)。**新しい構成 (`docs/person`・`ai`・`client` のどれかがある repo) では加えて**: kind から導く置き場所と実際のパスの食い違い / フォルダ名のまとまりと `context` の食い違い / `docs/` 直下の 3 フォルダに属さないもの (`.igeta.json` の `nonDocPaths` を除く) / 参照の向きの違反 (`person/` が `ai/`・`client/` を指す、`ai/` が `client/` を指す) / `ai/specs/` の文書が `depends_on` をたどっても `person/` に届かない / 承認済みの ADR を、`person/` のどの決まりの行も `ADR-NNNN` で引いていない / `ai/` の文書の未決の節 / 1 フォルダ 16 本以上 / `AGENTS.md` の欠落 / `.github/CODEOWNERS` の欠落、または人の承認が要るパス (「変更から承認まで」の表。`humanPaths` に当たる、いまあるファイルを含む) に持ち主が付いていない (GitHub と同じく最後に当たる行を見る。`docs/person/*` は直下のファイルにしか当たらない)。**決定 (ADR) の状態**: 状態でフォルダが分かれた repo では、置き場所・履歴と `status` の一致・根拠の実在 (`.igeta.json` の `decisions.approvers` と `origin`。根拠 commit がその ADR を追加・変更していること)・承認後の本文変更・置換の対を検査する。`--base <ref>` を付けると、履歴が追記のみ・ADR と台帳の行が消えていないことも見る (PR の CI は宛先の branch を渡す)。根拠 commit を履歴から辿るので、CI の checkout は全履歴 (`fetch-depth: 0`) にする。状態のフォルダが無い repo は警告 1 件だけ。旧い構成の repo は、移行を促す警告 1 件が出るだけ |
+| `npm run docs:check` | 索引と参照 | frontmatter スキーマ違反 / 参照切れ / 本文の相対リンク切れ / 自動生成索引が古い / 上流も下流も無い文書 (`depends_on` の木に繋がらない) / `depends_on` の循環 / 決定台帳の仮置き一覧 (AUTOGEN) が古い / `docs/common/` が残っている (v3 の構成)。**新しい構成 (`docs/person`・`ai`・`client` のどれかがある repo) では加えて**: kind から導く置き場所と実際のパスの食い違い / フォルダ名のまとまりと `context` の食い違い / `docs/` 直下の 3 フォルダに属さないもの (`.igeta.json` の `nonDocPaths` を除く) / 参照の向きの違反 (`person/` が `ai/`・`client/` を指す、`ai/` が `client/` を指す) / `ai/specs/` の文書が `depends_on` をたどっても `person/` に届かない / 承認済みの ADR を、`person/` のどの決まりの行も `ADR-NNNN` で引いていない / `ai/` の文書の未決の節 / 1 フォルダ 16 本以上 / `AGENTS.md` の欠落 / `.github/CODEOWNERS` の欠落、または人の承認が要るパス (「変更から承認まで」の表。`humanPaths` に当たる、いまあるファイルを含む) に持ち主が付いていない (GitHub と同じく最後に当たる行を見る。`docs/person/*` は直下のファイルにしか当たらない)。**決定 (ADR) の状態**: 状態でフォルダが分かれた repo では、置き場所・履歴と `status` の一致・根拠の実在 (`.igeta.json` の `decisions.approvers` と `origin`。根拠 commit がその ADR を追加・変更していること)・承認後の本文変更・置換の対を検査する。`--base <ref>` を付けると、履歴が追記のみ・ADR と台帳の行が消えていないことも見る (PR の CI は宛先の branch を渡す)。根拠 commit を履歴から辿るので、CI の checkout は全履歴 (`fetch-depth: 0`) にする。状態のフォルダが無い repo は警告 1 件だけ。**用語集 (ADR-0020)**: 用語集が 1 本でない・5 列が無い・英語識別子の形と重複・識別子がソースに無い・ドメインの export が用語集に無い・退いた節が残る (範囲は `.igeta.json` の `glossary`。この版は警告)。旧い構成の repo は、移行を促す警告 1 件が出るだけ |
 | `npx igeta context-boundary-check` | まとまり (context) の境界 (既定 OFF、[詳細](docs/ai/handbook/explanation/07-context-boundaries.md)) | `context: A` の文書が `context: B` (A と違い shared でも B の `context-contract` でもない) の文書を depends_on・本文リンク・修飾 ID で直接参照している |
 | `npx igeta context-size [<context>]` | まとまりの量の上限 (既定 OFF、`.igeta.json` の `contextSizeLimit` 未設定なら無制限) | 指定したまとまり (省略時は全部一覧) の「自分の文書 + 参照している隣の `context-contract`」の総行数が上限を超えている |
 | `npx igeta context-files <context>` | (生成) | AI が読むべきファイル一覧を 1 行 1 パスで出す (既定は共有文書のうち `map`/`glossary`/自分の地図だけ、`--with-shared` で全部、`--json` で JSON 配列) |
@@ -363,11 +363,23 @@ ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピ�
 4. 各文書の先頭に `**Issue**:` の行を足す (Issue の URL か `未起票`)
 5. `npx igeta docs-check` で警告が 0 件になることを確かめる
 
-**用語集の列と退いた節 (ADR-0020、破壊的変更)**: 用語集 (`docs/person/design/shared/10-glossary.md`) をプロダクトに 1 つ置き、表を「用語 / 英語識別子 / まとまり / 定義 / 混同しやすい語」の 5 列にした。英語識別子はドメインクラス図の「用語の対応」から用語集へ戻し、その節と、まとまりの約束の「用語」の節を雛形から消した。この版の docs-check は列と節を見ない。既存の repo は次の 3 段で移す。
+**用語集の検査 (ADR-0020、次のメジャー版で破壊的変更)**: 用語集 (`docs/person/design/shared/10-glossary.md`) をプロダクトに 1 つ置き、表を「用語 / 英語識別子 / まとまり / 定義 / 混同しやすい語」の 5 列にした。英語識別子はドメインクラス図の「用語の対応」から用語集へ戻し、その節と、まとまりの約束の「用語」の節を雛形から消した。`docs-check` が、用語集の本数・5 列・識別子の形と重複・退いた節を見て、識別子をソースの名前と突き合わせる。PascalCase は export された型の宣言 (TS と Rust)、camelCase は語の出現 (snake・kebab の形も) を探し、逆向きにドメインの export が用語集の識別子 (と後ろに付けてよい語) にあるかを見る。この版では警告で CI は赤くならず、Igeta 1.0.0 から違反になる。init 直後 (用語集の行もコードも無い) は何も出さない。
+
+範囲は `.igeta.json` の `glossary` で変える。書かない項目は既定のまま。
+
+| 項目 | 既定 | 意味 |
+|---|---|---|
+| `source` | `["apps/*/backend/src/**", "apps/*/frontend/*/src/**"]` | 識別子を探す範囲 (`igeta expand` の展開先)。テストのファイルと `test-support/` の下は読まない |
+| `domain` | `["apps/*/backend/src/modules/*/domain/**"]` | 逆向きの照合の範囲。`[]` で逆向きを外す |
+| `exclude` | `["**/domain/ports/**", "**/domain/errors/**", "**/domain/ports.rs", "**/domain/errors.rs"]` | 逆向きから外す範囲 |
+| `suffixes` | `["Status", "Name", "Repository", "AlreadyClosedError"]` | 逆向きで用語の後ろに付けてよい語。書いた語は既定に足す |
+
+既存の repo は次の 4 段で移す。
 
 1. 用語集の表の見出しを 5 列にする。まとまりの列は `—` (全体共通) か、`ai/specs/<c>` の `<c>` と同じ slug を書く
 2. ドメインクラス図の「用語の対応」と、まとまりの約束の「用語」の行を、用語集の英語識別子とまとまりの列へ移し、2 つの節を消す
-3. 書き方 (載せる語の 3 種・識別子の形・導く名前) は、手引き (`node_modules/igeta/templates/docs/ai/handbook/how-to/01-document-taxonomy.md`) §7 の `glossary` の行に従う
+3. コードの置き場所が既定と違えば `.igeta.json` の `glossary` を書く。書き方 (載せる語の 3 種・識別子の形・導く名前) は、手引き (`node_modules/igeta/templates/docs/ai/handbook/how-to/01-document-taxonomy.md`) §7 の `glossary` の行に従う
+4. `npx igeta docs-check` で用語集の警告が 0 件になることを確かめる
 
 ## ディレクトリ構成
 

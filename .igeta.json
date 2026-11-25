@@ -16,5 +16,11 @@
         "github": "SakakitaniJunya"
       }
     ]
+  },
+  "glossary": {
+    "source": [
+      "src/**"
+    ],
+    "domain": []
   }
 }
