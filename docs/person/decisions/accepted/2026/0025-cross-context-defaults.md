@@ -4,12 +4,11 @@ title: ADR-0025 まとまりを跨ぐときの既定値
 type: adr
 kind: adr
 arc42: 9
-status: proposed
+status: accepted
 canonical: true
 owners: [eng, product]
 created: 2026-11-01
 proposed: 2026-11-01
-awaiting: CEO
 depends_on: [adr-0022-context-is-prd-slug]
 relates_to: []
 ---
@@ -36,3 +35,9 @@ relates_to: []
 | 捨てた | 矢印ごとに約束の表を持つ / 共有カーネルを既定にする (まとまりの結合が増える) |
 | 効く所 | context-relations の雛形、ai のまとまりの約束 (contract)、Feature の受入条件、後の版の逆向きの検査 |
 | 見直し | 1 枚の地図で既定から外れる矢印が半分を超えたとき |
+
+## 承認の履歴
+
+| 日付 | 事象 | 前→後 | 決めた人 | 根拠 | 根拠 commit | 本文指紋 | メモ |
+|---|---|---|---|---|---|---|---|
+| 2026-11-01 | 承認 | proposed→accepted | CEO | <https://github.com/CreaNest/Igeta/pull/47> | 1e47ae5e122955aa5e2a0de9fb914146fbbca857 | sha256:6b1112c505495419e1ab6e7084aac94fd21636dba79536d2f939c7aac06b51bf | — |

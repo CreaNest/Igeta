@@ -38,6 +38,7 @@ flowchart TB
 ## Status
 
 2026-10-22 提案。決めた人: 設計者 (eng)。`igeta scaffold` の廃止と `store-screenshots` の配布継続も、設計者が決めた。
+2026-11-10: 決定 4 の後半 (ファイル名にフォルダが言う名前を繰り返さない) は、frontend の雛形については ADR-0033 が改める (feature 名をファイル名に含める)。backend の雛形はこのまま。
 
 ## Context
 
