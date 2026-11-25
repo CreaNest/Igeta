@@ -4,12 +4,11 @@ title: ADR-0022 まとまりは PRD と 1 対 1 で、名前は PRD の slug
 type: adr
 kind: adr
 arc42: 9
-status: proposed
+status: accepted
 canonical: true
 owners: [eng, product]
 created: 2026-11-01
 proposed: 2026-11-01
-awaiting: CEO
 depends_on: [adr-0021-document-layers-person-ai]
 relates_to: [adr-0020-glossary-identifiers]
 ---
@@ -37,3 +36,9 @@ relates_to: [adr-0020-glossary-identifiers]
 | 捨てた | PRD とまとまりを別々に持ち対応表を置く (n 対 m の表が 3 つ目の持ち主になる) / フォルダ名 `PRD01-bookshelf` をそのまままとまりの名前にする (コードに番号が出る) / PRD00 に独自のまとまりを作る (shared と二重) |
 | 効く所 | Role.ts の `<p>` (当たった名前から `PRDnn-` を外した slug が context。`PRD00-overview` だけは `shared`)、用語集の「まとまり」列 (ADR-0020)、context-relations のノード ID、後の版の slug 一致の検査 |
 | 見直し | 1 つの PRD が 2 つ以上のまとまりに跨る例、または 2 つの PRD が 1 つのまとまりを共有する例が出たとき |
+
+## 承認の履歴
+
+| 日付 | 事象 | 前→後 | 決めた人 | 根拠 | 根拠 commit | 本文指紋 | メモ |
+|---|---|---|---|---|---|---|---|
+| 2026-11-01 | 承認 | proposed→accepted | CEO | <https://github.com/CreaNest/Igeta/pull/47> | 1e47ae5e122955aa5e2a0de9fb914146fbbca857 | sha256:7930c9237f7316568b615829139be73e7aa1aa7feda1100d9f10c1262222f3ce | — |
