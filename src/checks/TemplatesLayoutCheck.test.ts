@@ -24,7 +24,7 @@ function makeTemplates(paths: readonly string[]): string {
 
 const VALID = [
   '.github/p.md', 'README.md', 'docs/a.md', 'backend/README.md', 'backend/hono/a', 'backend/nestjs/a', 'backend/rust/a',
-  'frontend/admin/a', 'mobile/ios/a',
+  'frontend/admin/a', 'frontend/web/a', 'mobile/ios/a',
 ];
 
 const messagesOf = (templatesDir: string, registry?: TemplatesRegistry): string[] =>
@@ -41,7 +41,7 @@ describe('TemplatesLayoutCheck (L1〜L3)', () => {
   });
 
   it('[L3] 変種の置き場は expand の templateBaseDir と一致する', () => {
-    assert.deepEqual(TEMPLATES_REGISTRY.variants.map((item) => item.folder), ['backend/hono', 'backend/nestjs', 'backend/rust', 'frontend/admin']);
+    assert.deepEqual(TEMPLATES_REGISTRY.variants.map((item) => item.folder), ['backend/hono', 'backend/nestjs', 'backend/rust', 'frontend/admin', 'frontend/web']);
   });
 
   it('[L1] 第 1 階層の登録名 (mobile) がファイルでも、例外でなく「実体が無い」で落ちる', () => {

@@ -45,6 +45,13 @@ describe('planSteps', () => {
     assert.deepEqual(plan.steps[4]?.expectFiles, ['dist/app.js']);
   });
 
+  it('frontend-web も emulator で包まず、vite build は dist/app.js と雛形自身の dist/index.html を見る', () => {
+    const plan = planSteps('frontend-web', opts({ requireEmulator: true }));
+    assert.deepEqual(plan.steps.map((s) => s.name), ['npm ci', 'tsc --noEmit', 'vitest', 'dependency-cruiser', 'vite build']);
+    assert.equal(plan.steps[2]?.args[0], 'vitest');
+    assert.deepEqual(plan.steps[4]?.expectFiles, ['dist/app.js', 'dist/index.html']);
+  });
+
   it('install と準備は fatal、ほかは続けて全部の落ちを集める', () => {
     const fatal = planSteps('hono', opts()).steps.filter((s) => s.fatal).map((s) => s.name);
     assert.deepEqual(fatal, ['npm ci']);

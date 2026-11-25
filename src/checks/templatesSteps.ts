@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import type { TemplateVariant } from '../generators/TemplateExpandModule.js';
+import { isScreenVariant } from '../generators/TemplateExpandModule.js';
 
 /**
  * 雛形の検査の手順表。副作用の無い純関数で、変種とオプションから「何を・どの順で走らせるか」だけを返す。
@@ -79,7 +80,7 @@ function nodeSteps(variant: Exclude<TemplateVariant, 'rust'>, opts: StepPlanOpti
     ...extra,
   });
   const vitest = `npx vitest run --reporter=default --reporter=json --outputFile=${VITEST_RESULT_FILE}`;
-  const useEmulator = variant !== 'frontend' && opts.emulator;
+  const useEmulator = !isScreenVariant(variant) && opts.emulator;
   const test: Step = useEmulator
     ? emulatorStep('vitest (firestore emulator)', vitest, opts, 'vitest', ['--no-install', 'firebase'], cwd)
     : {
@@ -94,8 +95,11 @@ function nodeSteps(variant: Exclude<TemplateVariant, 'rust'>, opts: StepPlanOpti
     plain('tsc --noEmit', 'npx', ['tsc', '-p', 'tsconfig.json', '--noEmit']),
     test,
     plain('dependency-cruiser', 'npm', ['run', 'check:deps']),
-    variant === 'frontend'
-      ? plain('vite build', 'npm', ['run', 'build'], { expectFiles: ['dist/app.js'] })
+    isScreenVariant(variant)
+      ? plain('vite build', 'npm', ['run', 'build'], {
+          // web は雛形自身の index.html も成果物 (admin は配る側の HTML がある)
+          expectFiles: variant === 'frontend-web' ? ['dist/app.js', 'dist/index.html'] : ['dist/app.js'],
+        })
       : plain('npm run build', 'npm', ['run', 'build']),
   ];
 }

@@ -17,7 +17,7 @@ export class ExpandCommand extends Command {
   override readonly usage = [
     '  igeta expand <雛形の 1 単位の path> --app <name> [名前…] [--dry-run] [--root <dir>]',
     '  <path>                templates/backend/<変種>/src/{entries/__entry__,modules/__context__} か',
-    '                        templates/frontend/admin/src/features/__feature__ (印の付いたフォルダ)',
+    '                        templates/frontend/<admin|web>/src/features/__feature__ (印の付いたフォルダ)',
     '  --app <kebab>         展開先 apps/<app>/',
     '  --context <kebab>     雛形が __context__ を使うとき必須',
     '  --aggregate <kebab>   雛形が __aggregate__ を使うとき必須',

@@ -6,8 +6,11 @@ import { IGETA_ROOT } from '../core/Paths.js';
 import { insertAtMarker, markerOf, MARKER_FILES, nextSteps, registrationFor } from './TemplateRegistration.js';
 import type { TemplateVariant } from './TemplateExpandModule.js';
 
-const baseDir = (variant: TemplateVariant): string =>
-  variant === 'frontend' ? join(IGETA_ROOT, 'templates/frontend/admin') : join(IGETA_ROOT, 'templates/backend', variant);
+const baseDir = (variant: TemplateVariant): string => {
+  if (variant === 'frontend') return join(IGETA_ROOT, 'templates/frontend/admin');
+  if (variant === 'frontend-web') return join(IGETA_ROOT, 'templates/frontend/web');
+  return join(IGETA_ROOT, 'templates/backend', variant);
+};
 
 const count = (text: string, needle: string): number => text.split('\n').filter((row) => row.trim() === needle).length;
 
@@ -23,7 +26,8 @@ describe('TemplateRegistration: 雛形の目印', () => {
   it('登録の表が書き込む先は、すべて目印の表にある', () => {
     const known = new Set(MARKER_FILES.flatMap((m) => m.kinds.map((k) => `${m.variant} ${m.file} ${k}`)));
     const cases: Array<[TemplateVariant, 'entry' | 'module' | 'feature']> = [
-      ['hono', 'module'], ['hono', 'entry'], ['nestjs', 'entry'], ['rust', 'module'], ['rust', 'entry'], ['frontend', 'feature'],
+      ['hono', 'module'], ['hono', 'entry'], ['nestjs', 'entry'], ['rust', 'module'], ['rust', 'entry'],
+      ['frontend', 'feature'], ['frontend-web', 'feature'],
     ];
     for (const [variant, unit] of cases) {
       const edits = registrationFor(variant, unit, { context: 'sample', entry: 'probe', feature: 'samples' }, true);
@@ -60,6 +64,11 @@ describe('TemplateRegistration: 登録の行', () => {
 
   it('frontend は import と route', () => {
     const lines = registrationFor('frontend', 'feature', { feature: 'samples' }, true).flatMap((e) => e.lines);
+    assert.deepEqual(lines, ["import { SamplesScreen } from '@/features/samples';", "{ path: '/samples', screen: SamplesScreen },"]);
+  });
+
+  it('frontend-web も import と route (登録の行は admin と同じ)', () => {
+    const lines = registrationFor('frontend-web', 'feature', { feature: 'samples' }, true).flatMap((e) => e.lines);
     assert.deepEqual(lines, ["import { SamplesScreen } from '@/features/samples';", "{ path: '/samples', screen: SamplesScreen },"]);
   });
 

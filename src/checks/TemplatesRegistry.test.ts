@@ -9,13 +9,14 @@ import { VARIANT_FOLDERS, templateBaseDir } from '../generators/TemplateExpandMo
 import { TEMPLATES_REGISTRY } from './TemplatesRegistry.js';
 
 describe('templates/ の変種の置き場', () => {
-  it('登録の置き場は従来の対応のとおり (backend/<変種>、frontend/admin) で、VARIANT_FOLDERS と一致する', () => {
+  it('登録の置き場は従来の対応のとおり (backend/<変種>、frontend/admin・frontend/web) で、VARIANT_FOLDERS と一致する', () => {
     const registered = TEMPLATES_REGISTRY.variants.map((item) => [item.variant, item.folder]);
     assert.deepEqual(registered, [
       ['hono', 'backend/hono'],
       ['nestjs', 'backend/nestjs'],
       ['rust', 'backend/rust'],
       ['frontend', 'frontend/admin'],
+      ['frontend-web', 'frontend/web'],
     ]);
     for (const item of TEMPLATES_REGISTRY.variants) assert.equal(item.folder, VARIANT_FOLDERS[item.variant]);
   });

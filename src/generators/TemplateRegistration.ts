@@ -30,6 +30,7 @@ export const MARKER_FILES: ReadonlyArray<{
   { variant: 'rust', file: 'src/modules/mod.rs', kinds: ['mod'] },
   { variant: 'rust', file: 'src/main.rs', kinds: ['verify', 'module', 'entry'] },
   { variant: 'frontend', file: 'src/app/routes.ts', kinds: ['import', 'route'] },
+  { variant: 'frontend-web', file: 'src/app/routes.ts', kinds: ['import', 'route'] },
 ];
 
 export interface RegistrationNames {
@@ -104,7 +105,7 @@ export function registrationFor(
     }
   }
 
-  if (variant === 'frontend' && unit === 'feature' && feature !== undefined) {
+  if ((variant === 'frontend' || variant === 'frontend-web') && unit === 'feature' && feature !== undefined) {
     add('src/app/routes.ts', 'import', [`import { ${toPascal(feature)}Screen } from '@/features/${feature}';`]);
     add('src/app/routes.ts', 'route', [`{ path: '/${feature}', screen: ${toPascal(feature)}Screen },`]);
   }
