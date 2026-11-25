@@ -12,6 +12,7 @@ import { IGETA_ROOT } from '../core/Paths.js';
 import type { Violation } from '../core/Report.js';
 import { DocGraphCheck } from './DocGraphCheck.js';
 import { DocsCheck } from './DocsCheck.js';
+import { GLOSSARY_PATH, glossaryDoc } from './glossaryDoc.test-support.js';
 import {
   LEGACY_LAYOUT_MESSAGE,
   LEGACY_LAYOUT_VIOLATION_FROM_MAJOR,
@@ -368,6 +369,8 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
         const target = makeRoot();
         write(target, 'docs/person/requirements/01-requirements.md', '---\nid: requirements\nkind: requirements\narc42: 1\n---\n\n# 要件\n');
         write(target, 'docs/ai/handbook/how-to/01-setup.md', '---\nid: setup\nkind: guide\n---\n\n# 手引き\n');
+        // 用語集はプロダクトに 1 本 (テスト仕様 16 の GL1。TST-117)
+        write(target, GLOSSARY_PATH, glossaryDoc());
         write(target, 'AGENTS.md', '# AGENTS.md\n\n決まりは docs/person/、作り方は docs/ai/ を読む。\n');
         // 人の承認が要るパス (ADR-0008 決定 1) の全部に持ち主を付ける (`init` が置く CODEOWNERS と同じ 10 行)
         write(

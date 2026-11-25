@@ -13,6 +13,7 @@ import { IGETA_ROOT } from '../core/Paths.js';
 import type { Violation } from '../core/Report.js';
 import { DocGraphCheck } from './DocGraphCheck.js';
 import { DocsCheck } from './DocsCheck.js';
+import { GLOSSARY_PATH, glossaryDoc } from './glossaryDoc.test-support.js';
 import { LEGACY_LAYOUT_MESSAGE } from './RoleBoundaryCheck.js';
 
 const workspaces: string[] = [];
@@ -50,6 +51,8 @@ async function makeV4Root(): Promise<string> {
   const root = makeRoot();
   write(root, 'docs/person/requirements/01-requirements.md', doc('requirements', ['arc42: 1'], 'requirements'));
   write(root, 'docs/person/design/shared/00-map.md', doc('map', [], 'map'));
+  // 用語集はプロダクトに 1 本 (テスト仕様 16 の GL1。TST-117)
+  write(root, GLOSSARY_PATH, glossaryDoc());
   write(root, 'docs/ai/handbook/how-to/01-setup.md', doc('guide', [], 'setup'));
   write(root, 'docs/ai/handbook/explanation/01-why.md', doc('explanation', [], 'why'));
   write(root, 'AGENTS.md', '# AGENTS.md\n\n決まりは docs/person/、作り方は docs/ai/ を読む。\n');
