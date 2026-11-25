@@ -14,6 +14,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { globCanMatchUnder, validateGlob } from '../gate/PathGlob.js';
 import { ROLE_FOLDERS } from '../gate/RoleFolders.js';
+import type { GlossarySettings } from './GlossaryConfig.js';
+import { parseGlossarySettings } from './GlossaryConfig.js';
 import type { Violation } from './Report.js';
 import type { TraceSettings } from './trace/TraceConfig.js';
 
@@ -85,6 +87,10 @@ export interface IgetaConfig {
   readonly trace: TraceSettings;
   /** trace の節の誤り。ほかの設定を無効にせず、TraceCheck だけが cannot-check にする。誤りが無ければ無い */
   readonly traceProblem?: Violation;
+  /** 用語集の検査 (GlossaryCheck) の範囲。書いてない項目の既定値は core/GlossaryConfig.ts が足す (ADR-0020 決定 6) */
+  readonly glossary: GlossarySettings;
+  /** glossary の節の誤り。ほかの設定を無効にせず、GlossaryCheck だけが cannot-check にする。誤りが無ければ無い */
+  readonly glossaryProblem?: Violation;
 }
 
 export const DEFAULT_IGETA_CONFIG: IgetaConfig = {
@@ -96,6 +102,7 @@ export const DEFAULT_IGETA_CONFIG: IgetaConfig = {
   nonDocPaths: [],
   decisions: { approvers: [], staleDays: DEFAULT_STALE_DAYS },
   trace: {},
+  glossary: {},
 };
 
 export type LoadIgetaConfigResult = { readonly config: IgetaConfig } | { readonly violation: Violation };
@@ -336,6 +343,10 @@ export function parseIgetaConfig(text: string, path: string): LoadIgetaConfigRes
 
   const trace = parseTraceSettings(record['trace'], path);
   const traceFields = 'violation' in trace ? { trace: {}, traceProblem: trace.violation } : { trace: trace.settings };
+  const glossary = parseGlossarySettings(record['glossary'], path);
+  const glossaryFields = 'violation' in glossary ? { glossary: {}, glossaryProblem: glossary.violation } : { glossary: glossary.settings };
 
-  return { config: { sharedKinds, contextSizeLimit, coverageExemptions, reagreementRules, humanPaths, nonDocPaths, decisions, ...traceFields } };
+  return {
+    config: { sharedKinds, contextSizeLimit, coverageExemptions, reagreementRules, humanPaths, nonDocPaths, decisions, ...traceFields, ...glossaryFields },
+  };
 }

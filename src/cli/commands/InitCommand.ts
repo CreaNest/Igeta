@@ -1,6 +1,6 @@
 // 新しい repo の骨格を置く。Spec: docs/ai/specs/shared/tests/06-init-scaffold.md の I1〜I11。
 //
-// 置くもの (I1): .igeta-version / docs/README.md (入口の 3 行と索引の区間) / 人の文書 3 本 (地図・要件・決定台帳。雛形から) /
+// 置くもの (I1): .igeta-version / docs/README.md (入口の 3 行と索引の区間) / 人の文書 4 本 (地図・用語集・要件・決定台帳。雛形から) /
 // docs/person/decisions/README.md / markdownlint の設定 2 本 / AGENTS.md と .github/CODEOWNERS (ApprovalFilesModule) /
 // package.json の scripts と依存。置いた後に索引を生成する。
 // 何も書かずに終わる場合: --owner が無い・形が違う (I5) / docs/ に README.md 以外の文書がある (I6) /
@@ -62,6 +62,7 @@ const DOCS_README = [
 /** 雛形から置く文書 (templates/docs/ と docs/ は同じ階層。I3)。実装順序の文書は置かない (上流の文書がまだ無い) */
 const TEMPLATE_DOCS: readonly string[] = [
   'person/design/shared/00-map.md',
+  'person/design/shared/10-glossary.md',
   'person/requirements/01-requirements.md',
   'person/decisions/01-decisions.md',
   'person/decisions/README.md',
@@ -204,7 +205,7 @@ function approversFile(targetRoot: string, owner: string): readonly PlannedFile[
   return [{ relPath: '.igeta.json', content: `${JSON.stringify({ decisions: { approvers: [{ name: owner, github }] } }, null, 2)}\n` }];
 }
 
-/** 人の文書 3 本と decisions/README.md を、雛形から作る (I3) */
+/** 人の文書 4 本と decisions/README.md を、雛形から作る (I3) */
 function templateDocs(igetaRoot: string): readonly PlannedFile[] {
   const created = today();
   const filled = TEMPLATE_DOCS.map((relPath) => {

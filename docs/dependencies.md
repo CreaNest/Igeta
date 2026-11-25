@@ -202,6 +202,8 @@ graph LR
   class test-frontend-tanstack-query design
   test-frontend-zustand-store["テスト仕様 — frontend の画面より長く生きる状態を zustand の store に置く (状態の置き場の表・store の置き場・規則 Z1〜Z8) (draft)"]
   class test-frontend-zustand-store design
+  test-glossary["テスト仕様 — 用語集の英語識別子とコードの突き合わせ (GlossaryCheck) (draft)"]
+  class test-glossary design
   test-init-scaffold["テスト仕様 — 新しい repo の骨格 (init・雛形・手引きの突き合わせ) (draft)"]
   class test-init-scaffold design
   test-persistence-library["テスト仕様 — DB 層ライブラリ (@igeta/persistence) (draft)"]
@@ -309,6 +311,7 @@ graph LR
   adr-0030-frontend-logic-out-of-ui ==> test-frontend-react-lint
   adr-0031-frontend-fetch-with-tanstack-query ==> test-frontend-tanstack-query
   adr-0032-frontend-long-lived-state-with-zustand ==> test-frontend-zustand-store
+  adr-0020-glossary-identifiers ==> test-glossary
   adr-0005-enforcement-rollout-and-canonical-sync ==> test-init-scaffold
   adr-0008-human-approval-scope ==> test-init-scaffold
   adr-0012-persistence-library ==> test-persistence-library
@@ -438,6 +441,7 @@ graph LR
   test-frontend-tanstack-query -.- test-frontend-logic-out-of-ui
   test-frontend-tanstack-query -.- test-frontend-react-lint
   test-frontend-tanstack-query -.- test-frontend-zustand-store
+  test-glossary -.- test-init-scaffold
   test-init-scaffold -.- adr-0009-kind-placement
   test-init-scaffold -.- test-doc-graph
   test-person-diagram -.- test-person-form
@@ -519,6 +523,7 @@ graph LR
 - **test-frontend-react-lint** _(draft)_ — [テスト仕様 — frontend の見た目を絞る ESLint の react の設定 (規則 F1〜F11・掛ける file・書き起こし)](ai/specs/frontend/tests/02-react-lint.md)
 - **test-frontend-tanstack-query** _(draft)_ — [テスト仕様 — frontend の取得を TanStack Query に置き換える (状態の写し方・既定・鍵・Provider)](ai/specs/frontend/tests/04-tanstack-query.md)
 - **test-frontend-zustand-store** _(draft)_ — [テスト仕様 — frontend の画面より長く生きる状態を zustand の store に置く (状態の置き場の表・store の置き場・規則 Z1〜Z8)](ai/specs/frontend/tests/05-zustand-store.md)
+- **test-glossary** _(draft)_ — [テスト仕様 — 用語集の英語識別子とコードの突き合わせ (GlossaryCheck)](ai/specs/shared/tests/16-glossary.md)
 - **test-init-scaffold** _(draft)_ — [テスト仕様 — 新しい repo の骨格 (init・雛形・手引きの突き合わせ)](ai/specs/shared/tests/06-init-scaffold.md)
 - **test-persistence-library** _(draft)_ — [テスト仕様 — DB 層ライブラリ (@igeta/persistence)](ai/specs/shared/tests/09-persistence-library.md)
 - **test-person-diagram** _(draft)_ — [テスト仕様 — 人の文書の冒頭の図 (PersonFormCheck の図種と位置)](ai/specs/shared/tests/08-person-diagram.md)

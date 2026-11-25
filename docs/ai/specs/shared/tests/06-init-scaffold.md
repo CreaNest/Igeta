@@ -31,9 +31,9 @@ relates_to: [adr-0009-kind-placement, test-doc-graph]
 
 | # | 規則 |
 |---|---|
-| I1 | `igeta init --owner <持ち主>` が置くもの: `.igeta-version` / `docs/README.md` (入口の 3 行と索引の区間) / `docs/person/design/shared/00-map.md` / `docs/person/requirements/01-requirements.md` / `docs/person/decisions/01-decisions.md` / `docs/person/decisions/README.md` / `AGENTS.md` / `.github/CODEOWNERS` / `.igeta.json` (`--owner` が `@user` の形で、ファイルが無いときだけ。I15) / markdownlint の設定 2 本 / `package.json` の scripts と依存。索引は `init` が生成する |
+| I1 | `igeta init --owner <持ち主>` が置くもの: `.igeta-version` / `docs/README.md` (入口の 3 行と索引の区間) / `docs/person/design/shared/00-map.md` / `docs/person/design/shared/10-glossary.md` / `docs/person/requirements/01-requirements.md` / `docs/person/decisions/01-decisions.md` / `docs/person/decisions/README.md` / `AGENTS.md` / `.github/CODEOWNERS` / `.igeta.json` (`--owner` が `@user` の形で、ファイルが無いときだけ。I15) / markdownlint の設定 2 本 / `package.json` の scripts と依存。索引は `init` が生成する |
 | I2 | 置いた直後の repo で、`docs-check` と `template-check --require-kind --require-human-review` が違反 0 件・警告 0 件 |
-| I3 | 人の文書 3 本は雛形から作る (節の構成は雛形のまま)。記入例の行は置かず、要件に最初の業務要件の行 (番号 001) を 1 行だけ、状態 `未決` で置く (決定台帳の一覧に 1 件出る)。地図の入口は要件と決定台帳を指す。雛形の `depends_on`・`relates_to` のうち、置いていない文書を指すものは外す。実装順序の文書は置かない (上流の文書がまだ無い。設計を始めるときに雛形から作る) |
+| I3 | 人の文書 4 本 (地図・用語集・要件・決定台帳) は雛形から作る (節の構成は雛形のまま)。用語集は表を空で置く。記入例の行は置かず、要件に最初の業務要件の行 (番号 001) を 1 行だけ、状態 `未決` で置く (決定台帳の一覧に 1 件出る)。地図の入口は要件と決定台帳を指す。雛形の `depends_on`・`relates_to` のうち、置いていない文書を指すものは外す。実装順序の文書は置かない (上流の文書がまだ無い。設計を始めるときに雛形から作る) |
 | I4 | 新しい構成では、決定台帳 (kind: decision-log) は DEC・OPEN の行が 0 件でも違反にしない (旧い構成の検査は変えない) |
 | I5 | `--owner` は必須。形は `@user`・`@org/team`・メールアドレス。無い・形が違えば、何も書かずに終わる |
 | I6 | docs/ の下に README.md 以外の文書 (`.md`) が 1 本でもある repo では、何も書かずに、移行の案内を出して終わる (I7 より先に見る)。案内の文は「旧い docs がある repo は、新しい構成にしてから使う。`igeta docs-migrate` を実行する」 |
