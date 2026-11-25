@@ -45,9 +45,9 @@ describe('planSteps', () => {
     assert.deepEqual(plan.steps[4]?.expectFiles, ['dist/app.js']);
   });
 
-  it('frontend-web も emulator で包まず、vite build は dist/app.js と雛形自身の dist/index.html を見る (lockfile が無い間は npm install)', () => {
+  it('frontend-web も emulator で包まず、vite build は dist/app.js と雛形自身の dist/index.html を見る', () => {
     const plan = planSteps('frontend-web', opts({ requireEmulator: true }));
-    assert.deepEqual(plan.steps.map((s) => s.name), ['npm install', 'tsc --noEmit', 'vitest', 'dependency-cruiser', 'vite build']);
+    assert.deepEqual(plan.steps.map((s) => s.name), ['npm ci', 'tsc --noEmit', 'vitest', 'dependency-cruiser', 'vite build']);
     assert.equal(plan.steps[2]?.args[0], 'vitest');
     assert.deepEqual(plan.steps[4]?.expectFiles, ['dist/app.js', 'dist/index.html']);
   });

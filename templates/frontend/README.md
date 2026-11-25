@@ -16,7 +16,7 @@
 | API のパス | `/admin/api/…` | `/api/…` |
 | 描画の入口 | 配る側の HTML が `dist/app.js` を読み込む | 雛形自身の `index.html` (成果物に `dist/index.html` も出る) |
 | 入力欄の値の読み方 | `bind-field.ts` (s-\* はプロパティを読む) | 素の `input` の `onChange` (bind-field は置かない) |
-| web だけ無い物 | — | `app-bridge`・`fake-app-bridge`・`polaris.ts` (見出しの探索)・`bind-field`・package-lock.json (npm 環境で生成して npm ci に戻すまでの間) |
+| web だけ無い物 | — | `app-bridge`・`fake-app-bridge`・`polaris.ts` (見出しの探索)・`bind-field` |
 
 以下 (置き場・印・木・層の決まり・見本・書き方・テスト) は 2 種類に共通の形を、admin の木で説明する。web の木は上の表の差分だけ違う (ファイル構成・層の向き・目印は同じ)。
 

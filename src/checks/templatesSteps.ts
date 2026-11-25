@@ -91,10 +91,7 @@ function nodeSteps(variant: Exclude<TemplateVariant, 'rust'>, opts: StepPlanOpti
         kind: 'vitest',
       };
   return [
-    // frontend-web は package-lock.json が無い (npm 環境で生成してから npm ci に戻す)。それまでは install で入れる
-    variant === 'frontend-web'
-      ? plain('npm install', 'npm', ['install', '--no-audit', '--no-fund'], { fatal: true })
-      : plain('npm ci', 'npm', ['ci', '--no-audit', '--no-fund'], { fatal: true }),
+    plain('npm ci', 'npm', ['ci', '--no-audit', '--no-fund'], { fatal: true }),
     plain('tsc --noEmit', 'npx', ['tsc', '-p', 'tsconfig.json', '--noEmit']),
     test,
     plain('dependency-cruiser', 'npm', ['run', 'check:deps']),
