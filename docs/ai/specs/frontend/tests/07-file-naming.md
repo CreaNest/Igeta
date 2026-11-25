@@ -32,7 +32,7 @@ relates_to: [test-frontend-logic-out-of-ui, test-frontend-react-lint, test-front
 
 | # | 規則 | 止める物 |
 |---|---|---|
-| N1 | ファイル名は `<概念>-<役割>` の kebab-case。概念 = feature 名か shared の部品の主語、役割 = そのファイルが何かを言う名詞 (08 の 1 節の語)。役割だけの名前 (`screen.ts`・`views.tsx`・`entry.tsx`・`types.ts`・`utils.ts`) と概念だけの名前は作らない。例外は公開面の `index.ts` と起動の `main.tsx` だけ | 08 (`-` の有無と禁じる語は機械、語の意味は人) |
+| N1 | ファイル名は `<概念>-<役割>` の kebab-case。概念 = feature 名か shared の部品の主語、役割 = そのファイルが何かを言う名詞 (08 の 1 節の語)。役割だけの名前 (`screen.ts`・`views.tsx`・`entry.tsx`・`types.ts`・`utils.ts`) と概念だけの名前は作らない。例外は公開面の `index.ts` と起動の `main.tsx` だけ。ADR-0036 が承認されたら、概念は副概念のフォルダ名でもよく、例外に next の `server.ts` と Next の決まりのファイルが加わる (検査仕様 12 の N9〜N12) | 08 (`-` の有無と禁じる語は機械、語の意味は人) |
 | N2 | hook のファイルは `use-<概念>-<役割>.ts` で、同じ名前の hook を 1 つだけ export する (`use-order-lines-list.ts` → `useOrderLinesList`)。`use` で始まる関数は `use-` のファイル以外から export しない。例外は Provider とそれを読む hook の対 (`api-provider.tsx` が `ApiProvider` と `useApi` を出す) と、store とそれを読む hook の対 (`<x>-store.ts`。05) | 08 |
 | N3 | 部品のファイルは kebab-case、export は同じ語の PascalCase (`order-lines-row.tsx` → `OrderLinesRow`)。1 ファイルが公開する部品は 1 つ | 08 |
 | N4 | テストは対象の隣に、同じ基底名 + `.spec.ts` か `.spec.tsx`。1 本の spec は 1 つのファイルだけを裁く | 08 (隣接)、人 (裁く範囲) |
