@@ -62,29 +62,27 @@ components:
     typography: "{typography.label-md}"
     rounded: "{rounded.md}"
     padding: 12px
-    minHeight: 44px
+    height: 44px
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
     textColor: "{colors.on-primary}"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.primary}"
-    borderColor: "{colors.outline}"
     typography: "{typography.label-md}"
     rounded: "{rounded.md}"
     padding: 12px
-    minHeight: 44px
+    height: 44px
   button-secondary-hover:
     backgroundColor: "{colors.surface-hover}"
     textColor: "{colors.primary}"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
-    borderColor: "{colors.outline}"
     typography: "{typography.body-md}"
     rounded: "{rounded.sm}"
     padding: 12px
-    minHeight: 44px
+    height: 44px
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -94,6 +92,9 @@ components:
     backgroundColor: "{colors.background}"
     textColor: "{colors.on-surface}"
     typography: "{typography.body-md}"
+  divider:
+    backgroundColor: "{colors.outline}"
+    height: 1px
   caption:
     backgroundColor: "{colors.background}"
     textColor: "{colors.secondary}"
@@ -127,7 +128,7 @@ components:
 | `on-surface` | #1A1A1A | 本文 | `background` と 15.96:1 |
 | `background` | #F5F5F5 | ページの地 | `secondary` と 6.42:1 |
 | `secondary` | #595959 | 補足・キャプション | `surface` と 7.00:1 |
-| `outline` | #767676 | 入力欄と副ボタンの境界 | `surface` と 4.54:1、`background` と 4.17:1 (境界は 3:1 で足りる) |
+| `outline` | #767676 | 入力欄と副ボタンの境界・区切り線 | `surface` と 4.54:1、`background` と 4.17:1 (境界は 3:1 で足りる) |
 
 - 本文は真っ黒 (#000000) にせず、`on-surface` を使う
 - 成功・警告・エラーの色は製品が足す。足すときも 4.5:1 を計算で確かめる
@@ -135,8 +136,9 @@ components:
 
 ## Typography
 
-本文は 16px、最小は 14px にする。見出しは 3 段で、太さは 400・600・700 の 3 つだけ使う。
+本文は 16px にする。見出しは 3 段で、太さは 400・600・700 の 3 つだけ使う。
 
+- **文字の最小サイズ**: 14px。これより小さい文字は使わない
 - `headline-lg` (32px) はページの見出しに 1 つだけ置く
 - `headline-md` (24px) は節、`headline-sm` (20px) は小節に使う
 - `body-md` (16px) は本文、`body-sm` (14px) は補足だけに使う
@@ -175,13 +177,16 @@ components:
 
 ## Components
 
-部品の値は frontmatter の `components` が正本。押せる部品は `minHeight: 44px` を持つ。
+部品の値は frontmatter の `components` が正本。押せる部品は `height: 44px` を持つ。44px は最小値で、文字が複数行になるときは高さを伸ばしてよい。
 
 - **ボタン** — `button-primary` は 1 画面の主な操作に 1 つだけ。他は `button-secondary`。hover は `-hover` の値に替える
 - **入力欄** — `input`。ラベルを入力欄の上に置き、`label` 要素と結び付ける。誤りは文字と印で示し、境界の色だけで示さない
 - **カード** — `card`。押せるカードは全体を 1 つのリンクにし、hover で影を 1 段強くする
 - **ページ** — `page`。地は `background`、本文は `on-surface`
 - **補足** — `caption`。日付や件数などの付け足しだけに使う
+- **区切り線** — `divider`。`outline` の 1px の線で、節や行を分ける
+
+境界の色は `outline` を使う。副ボタンと入力欄は `outline` の 1px の線で囲む。
 
 focus は `primary` の 2px の輪を 2px 離して描く (`outline: 2px solid; outline-offset: 2px`)。
 
@@ -204,6 +209,8 @@ focus は `primary` の 2px の輪を 2px 離して描く (`outline: 2px solid; 
 ## Responsive
 
 スマホ幅を先に作り、広い幅へ足していく。
+
+- **崩さない最小の画面幅**: 360px。これより狭い幅は保証しない
 
 | 幅 | 段組み | ページの左右の余白 |
 |---|---|---|
