@@ -38,7 +38,7 @@ export const HANDBOOK_BODY_HASHES: ReadonlyMap<string, readonly string[]> = new 
       'ecb7182e3c99a7c199b57ad8b45c0ff04340f4de39890dafc8ef1ffd756f5908',
     ],
   ],
-  // human-review: v0.3.0・v0.4.0・v0.5.0 と、v0.5.0 の後の変更 (HEAD, 未リリース。決定の承認の節を足した)
+  // human-review: v0.3.0・v0.4.0・v0.5.0・v0.6.0 (決定の承認の節を足した) と、v0.6.0 の後の変更 (HEAD, 未リリース。PRD の TBD の関門を足した)
   [
     'human-review',
     [
@@ -46,6 +46,7 @@ export const HANDBOOK_BODY_HASHES: ReadonlyMap<string, readonly string[]> = new 
       '4c2e66498a489fb1239a936787c609ba22a1838553e54ce1d64e2f34e5b07e8a',
       '9094f4c8eab950e5b6e8e02a2c4b1dea31c60510954e8143f774b351fee07a9e',
       'c2932acc196bde173181e2c926267d355706d14352f5ae120159685e4dd14c9f',
+      'f5e7a250540a04877474df277667ea3cb971f7a76469ccdb83af1da859ced656',
     ],
   ],
   // provenance-workflow: v0.3.0・v0.4.0 (同じ本文)・v0.5.0

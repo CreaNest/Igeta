@@ -84,6 +84,12 @@ const FINAL_STATUSES = new Set(['fixed', 'accepted']);
 // `DEC-20260917-02`/`OPEN-20260917-02` — 移行元案件の旧 ID 形式の原文引用 — の先頭 3 桁を実在の
 // 3 桁 ID に部分一致させない。03-audience-layers.md §7)。
 const OPEN_ID_RE = /OPEN-\d{3}(?!\d)(?!-\d)/;
+// PRD の TBD 一覧の未決 (テスト仕様 03 の T1〜T3)。数字の扱いは OPEN_ID_RE と同じ理由で揃える。
+const PRD_KINDS = new Set(['prd', 'prd-overview']);
+const TBD_ID = 'TBD-\\d{3}(?!\\d)(?!-\\d)';
+const OWN_TBD_RE = new RegExp(`(?<!\\/)${TBD_ID}`);
+const PRD_TBD_REF_RE = new RegExp(`([a-z][a-z0-9-]*)\\/(${TBD_ID})`, 'g');
+const TBD_REF_RE = new RegExp(`(?:([a-z][a-z0-9-]*)\\/)?(${TBD_ID})`);
 
 /**
  * 「他ファイルの ID は修飾 ID で参照する」違反のうち、定義元が 1 件に一意に決まるもの (=機械的に
@@ -557,6 +563,28 @@ function buildIdHomes(resolved: readonly ResolvedDoc[]): ReadonlyMap<string, rea
   return idHomes;
 }
 
+/**
+ * PRD (prd・prd-overview) の修飾 ID の頭 (frontmatter id、無ければファイル名) ごとに、表の行頭で定義した TBD-nnn を集める。
+ * TBD は雛形の接頭辞に無いことがあるので、idHomes とは別に PRD だけから集める。
+ */
+function buildPrdTbds(
+  resolved: readonly ResolvedDoc[],
+  relPathToId: ReadonlyMap<string, string>,
+): ReadonlyMap<string, ReadonlySet<string>> {
+  const prdTbds = new Map<string, ReadonlySet<string>>();
+  for (const doc of resolved) {
+    if (!PRD_KINDS.has(doc.kind)) continue;
+    prdTbds.set(qualifierFor(doc.relPath, relPathToId), new Set(collectRowDefinedTokens(doc.lines, 'TBD')));
+  }
+  return prdTbds;
+}
+
+/** 決定の帰属・仮置きの検査が引く ID の定義元。homes は全 kind の接頭辞、prdTbds は PRD の TBD。 */
+interface IdIndex {
+  readonly homes: ReadonlyMap<string, readonly string[]>;
+  readonly prdTbds: ReadonlyMap<string, ReadonlySet<string>>;
+}
+
 /** 「他ファイルの REQ を参照するときは <doc-id>/REQ-nnn」を検査する正規表現。 */
 function buildQualifiedIdRegex(prefixes: readonly string[]): RegExp | null {
   const unique = [...new Set(prefixes)];
@@ -699,9 +727,59 @@ function checkAcceptedGate(doc: ResolvedDoc, kinds: readonly LineKind[], add: Ad
   }
 }
 
+/**
+ * PRD の TBD の関門 (TG1・TG2)。確定の PRD に自分の TBD が残る行と、確定の文書が PRD の TBD を修飾 ID で指す行を
+ * 違反にする。TG1 は修飾の無い語、TG2 は修飾つきの語だけを見るので、同じ語で二重に出ない。各関門は 1 行に 1 件。
+ */
+function checkTbdGate(doc: ResolvedDoc, prdTbds: ReadonlyMap<string, ReadonlySet<string>>, add: AddViolation): void {
+  const status = scalar(doc.meta.data, 'status');
+  if (status === undefined || !FINAL_STATUSES.has(status)) return;
+  const isPrd = PRD_KINDS.has(doc.kind);
+  for (let i = doc.meta.bodyStart; i < doc.lines.length; i += 1) {
+    if (doc.kinds[i] !== 'body') continue;
+    const line = doc.lines[i] ?? '';
+    const ownTbd = isPrd ? line.match(OWN_TBD_RE)?.[0] : undefined;
+    if (ownTbd !== undefined) {
+      add(i + 1, `status: ${status} だが ${ownTbd} が残っている (未決の関門。TBD を解いてから確定にする)`);
+    }
+    // PRD に解けない修飾は PRD の未決と言えないので見ない (解けるかの検査は、TBD が雛形の接頭辞にあれば修飾 ID の検査が持つ)
+    const prdRef = [...line.matchAll(PRD_TBD_REF_RE)].find((matched) => prdTbds.has(matched[1] ?? ''))?.[0];
+    if (prdRef !== undefined) add(i + 1, `status: ${status} だが ${prdRef} を参照している (未決の関門)`);
+  }
+}
+
+/**
+ * 「仮置き」の行が PRD の TBD を指しているかを、行の最初の TBD の語で判定する。修飾の無い語は、その行の文書が
+ * PRD で、同じ文書の表の行頭にあるときだけ実在とみなす。
+ */
+function findTentativeTbd(
+  doc: ResolvedDoc,
+  line: string,
+  prdTbds: ReadonlyMap<string, ReadonlySet<string>>,
+): { readonly kind: 'none' } | { readonly kind: 'found'; readonly ref: string; readonly exists: boolean } {
+  const matched = TBD_REF_RE.exec(line);
+  if (matched === null) return { kind: 'none' };
+  const prdId = matched[1];
+  const token = matched[2] ?? '';
+  if (prdId !== undefined) return { kind: 'found', ref: matched[0], exists: prdTbds.get(prdId)?.has(token) ?? false };
+  const isOwnPrdTbd = PRD_KINDS.has(doc.kind) && collectRowDefinedTokens(doc.lines, 'TBD').includes(token);
+  return { kind: 'found', ref: token, exists: isOwnPrdTbd };
+}
+
+/** 「仮置き」の行の帰属の問題を返す。決定台帳の OPEN-nnn か、PRD に実在する TBD-nnn を指していれば空。 */
+function tentativeProblems(doc: ResolvedDoc, line: string, ids: IdIndex): readonly string[] {
+  const open = line.match(OPEN_ID_RE)?.[0];
+  if (open !== undefined) return ids.homes.has(open) ? [] : [`${open} が決定台帳に無い`];
+  const tbd = findTentativeTbd(doc, line, ids.prdTbds);
+  if (tbd.kind === 'none') {
+    return [`「${TENTATIVE_MARK}」に OPEN-nnn の参照が無い (PRD を持つ repo は PRD の TBD-nnn でもよい): ${line.trim()}`];
+  }
+  return tbd.exists ? [] : [`${tbd.ref} が PRD に無い`];
+}
+
 function checkDecisionAttribution(
   doc: ResolvedDoc,
-  idHomes: ReadonlyMap<string, readonly string[]>,
+  ids: IdIndex,
   patterns: readonly RegExp[],
   relatedRange: readonly [number, number],
   kinds: readonly LineKind[],
@@ -726,18 +804,13 @@ function checkDecisionAttribution(
       const dec = line.match(/DEC-\d{3}(?!\d)(?!-\d)/)?.[0];
       if (dec === undefined) {
         add(i + 1, `決定の帰属を主張しているが DEC-nnn の参照が無い: ${line.trim()}`);
-      } else if (!idHomes.has(dec)) {
+      } else if (!ids.homes.has(dec)) {
         add(i + 1, `${dec} が決定台帳に無い`);
       }
     }
 
     if (hasLiveOccurrence(line, TENTATIVE_MARK)) {
-      const open = line.match(OPEN_ID_RE)?.[0];
-      if (open === undefined) {
-        add(i + 1, `「${TENTATIVE_MARK}」に OPEN-nnn の参照が無い: ${line.trim()}`);
-      } else if (!idHomes.has(open)) {
-        add(i + 1, `${open} が決定台帳に無い`);
-      }
+      for (const message of tentativeProblems(doc, line, ids)) add(i + 1, message);
     }
   }
 }
@@ -969,7 +1042,7 @@ export class DocTemplateCheck implements Check {
   }
 
   /**
-   * 人間レビュー層の横断検査。①地図の網羅 ②決定の帰属 ③仮置きの OPEN 参照 ④修飾 ID。
+   * 人間レビュー層の横断検査。①地図の網羅 ②決定の帰属 ③仮置きの OPEN・PRD の TBD 参照 ④修飾 ID ⑤未決の関門 (OPEN・PRD の TBD)。
    * kind 解決が終わった doc の一覧 (resolved) だけを対象にする — 未管理 doc の本文までは追わない。
    */
   #analyzeHumanReviewLayer(
@@ -1066,9 +1139,10 @@ export class DocTemplateCheck implements Check {
       }
     }
 
-    // ②③ 決定の帰属・仮置きの OPEN 参照、④ 修飾 ID。いずれも DEC-nnn/OPEN-nnn/REQ-nnn 等の
-    // 定義元 (idHomes) を全 doc から作ってから判定する
+    // ②③ 決定の帰属・仮置きの OPEN・PRD の TBD 参照、④ 修飾 ID、⑤ 未決の関門。いずれも DEC-nnn/OPEN-nnn/REQ-nnn 等の
+    // 定義元 (idHomes・prdTbds) を全 doc から作ってから判定する
     const idHomes = buildIdHomes(resolved);
+    const prdTbds = buildPrdTbds(resolved, relPathToId);
     const attributionPatterns = this.#options.decisionAttributionPatterns ?? DEFAULT_DECISION_ATTRIBUTION_PATTERNS;
     const allPrefixes = [...new Set(resolved.flatMap((doc) => doc.template.idPrefixes))];
     const refRegex = buildQualifiedIdRegex(allPrefixes);
@@ -1077,13 +1151,14 @@ export class DocTemplateCheck implements Check {
       const add: AddViolation = (line, message) =>
         violations.push({ severity: 'violation', message, file: doc.relPath, line });
       const relatedRange = relatedSectionRange(doc.lines, doc.meta.bodyStart);
-      checkDecisionAttribution(doc, idHomes, attributionPatterns, relatedRange, doc.kinds, add);
+      checkDecisionAttribution(doc, { homes: idHomes, prdTbds }, attributionPatterns, relatedRange, doc.kinds, add);
       if (refRegex !== null) {
         checkQualifiedIds(doc, idHomes, idIndexRel, relPathToId, refRegex, relatedRange, doc.kinds, add, (line, column, token, homeId) => {
           fixes.push({ file: doc.relPath, line, column, token, homeId });
         });
       }
       checkAcceptedGate(doc, doc.kinds, add);
+      checkTbdGate(doc, prdTbds, add);
     }
 
     return { violations, fixes };
