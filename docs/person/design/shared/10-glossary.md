@@ -38,7 +38,7 @@ flowchart LR
 |---|---|---|---|---|
 | 確定させる人 | `Role` | — | 文書を確定させる主体。`person`・`ai`・`client` の 3 つで、docs/ 直下のフォルダ名と同じ | 読み手 |
 | 読み手 | `Audience` | — | 索引の入口を分ける区分。顧客・開発者・AI・共通の 4 つ | 確定させる人 |
-| kind | `kind` | — | 文書の種類。frontmatter の項目で、置き場所と型の検査を決める (47 種) | `type` (frontmatter の別の項目) |
+| kind | `kind` | — | 文書の種類。frontmatter の項目で、置き場所と型の検査を決める (52 種) | `type` (frontmatter の別の項目) |
 | 置き場所 | `Placement` | — | kind ごとに置ける docs/ の中のパス。正本は要件定義書 02 §7 | — |
 | まとまり | `context` | — | 業務の境界で分けた範囲。`person/design/<まとまり>/` と `ai/specs/<まとまり>/` のフォルダ名 | `shared` (全体共通で、まとまりではない) |
 | 地図 | — | — | 全体 (`map`) か、まとまり (`context-map`) の入口の文書 | まとまりの約束 |

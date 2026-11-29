@@ -147,7 +147,7 @@ PR を merge したら `igeta decision-pending` で承認待ちを洗い出し�
 - 承認済みの ADR は、`person/` の決まりの行のどれかが `ADR-NNNN` の形で引く (どの決まりにも効かない決定を残さない)
 
 背骨は arc42 の 12 章で、章はフォルダではなく各文書の frontmatter `arc42:` が持つ。
-kind 47 種の置き場所・ID の接頭辞・行数の上限は **[文書体系ガイド](templates/docs/ai/handbook/how-to/01-document-taxonomy.md)**、採用した外部標準と採らなかった理由は **[外部標準の解説](docs/ai/handbook/explanation/01-design-doc-standards.md)** にある。
+kind 52 種の置き場所・ID の接頭辞・行数の上限は **[文書体系ガイド](templates/docs/ai/handbook/how-to/01-document-taxonomy.md)**、採用した外部標準と採らなかった理由は **[外部標準の解説](docs/ai/handbook/explanation/01-design-doc-standards.md)** にある。
 地図・決定台帳の読む順と、レビューする人の手順は **[人間レビュー層の読み方](templates/docs/ai/handbook/how-to/03-human-review.md)**、
 足した理由は **[人間レビュー層を足した理由](docs/ai/handbook/explanation/02-human-review-layer.md)** にある。
 
