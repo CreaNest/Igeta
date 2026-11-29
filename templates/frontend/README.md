@@ -17,6 +17,7 @@
 | 描画の入口 | 配る側の HTML が `dist/app.js` を読み込む | 雛形自身の `index.html` (成果物に `dist/index.html` も出る) |
 | 入力欄の値の読み方 | `bind-field.ts` (s-\* はプロパティを読む) | 素の `input` の `onChange` (bind-field は置かない) |
 | web だけ無い物 | — | `app-bridge`・`fake-app-bridge`・`polaris.ts` (見出しの探索)・`bind-field` |
+| 見た目の値の正本 | Polaris (DESIGN.md は置かない) | `DESIGN.md` (Google Labs の DESIGN.md 書式。色・文字・余白・角丸・部品のトークンと決まり。土台として 1 回コピーする) |
 
 以下 (置き場・印・木・層の決まり・見本・書き方・テスト) は 2 種類に共通の形を、admin の木で説明する。web の木は上の表の差分だけ違う (ファイル構成・層の向き・目印は同じ)。
 
@@ -152,6 +153,7 @@ templates/frontend/admin/                           = apps/<app>/frontend/admin/
         fake-api.ts                                 偽の API。呼ばれた要求を calls に残す
         fake-app-bridge.ts                          App Bridge の偽物
         polaris.ts                                  heading 属性の見出しの探し方 (findBanner)
+templates/frontend/web/DESIGN.md                    web だけ。見た目のトークンと決まりの土台 (= apps/<app>/frontend/web/DESIGN.md)
 ```
 
 ## 層の決まり (`.dependency-cruiser.cjs` が落とす 12 本)
