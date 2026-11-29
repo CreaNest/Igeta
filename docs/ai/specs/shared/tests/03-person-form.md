@@ -56,8 +56,8 @@ relates_to: [audience-directories, test-person-diagram]
 
 | # | 規則 |
 |---|---|
-| T1 | TG1: 確定の PRD の本文に、直前が `/` でない TBD の語がある行は違反 (行頭の定義も本文の言及も)。文言は「status: fixed だが TBD-001 が残っている (未決の関門。TBD を解いてから確定にする)」 |
-| T2 | TG2: 確定の文書 (ADR も含む全部の kind) の本文に `<id>/TBD-nnn` (id は英小文字で始まる英小文字・数字・ハイフン) があり、id が PRD に解ける行は違反。解けない id では出さない (修飾 ID の検査が持つ)。文言は「status: fixed だが prd01-x/TBD-001 を参照している (未決の関門)」。TG1 は修飾の無い語、TG2 は修飾つきの語だけを見るので二重に出ない。各関門は 1 行に 1 件で、最初に当たった語を文言に入れる |
+| T1 | TG1: 確定の PRD の本文に、修飾の無い TBD の語 (直前が `/`・英数字・`_`・`-` でなく、T2 の空白の修飾でもないもの) がある行は違反 (行頭の定義も本文の言及も。`XTBD-001` は TBD の語ではない)。文言は「status: fixed だが TBD-001 が残っている (未決の関門。TBD を解いてから確定にする)」 |
+| T2 | TG2: 確定の文書 (ADR も含む全部の kind) の本文に `<id>/TBD-nnn` (id は英小文字で始まる英小文字・数字・ハイフン) か、空白で区切った `<id> TBD-nnn` (id は英数字で始まる英数字・ハイフン。修飾 ID の検査が空白の修飾を修飾済みとして通すのと同じ形) があり、id が PRD に解ける行は違反。空白の修飾は PRD の frontmatter の id かファイル名 (拡張子を除く) と一致する語だけを見て、それ以外の語の並び (`phase2 TBD-001` など) は巻き込まない。解けない id では出さない。文言は「status: fixed だが prd01-x/TBD-001 を参照している (未決の関門)」。TG1 は修飾の無い語、TG2 は修飾つきの語 (スラッシュか空白) だけを見るので二重に出ない。各関門は 1 行に 1 件で、最初に当たった語を文言に入れる |
 | T3 | 「仮置き」の行は、`OPEN-nnn` が無くても、PRD に実在する TBD を指せば通す。実在は、修飾の無い語ならその行の文書が PRD で同じ文書の表の行頭のセルにある、`<id>/TBD-nnn` なら id が PRD に解けてその PRD の表の行頭のセルにある。行の最初の TBD の語で判定し、無ければ「TBD-009 が PRD に無い」(修飾つきなら修飾ごと)。`OPEN-nnn` も TBD の語も無ければ、今の文の後ろに「 (PRD を持つ repo は PRD の TBD-nnn でもよい)」を足した文で違反。`OPEN-nnn` がある行は今のまま |
 | T4 | `provenance-check` の `open-stated-as-final`: 正本の行に TBD の語 (修飾の有無を問わない) があれば、正本が確定でも未決に数える (`OPEN-nnn` と同じ) |
 | T5 | T1〜T3 は `template-check --require-human-review` のときだけ効く (今の `OPEN-nnn` の関門と同じ) |
@@ -78,6 +78,10 @@ relates_to: [audience-directories, test-person-diagram]
 | TST-110 | 結合 | TG1 | 確定の PRD で、TBD の語がコードフェンスの中だけにある | 同上 | 違反 0 件 | T1 |
 | TST-111 | 結合 | 「仮置き」 | 要件定義書の「仮置き」の行が `<PRD の id>/TBD-001` を指し、その PRD に TBD-001 の行がある | 同上 | 違反 0 件 | T3 |
 | TST-112 | 結合 | 効く条件 | TST-315 と同じ文書 | `--require-human-review` を付けずに検査する | 違反 0 件 | T5 |
+| TST-113 | 結合 | TG2 | `status: fixed` の要件定義書が PRD に解けない `unknown-doc/TBD-001` を指す | `--require-human-review` で検査する | 未決の関門は出ない (修飾 ID の検査の違反は出てもよい) | T2 |
+| TST-114 | 結合 | TG1 | `status: fixed` の要件定義書 (PRD でない kind) に修飾の無い TBD-001 | 同上 | 未決の関門は出ない | T1 |
+| TST-115 | 結合 | TG2 | `status: fixed` の要件定義書に、PRD の id でない語と TBD の語の並び (`phase2 TBD-001`) | 同上 | 未決の関門は出ない | T2 |
+| TST-116 | 結合 | TG1 | `status: fixed` の PRD に `XTBD-001` だけがある | 同上 | 違反 0 件 | T1 |
 
 ## 2. 否定テスト (必須)
 
@@ -100,14 +104,17 @@ relates_to: [audience-directories, test-person-diagram]
 | TST-315 | 未決を残して確定 | `status: fixed` の PRD に TBD-001 の行 (`--require-human-review`。TST-319 まで同じ) | TG1 が 1 件 |
 | TST-316 | 他の文書から未決を指して確定 | `status: fixed` の要件定義書が `prd01-x/TBD-001` を指す (prd01-x は PRD) | TG2 が 1 件 |
 | TST-317 | 二重に出さない | `status: fixed` の PRD が `prd-overview/TBD-001` を指す (自分の TBD の行は無い) | TG2 だけが 1 件。TG1 は出ない |
-| TST-318 | 無い TBD で「仮置き」 | 「仮置き」の行が `<PRD の id>/TBD-009` を指し、その PRD に TBD-009 が無い | 「TBD-009 が PRD に無い」で違反 |
+| TST-318 | 無い TBD で「仮置き」 | 「仮置き」の行が `<PRD の id>/TBD-009` を指し、その PRD に TBD-009 が無い | 「TBD-009 が PRD に無い」で違反 (雛形が TBD の接頭辞を持つときは、同じ行に修飾 ID の違反が重ねて出てもよい) |
+| TST-320 | 空白の修飾ですり抜ける | `status: fixed` の要件定義書が `prd01-x TBD-001` (空白で区切る) を指す (prd01-x は PRD) | TG2 が 1 件 |
+| TST-321 | 空白の修飾で二重に出す | `status: fixed` の PRD が `prd-overview TBD-001` を指す (自分の TBD の行は無い) | TG2 だけが 1 件。TG1 は出ない |
+| TST-322 | PRD でない文書の TBD で「仮置き」 | 要件定義書の「仮置き」の行が修飾の無い `TBD-001` を指す (TBD-001 は PRD にある) | 「TBD-001 が PRD に無い」で違反 (修飾の無い語は PRD の中でだけ実在とみなす) |
 | TST-319 | 由来の正本が未決 | 由来の正本 (`status: fixed`) の行に TBD-001、章は `status: fixed` (`provenance-check`) | `open-stated-as-final`。行から TBD を消すと出ない |
 
 ## 3. トレーサビリティ
 
 | 確認 | 結果 |
 |---|---|
-| PRD の確定の関門 | T1 = TST-109・110・315 / T2 = TST-316・317 / T3 = TST-111・318 / T4 = TST-319 / T5 = TST-112。TBD を指す決まりの行の状態が `決定` のものと、PRD の ID の範囲書き (`CON-002〜009`) は機械では見ない (評価する AI と人が見る) |
+| PRD の確定の関門 | T1 = TST-109・110・114・116・315 / T2 = TST-113・115・316・317・320・321 / T3 = TST-111・318・322 / T4 = TST-319 / T5 = TST-112。TBD を指す決まりの行の状態が `決定` のものと、PRD の ID の範囲書き (`CON-002〜009`) は機械では見ない (評価する AI と人が見る) |
 | ADR-0002 の条件との対応 | 条件 5 = P3・P4 (P3 は条件 5 を強めて、決まりの表の全部の行に当てる) / 条件 6 = 08 の D1〜D5 (ADR-0011 が改めた) / 条件 7 = P6 / 条件 8 = P7 / 条件 9 = P8・P10 / 条件 10 = P9 |
 | いまの実装との差 | 統合済み。コードレビュー (2 回目) の指摘のうち、タブで字下げした図の数え違い (P5) と、足すケース 2 つ (TST-307・TST-313) をこの版で直す。表の直後の箇条書きなどを表の行として読むこと (定義「表」) は、この版では定義に書くだけにして、描画に合わせる直しは次の版に回す |
 | 起点の渡し方 | `template-check --base <ref>` には宛先のブランチを渡す (HEAD との枝分かれの点を起点にする。01 の `approval-scope --base` と同じ意味)。`init` が置く script は `--base` を付けないので、手元では P8 (a) だけを見る。CI で付ける書き方は README に書く (この版は CI の定義を配らない) |

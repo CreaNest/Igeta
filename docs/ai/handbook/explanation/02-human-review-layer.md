@@ -57,7 +57,7 @@ relates_to: []
 | L0 地図 | `docs/00-map.md` (kind: `map`, 上限 150 行) | 人間の入口 | 実例 1: 図 1 枚 + 「詳細への入口」で量を吸収する |
 | L0 決定台帳 | `docs/01-decisions.md` (kind: `decision-log`) | 人間の入口 | 実例 2: `DEC-nnn` / `OPEN-nnn` を機械で検査し、帰属の主張と「仮置き」を台帳に強制する |
 | L0.5 機能ブリーフ | `docs/person/design/<まとまり>/features/__feature__.md` (kind: `feature-brief`, 上限 150 行) | コードレビューする人 | 実例 1: 機能単位で WHAT/WHY・ユーザーストーリー・対象外・関わる REQ ID だけを 1 枚にし、要件文・受入条件は書かない (SoT は要件定義書のまま二重化しない) |
-| 未決の関門 | `requirements`/`feature-brief` の `status: fixed` ゲート (`checkAcceptedGate`) | 人間の入口を守る仕組み | 実例 2: 「仮置き」(`OPEN-nnn`) が残ったまま「確定」を名乗れない。決定の取り違えを**確定前に**止める |
+| 未決の関門 | `requirements`/`feature-brief` の `status: fixed` ゲート (`checkAcceptedGate`) と、PRD の TBD の関門 (`checkTbdGate`) | 人間の入口を守る仕組み | 実例 2: 「仮置き」(`OPEN-nnn`) や PRD の `TBD-nnn` が残ったまま「確定」を名乗れない。決定の取り違えを**確定前に**止める |
 | 整合レポート | `igeta analyze` (読み取り専用・非破壊) | 人間の入口 (穴を探す) | 実例 1: REQ→FN→タスクの網羅の穴・曖昧語・ID のローカル採番の重複を、45 枚を読まずに一覧する |
 | L1 要件 / L2 詳細設計 | 既存のまま | 実装者・AI | 変更しない (1 文書は読み切れる長さという原則は既に満たしている) |
 | 変更単位 | PR テンプレ + `igeta review-sheet` | コードレビューする人 | 実例 4: `<doc-id>/PREFIX-nnn` の修飾 ID で対象 REQ を 1 枚に展開する |
@@ -66,8 +66,10 @@ relates_to: []
 
 検査 (`igeta template-check --require-human-review`) は①map/decision-log のテンプレ適合・行数上限・DEC/OPEN 行の必須列
 ②地図が `kind: requirements` を全部リンクしているか③決定の帰属の主張に `DEC-nnn` があり台帳に実在するか
-④「仮置き」に `OPEN-nnn` があり台帳に実在するか⑤他ファイルの ID を修飾形式で書いているか⑥未決の関門
-(`status: fixed` なのに `OPEN-nnn` を参照していないか) の 6 種。`igeta analyze` は critical (タスクが存在しない
+④「仮置き」に `OPEN-nnn` があり台帳に実在するか (PRD を持つ repo では、PRD に実在する `TBD-nnn` でもよい)
+⑤他ファイルの ID を修飾形式で書いているか⑥未決の関門 (`requirements`/`feature-brief` が `status: fixed` なのに
+`OPEN-nnn` を参照していないか。確定 (`fixed`・`accepted`) の PRD に `TBD-nnn` が残っていないか、確定の文書が
+`<PRD の id>/TBD-nnn` を参照していないか) の 6 種。`igeta analyze` は critical (タスクが存在しない
 ID を参照している) だけを exit 1 にする別コマンド (書き込みは一切しない)。
 
 ## 4. 段階導入・既定の強さの判断
