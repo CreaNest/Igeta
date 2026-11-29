@@ -33,6 +33,11 @@ typography:
     fontSize: 16px
     fontWeight: 400
     lineHeight: 1.7
+  body-input:
+    fontFamily: Noto Sans JP, system-ui, sans-serif
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.5
   body-sm:
     fontFamily: Noto Sans JP, system-ui, sans-serif
     fontSize: 14px
@@ -79,9 +84,9 @@ components:
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
-    typography: "{typography.body-md}"
+    typography: "{typography.body-input}"
     rounded: "{rounded.sm}"
-    padding: "{spacing.xs}"
+    padding: "{spacing.sm}"
     height: 44px
   card:
     backgroundColor: "{colors.surface}"
@@ -142,6 +147,7 @@ components:
 - `headline-lg` (32px) はページの見出しに 1 つだけ置く
 - `headline-md` (24px) は節、`headline-sm` (20px) は小節に使う
 - `body-md` (16px) は本文、`body-sm` (14px) は補足だけに使う
+- `body-input` (16px・行の高さ 1.5) は入力欄の文字に使う
 - `label-md` (16px・600) はボタンとラベルに使う
 - 行の高さは本文 1.7、見出し 1.3〜1.4 にする
 
@@ -185,7 +191,7 @@ components:
 |---|---|---|---|---|
 | `button-primary` | 16px × 1.5 = 24px | `sm` 8px × 2 | なし | 40px |
 | `button-secondary` | 16px × 1.5 = 24px | `sm` 8px × 2 | 1px × 2 | 42px |
-| `input` | 16px × 1.7 = 27.2px | `xs` 4px × 2 | 1px × 2 | 37.2px |
+| `input` | 16px × 1.5 = 24px | `sm` 8px × 2 | 1px × 2 | 42px |
 
 文字・行の高さ・padding を替えたら、この合計が 44px 以下に収まるかを計算し直す。
 
