@@ -94,6 +94,8 @@ graph LR
   class adr-0036-frontend-naming-subconcept-and-words adr
   adr-0037-frontend-web-variant["ADR-0037 templates/ の frontend の第 2 階層に web を足し、認証を持たない公開サイトの雛形を置く (proposed)"]
   class adr-0037-frontend-web-variant adr
+  adr-0038-prd-is-what-source["ADR-0038 PRD が What の正本 — 人の決める値と未決は PRD に 1 回だけ書き、基本設計は PRD を指す (proposed)"]
+  class adr-0038-prd-is-what-source adr
   agreement-ledger["顧客との合意台帳の形 (提出・承認・その後の変更)"]
   class agreement-ledger explanation
   ai-handbook-explanation-index["explanation — 索引"]
@@ -276,6 +278,8 @@ graph LR
   adr-0030-frontend-logic-out-of-ui ==> adr-0035-frontend-feature-dependencies
   adr-0033-frontend-file-naming ==> adr-0036-frontend-naming-subconcept-and-words
   adr-0014-templates-tree ==> adr-0037-frontend-web-variant
+  adr-0022-context-is-prd-slug ==> adr-0038-prd-is-what-source
+  adr-0023-numbering-and-value-owners ==> adr-0038-prd-is-what-source
   provenance-and-agreement ==> agreement-ledger
   requirements ==> audience-directories
   human-review-layer ==> audience-layers
@@ -364,6 +368,11 @@ graph LR
   adr-0035-frontend-feature-dependencies -.- adr-0014-templates-tree
   adr-0037-frontend-web-variant -.- adr-0030-frontend-logic-out-of-ui
   adr-0037-frontend-web-variant -.- adr-0034-frontend-next-variant
+  adr-0038-prd-is-what-source -.- adr-0021-document-layers-person-ai
+  adr-0038-prd-is-what-source -.- adr-0010-value-ownership
+  adr-0038-prd-is-what-source -.- adr-0002-role-boundary-invariants
+  adr-0038-prd-is-what-source -.- adr-0005-enforcement-rollout-and-canonical-sync
+  adr-0038-prd-is-what-source -.- adr-0011-person-diagram-first
   agreement-ledger -.- coverage-and-learning
   agreement-ledger -.- export-deliverable
   audience-layers -.- provenance-and-agreement
@@ -503,6 +512,7 @@ graph LR
 - **adr-0035-frontend-feature-dependencies** _(proposed)_ — [ADR-0035 frontend の feature 間の依存は、dependency-cruiser の許可リスト 1 か所で縛る。shared に入れてはいけない物を決める](person/decisions/proposed/0035-frontend-feature-dependencies.md)
 - **adr-0036-frontend-naming-subconcept-and-words** _(proposed)_ — [ADR-0036 frontend のファイル名の概念は副概念のフォルダ名でもよく、役割の語を 11 足す。Next の決まりのファイルは名前の例外 — ADR-0033 決定 1 を改める](person/decisions/proposed/0036-frontend-naming-subconcept-and-words.md)
 - **adr-0037-frontend-web-variant** _(proposed)_ — [ADR-0037 templates/ の frontend の第 2 階層に web を足し、認証を持たない公開サイトの雛形を置く](person/decisions/proposed/0037-frontend-web-variant.md)
+- **adr-0038-prd-is-what-source** _(proposed)_ — [ADR-0038 PRD が What の正本 — 人の決める値と未決は PRD に 1 回だけ書き、基本設計は PRD を指す](person/decisions/proposed/0038-prd-is-what-source.md)
 
 ### design
 
