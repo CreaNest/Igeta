@@ -44,10 +44,15 @@ WHAT/WHY・ユーザーストーリー (P1/P2/P3・単独で試せる・Given/Wh
 (**未決の関門**。spec-kit の `[NEEDS CLARIFICATION]` が残っている間は次工程に進めないのと同じ発想)。
 未決を先に決定台帳の `DEC-nnn` へ移すか、確定を `review` 等へ戻す。
 
+PRD を持つ repo では、PRD の TBD 一覧の `TBD-nnn` にも同じ関門がある。`status: fixed` の PRD は `TBD-nnn` の行を残せず、
+`status: fixed`・`accepted` の文書は `<PRD の id>/TBD-nnn` を参照できない。TBD を解いて値を持ち主の項目へ移し、
+TBD の行を消してから確定にする。この関門と「仮置き」の検査は `igeta template-check --require-human-review`
+を付けたときだけ効く (`igeta init` が置く `docs:template-check` には付いている)。
+
 ## 3. 要件を直すときの手順
 
-1. **決定台帳に `DEC-nnn` を足す** — 「CEO が決定」等の帰属を主張する前に、決定台帳の §1 に日付・決めた人・原文の引用・決定・影響する文書を 1 行足す (空欄禁止)。仮置きの値を置くときは §2 に `OPEN-nnn` を足す (論点・仮置き値も空欄禁止)。
-2. **要件定義書 (`REQ-nnn`) を直す** — 台帳に足した `DEC-nnn` / `OPEN-nnn` を本文から参照する。`status: fixed` にするのは未決の関門 (§2) を抜けた後。
+1. **決定台帳に `DEC-nnn` を足す** — 「CEO が決定」等の帰属を主張する前に、決定台帳の §1 に日付・決めた人・原文の引用・決定・影響する文書を 1 行足す (空欄禁止)。仮置きの値を置くときは §2 に `OPEN-nnn` を足す (論点・仮置き値も空欄禁止)。PRD を持つ repo では、製品の中身の未決は `OPEN-nnn` にせず PRD の TBD 一覧に `TBD-nnn` を足し、「仮置き」の行から `<PRD の id>/TBD-nnn` で指す。
+2. **要件定義書 (`REQ-nnn`) を直す** — 台帳に足した `DEC-nnn` / `OPEN-nnn` (PRD を持つ repo では PRD の `TBD-nnn` も) を本文から参照する。`status: fixed` にするのは未決の関門 (§2) を抜けた後。
 3. **下流を直す** — [文書体系](./01-document-taxonomy.md) の依存グラフに従って、影響する設計書を直す。地図の「詳細への入口」に新しい要件定義書を足し忘れない (`igeta template-check --require-human-review` が漏れを検査する)。
 
 ## 4. レビューシートの出し方

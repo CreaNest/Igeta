@@ -236,6 +236,30 @@ describe('ProvenanceCheck', () => {
     assert.match(report.format(), /open-stated-as-final/);
   });
 
+  it('違反: open-stated-as-final (TST-319、正本が確定でも行に PRD の TBD があれば未決に数える)', () => {
+    const root = makeRoot();
+    const chapterLinesFixed = [
+      '---', 'id: chapter-1', 'kind: delivery-chapter', 'status: fixed', 'depends_on: []', '---', '',
+      '# 章', '', '> **TL;DR**: テスト。', '',
+      '## 1. 予約の受付', '', '予約は 30 日前まで受け付ける。', '',
+    ];
+    const chapterPath = writeDoc(root, 'delivery/02-reservation.md', chapterLinesFixed);
+    const judge = (row: string): Report => {
+      writeDoc(root, 'requirements.md', requirementsDoc(row, 'fixed'));
+      const sourceIndex = buildSourceIndex(root, join(root, 'docs'));
+      capture({ chapterAbsPath: chapterPath, targetRoot: root, anchor: '1. 予約の受付', source: { kind: 'from', id: 'reservation-flow/REQ-114' }, by: 'agent:writer', sourceIndex });
+      accept({ targetRoot: root, chapterAbsPath: chapterPath, chapterRelPath: 'docs/delivery/02-reservation.md', target: { kind: 'all' }, by: 'reviewer@example.com', sourceIndex });
+      return runCheck(root).report;
+    };
+
+    const withTbd = judge('予約は prd01-x/TBD-001 の日数前まで受け付ける');
+    assert.equal(withTbd.exitCode, ExitCode.Violation, withTbd.format());
+    assert.match(withTbd.format(), /open-stated-as-final/);
+
+    const withoutTbd = judge('予約は 30 日前まで受け付ける');
+    assert.equal(withoutTbd.exitCode, ExitCode.Ok, withoutTbd.format());
+  });
+
   it('正例: sidecar が 1 つも無い既存案件では何も赤くならない (opt-in)', () => {
     const root = makeRoot();
     writeDoc(root, 'delivery/02-reservation.md', chapterLines());

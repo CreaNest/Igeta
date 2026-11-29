@@ -133,7 +133,7 @@ relates_to: [coverage-and-learning, agreement-ledger]
 - 決定 ID: 3 桁形式を標準のまま。`DEC-\d{3}` が日付入り ID (`DEC-YYYYMMDD-NN`) に部分一致する誤検出を前提修正として直す (適用手順は [別紙](./05-coverage-and-learning.md))
 - **`open-stated-as-final` の判定 (05 §8 手順 3、実装で明記)**: 章の frontmatter `status` が
   `fixed`/`accepted` (確定を主張) **かつ**、`from` の解決先の `status` が `fixed`/`accepted` でない
-  (**未設定も含む**) **または**解決先に `OPEN-nnn` の参照がある
+  (**未設定も含む**) **または**解決先に `OPEN-nnn` か `TBD-nnn` の参照がある
   (正本が未決) の両方を満たしたときだけ違反にする
 
 ## 9. 限界

@@ -15,7 +15,7 @@
 //   8. ok
 //
 // 「章が確定を主張している」は章 (delivery-chapter) 自身の frontmatter status。「正本が未決」は
-// 正本の文書の status が確定でない、または正本の行に OPEN-nnn がある、のどちらか (設計書の
+// 正本の文書の status が確定でない、または正本の行に OPEN-nnn か TBD-nnn (PRD の未決) がある、のどちらか (設計書の
 // 条件が曖まいなため実装できる最小の形にして明記した。04-provenance-and-agreement.md に追記)。
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -48,6 +48,8 @@ export type ProvenanceState =
 /** status: fixed (確定) を名乗っているとみなす値。DocTemplateCheck.ts の FINAL_STATUSES と同じ語彙。 */
 const FINAL_STATUSES = new Set(['fixed', 'accepted']);
 const OPEN_REF_RE = /OPEN-\d{3}(?!\d)(?!-\d)/;
+// PRD の TBD 一覧の未決も OPEN と同じく未決に数える (テスト仕様 03 の T4)。修飾 (`<PRD の id>/`) の有無は問わない。
+const TBD_REF_RE = /TBD-\d{3}(?!\d)(?!-\d)/;
 
 export interface EntryEvaluation {
   readonly anchor: string;
@@ -63,7 +65,8 @@ export interface EntryEvaluation {
  */
 function isSourceUnresolved(resolution: ReturnType<typeof resolveSource>): boolean {
   if (resolution.kind === 'missing') return true;
-  return resolution.doc.status === null || !FINAL_STATUSES.has(resolution.doc.status) || OPEN_REF_RE.test(resolution.text);
+  const hasOpenRef = OPEN_REF_RE.test(resolution.text) || TBD_REF_RE.test(resolution.text);
+  return resolution.doc.status === null || !FINAL_STATUSES.has(resolution.doc.status) || hasOpenRef;
 }
 
 /**
