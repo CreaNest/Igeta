@@ -87,8 +87,11 @@ const OPEN_ID_RE = /OPEN-\d{3}(?!\d)(?!-\d)/;
 // PRD の TBD 一覧の未決 (テスト仕様 03 の T1〜T3)。数字の扱いは OPEN_ID_RE と同じ理由で揃える。
 const PRD_KINDS = new Set(['prd', 'prd-overview']);
 const TBD_ID = 'TBD-\\d{3}(?!\\d)(?!-\\d)';
-const OWN_TBD_RE = new RegExp(`(?<!\\/)${TBD_ID}`);
+// 修飾の無い TBD。語の途中 (`XTBD-001`) と、スラッシュの修飾の後ろは除く
+const OWN_TBD_RE = new RegExp(`(?<![\\/\\w-])${TBD_ID}`, 'g');
 const PRD_TBD_REF_RE = new RegExp(`([a-z][a-z0-9-]*)\\/(${TBD_ID})`, 'g');
+// 空白で区切った修飾。修飾 ID の検査 (isSpaceQualified) が修飾済みとして通す書き方と同じ語の形にする
+const SPACE_TBD_REF_RE = new RegExp(`([A-Za-z0-9][A-Za-z0-9-]*)\\s+(${TBD_ID})`, 'g');
 const TBD_REF_RE = new RegExp(`(?:([a-z][a-z0-9-]*)\\/)?(${TBD_ID})`);
 
 /**
@@ -563,20 +566,28 @@ function buildIdHomes(resolved: readonly ResolvedDoc[]): ReadonlyMap<string, rea
   return idHomes;
 }
 
+/** PRD (prd・prd-overview) の TBD の関門と「仮置き」の検査が引く索引。 */
+interface PrdIndex {
+  /** 修飾 ID の頭 (frontmatter id、無ければファイル名) → その PRD の表の行頭で定義した TBD-nnn */
+  readonly tbds: ReadonlyMap<string, ReadonlySet<string>>;
+  /** 空白の修飾として PRD に解ける語。isSpaceQualified と同じく frontmatter id とファイル名の両方 */
+  readonly spaceNames: ReadonlySet<string>;
+}
+
 /**
- * PRD (prd・prd-overview) の修飾 ID の頭 (frontmatter id、無ければファイル名) ごとに、表の行頭で定義した TBD-nnn を集める。
- * TBD は雛形の接頭辞に無いことがあるので、idHomes とは別に PRD だけから集める。
+ * PRD の索引を作る。TBD は雛形の接頭辞に無いことがあるので、idHomes とは別に PRD だけから集める。
  */
-function buildPrdTbds(
-  resolved: readonly ResolvedDoc[],
-  relPathToId: ReadonlyMap<string, string>,
-): ReadonlyMap<string, ReadonlySet<string>> {
-  const prdTbds = new Map<string, ReadonlySet<string>>();
+function buildPrdIndex(resolved: readonly ResolvedDoc[], relPathToId: ReadonlyMap<string, string>): PrdIndex {
+  const tbds = new Map<string, ReadonlySet<string>>();
+  const spaceNames = new Set<string>();
   for (const doc of resolved) {
     if (!PRD_KINDS.has(doc.kind)) continue;
-    prdTbds.set(qualifierFor(doc.relPath, relPathToId), new Set(collectRowDefinedTokens(doc.lines, 'TBD')));
+    const qualifier = qualifierFor(doc.relPath, relPathToId);
+    tbds.set(qualifier, new Set(collectRowDefinedTokens(doc.lines, 'TBD')));
+    spaceNames.add(qualifier);
+    spaceNames.add(toDocId(doc.relPath));
   }
-  return prdTbds;
+  return { tbds, spaceNames };
 }
 
 /** 決定の帰属・仮置きの検査が引く ID の定義元。homes は全 kind の接頭辞、prdTbds は PRD の TBD。 */
@@ -727,24 +738,48 @@ function checkAcceptedGate(doc: ResolvedDoc, kinds: readonly LineKind[], add: Ad
   }
 }
 
+interface PrdTbdRef {
+  readonly ref: string;
+  /** 行の中で `TBD-` が始まる位置。TG1 が同じ語を修飾の無い語として数えないために使う */
+  readonly tbdIndex: number;
+}
+
+/** 行の中で PRD に解ける修飾つきの TBD (`<id>/TBD-nnn` と、空白で区切った `<id> TBD-nnn`) を、行の中の順に返す。 */
+function findPrdTbdRefs(line: string, prd: PrdIndex): readonly PrdTbdRef[] {
+  const slashRefs = [...line.matchAll(PRD_TBD_REF_RE)]
+    .filter((matched) => prd.tbds.has(matched[1] ?? ''))
+    .map((matched) => ({ ref: matched[0], tbdIndex: matched.index + matched[0].length - (matched[2] ?? '').length }));
+  const spaceRefs = [...line.matchAll(SPACE_TBD_REF_RE)]
+    .filter((matched) => prd.spaceNames.has(matched[1] ?? ''))
+    .map((matched) => ({
+      ref: `${matched[1] ?? ''} ${matched[2] ?? ''}`,
+      tbdIndex: matched.index + matched[0].length - (matched[2] ?? '').length,
+    }));
+  return [...slashRefs, ...spaceRefs].sort((a, b) => a.tbdIndex - b.tbdIndex);
+}
+
 /**
- * PRD の TBD の関門 (TG1・TG2)。確定の PRD に自分の TBD が残る行と、確定の文書が PRD の TBD を修飾 ID で指す行を
- * 違反にする。TG1 は修飾の無い語、TG2 は修飾つきの語だけを見るので、同じ語で二重に出ない。各関門は 1 行に 1 件。
+ * PRD の TBD の関門 (TG1・TG2)。確定の PRD に自分の TBD が残る行と、確定の文書が PRD の TBD を修飾 (スラッシュか空白) で
+ * 指す行を違反にする。TG1 は修飾の無い語、TG2 は修飾つきの語だけを見るので、同じ語で二重に出ない。各関門は 1 行に 1 件。
  */
-function checkTbdGate(doc: ResolvedDoc, prdTbds: ReadonlyMap<string, ReadonlySet<string>>, add: AddViolation): void {
+function checkTbdGate(doc: ResolvedDoc, prd: PrdIndex, add: AddViolation): void {
   const status = scalar(doc.meta.data, 'status');
   if (status === undefined || !FINAL_STATUSES.has(status)) return;
   const isPrd = PRD_KINDS.has(doc.kind);
   for (let i = doc.meta.bodyStart; i < doc.lines.length; i += 1) {
     if (doc.kinds[i] !== 'body') continue;
     const line = doc.lines[i] ?? '';
-    const ownTbd = isPrd ? line.match(OWN_TBD_RE)?.[0] : undefined;
+    // PRD に解けない修飾は PRD の未決と言えないので見ない (解けるかの検査は、TBD が雛形の接頭辞にあれば修飾 ID の検査が持つ)
+    const prdRefs = findPrdTbdRefs(line, prd);
+    const qualifiedAt = new Set(prdRefs.map((prdRef) => prdRef.tbdIndex));
+    const ownTbd = isPrd
+      ? [...line.matchAll(OWN_TBD_RE)].find((matched) => !qualifiedAt.has(matched.index))?.[0]
+      : undefined;
     if (ownTbd !== undefined) {
       add(i + 1, `status: ${status} だが ${ownTbd} が残っている (未決の関門。TBD を解いてから確定にする)`);
     }
-    // PRD に解けない修飾は PRD の未決と言えないので見ない (解けるかの検査は、TBD が雛形の接頭辞にあれば修飾 ID の検査が持つ)
-    const prdRef = [...line.matchAll(PRD_TBD_REF_RE)].find((matched) => prdTbds.has(matched[1] ?? ''))?.[0];
-    if (prdRef !== undefined) add(i + 1, `status: ${status} だが ${prdRef} を参照している (未決の関門)`);
+    const firstRef = prdRefs[0];
+    if (firstRef !== undefined) add(i + 1, `status: ${status} だが ${firstRef.ref} を参照している (未決の関門)`);
   }
 }
 
@@ -1140,9 +1175,10 @@ export class DocTemplateCheck implements Check {
     }
 
     // ②③ 決定の帰属・仮置きの OPEN・PRD の TBD 参照、④ 修飾 ID、⑤ 未決の関門。いずれも DEC-nnn/OPEN-nnn/REQ-nnn 等の
-    // 定義元 (idHomes・prdTbds) を全 doc から作ってから判定する
+    // 定義元 (idHomes・PRD の索引) を全 doc から作ってから判定する
     const idHomes = buildIdHomes(resolved);
-    const prdTbds = buildPrdTbds(resolved, relPathToId);
+    const prd = buildPrdIndex(resolved, relPathToId);
+    const ids: IdIndex = { homes: idHomes, prdTbds: prd.tbds };
     const attributionPatterns = this.#options.decisionAttributionPatterns ?? DEFAULT_DECISION_ATTRIBUTION_PATTERNS;
     const allPrefixes = [...new Set(resolved.flatMap((doc) => doc.template.idPrefixes))];
     const refRegex = buildQualifiedIdRegex(allPrefixes);
@@ -1151,14 +1187,14 @@ export class DocTemplateCheck implements Check {
       const add: AddViolation = (line, message) =>
         violations.push({ severity: 'violation', message, file: doc.relPath, line });
       const relatedRange = relatedSectionRange(doc.lines, doc.meta.bodyStart);
-      checkDecisionAttribution(doc, { homes: idHomes, prdTbds }, attributionPatterns, relatedRange, doc.kinds, add);
+      checkDecisionAttribution(doc, ids, attributionPatterns, relatedRange, doc.kinds, add);
       if (refRegex !== null) {
         checkQualifiedIds(doc, idHomes, idIndexRel, relPathToId, refRegex, relatedRange, doc.kinds, add, (line, column, token, homeId) => {
           fixes.push({ file: doc.relPath, line, column, token, homeId });
         });
       }
       checkAcceptedGate(doc, doc.kinds, add);
-      checkTbdGate(doc, prdTbds, add);
+      checkTbdGate(doc, prd, add);
     }
 
     return { violations, fixes };

@@ -686,7 +686,8 @@ interface PrdDocOptions {
   readonly extra?: string;
 }
 
-// kind: prd・prd-overview の両方の必須節 (templates/docs/person/prd/ の 2 本) を満たし、任意の節に TBD 一覧を持つ最小 doc
+// kind: prd・prd-overview の両方の必須節 (templates/docs/person/prd/ の 2 本) を満たし、任意の節に TBD 一覧を持つ最小 doc。
+// 置き場所は新しい構成の person/prd/ (prdPath)。雛形が ID の接頭辞を持っても、新しい構成の PRD は ID 0 件で通る
 function prdDoc({
   id = 'prd01-x',
   kind = 'prd',
@@ -699,19 +700,20 @@ function prdDoc({
     `id: ${id}`,
     `kind: ${kind}`,
     `status: ${status}`,
+    ...(kind === 'prd' ? [`context: ${id.replace(/^prd\d{2}-/, '')}`] : []),
     'depends_on: []',
     '---',
     '',
     '> **TL;DR**: テスト。',
     '',
-    '## 関連',
+    '## 1. 範囲の図',
     '',
-    '| 区分 | 文書 | 対応 ID |',
-    '|---|---|---|',
-    '| 上流 (depends_on) | なし | — |',
-    '| 下流 | なし | — |',
+    '```mermaid',
+    'flowchart TB',
+    '  user["利用者"] --> need["困りごと"]',
+    '```',
     '',
-    ...['1. 範囲の図', '1. 全体の依存図', '2. 誰のどの困りごと', '2. 用語集とまとまりの地図への入口'].flatMap((s) => [`## ${s}`, '', 'x', '']),
+    ...['1. 全体の依存図', '2. 誰のどの困りごと', '2. 用語集とまとまりの地図への入口'].flatMap((s) => [`## ${s}`, '', 'x', '']),
     '## 3. 新しい語の候補',
     '',
     extra,
@@ -722,7 +724,19 @@ function prdDoc({
     '|---|---|---|---|---|---|',
     ...(tbdRows === '' ? [] : [tbdRows]),
     '',
+    '## 関連',
+    '',
+    '| 区分 | 文書 | 対応 ID |',
+    '|---|---|---|',
+    '| 上流 (depends_on) | なし | — |',
+    '| 下流 | なし | — |',
+    '',
   ].join('\n');
+}
+
+/** prdDoc の置き場所 (新しい構成)。prd-overview は固定の名前、prd は `PRDnn-<slug>.md` */
+function prdPath(id = 'prd01-x'): string {
+  return id === 'prd-overview' ? 'person/prd/PRD00-overview.md' : `person/prd/${id.replace(/^prd(\d{2})-/, 'PRD$1-')}.md`;
 }
 
 describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () => {
@@ -1533,14 +1547,14 @@ describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () =>
     assert.equal(report.exitCode, ExitCode.Ok, report.format());
   });
   it('PRD の関門 TG1 (TST-315): status: fixed の PRD に TBD の行が残っていたら 1 件', () => {
-    writeDoc(root, 'prd/prd01-x.md', prdDoc({ status: 'fixed' }));
+    writeDoc(root, prdPath(), prdDoc({ status: 'fixed' }));
     const { result, report } = check(root, { requireHumanReview: true });
     assert.equal(result.violations.length, 1, report.format());
     assert.match(report.format(), /status: fixed だが TBD-001 が残っている \(未決の関門。TBD を解いてから確定にする\)/);
   });
 
   it('PRD の関門 TG1 (TST-109): status: draft の PRD の TBD の行は通る', () => {
-    writeDoc(root, 'prd/prd01-x.md', prdDoc({ status: 'draft' }));
+    writeDoc(root, prdPath(), prdDoc({ status: 'draft' }));
     const { report } = check(root, { requireHumanReview: true });
     assert.equal(report.exitCode, ExitCode.Ok, report.format());
   });
@@ -1548,7 +1562,7 @@ describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () =>
   it('PRD の関門 TG2 (TST-316): status: fixed の要件定義書が <PRD の id>/TBD-nnn を指したら 1 件', () => {
     writeDoc(root, '00-map.md', mapDoc());
     writeDoc(root, '01-decisions.md', decisionLogDoc());
-    writeDoc(root, 'prd/prd01-x.md', prdDoc());
+    writeDoc(root, prdPath(), prdDoc());
     writeDoc(
       root,
       'product/requirements.md',
@@ -1564,7 +1578,7 @@ describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () =>
   it('PRD の関門 TG1 (TST-110): コードフェンスの中の TBD は例示であって残りではない', () => {
     writeDoc(
       root,
-      'prd/prd01-x.md',
+      prdPath(),
       prdDoc({ status: 'fixed', tbdRows: '', extra: ['```text', '| TBD-001 | 例 | 例 | 例 | 例 | 例 |', '```'].join('\n') }),
     );
     const { report } = check(root, { requireHumanReview: true });
@@ -1572,10 +1586,10 @@ describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () =>
   });
 
   it('PRD の関門 (TST-317): fixed の PRD が prd-overview/TBD-nnn を指すと TG2 だけが 1 件 (TG1 と二重に出ない)', () => {
-    writeDoc(root, 'prd/PRD00-overview.md', prdDoc({ id: 'prd-overview', kind: 'prd-overview' }));
+    writeDoc(root, prdPath('prd-overview'), prdDoc({ id: 'prd-overview', kind: 'prd-overview' }));
     writeDoc(
       root,
-      'prd/prd01-x.md',
+      prdPath(),
       prdDoc({ status: 'fixed', tbdRows: '', extra: '対象の端末は prd-overview/TBD-001 で決める。' }),
     );
     const { result, report } = check(root, { requireHumanReview: true });
@@ -1585,7 +1599,7 @@ describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () =>
   });
 
   it('PRD の関門 (TST-112): --require-human-review を付けなければ fixed の PRD の TBD でも出ない', () => {
-    writeDoc(root, 'prd/prd01-x.md', prdDoc({ status: 'fixed' }));
+    writeDoc(root, prdPath(), prdDoc({ status: 'fixed' }));
     const { report } = check(root);
     assert.equal(report.exitCode, ExitCode.Ok, report.format());
   });
@@ -1593,7 +1607,7 @@ describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () =>
   it('仮置き (TST-111): OPEN-nnn が無くても、PRD に実在する TBD を指していれば通る', () => {
     writeDoc(root, '00-map.md', mapDoc());
     writeDoc(root, '01-decisions.md', decisionLogDoc());
-    writeDoc(root, 'prd/prd01-x.md', prdDoc({ extra: '仮置きで TBD-001 の30日とする。' }));
+    writeDoc(root, prdPath(), prdDoc({ extra: '仮置きで TBD-001 の30日とする。' }));
     writeDoc(
       root,
       'product/requirements.md',
@@ -1606,15 +1620,16 @@ describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () =>
   it('仮置き (TST-318): 指した TBD が PRD に無ければ違反。OPEN も TBD も無ければ PRD の TBD でもよいと案内する', () => {
     writeDoc(root, '00-map.md', mapDoc());
     writeDoc(root, '01-decisions.md', decisionLogDoc());
-    writeDoc(root, 'prd/prd01-x.md', prdDoc());
+    writeDoc(root, prdPath(), prdDoc());
     writeDoc(
       root,
       'product/requirements.md',
       requirementsDoc().replace('| REQ-001 | 内容 |', '| REQ-001 | 内容 |\n\n仮置きで prd01-x/TBD-009 の30日とする。'),
     );
+    // 雛形が TBD の接頭辞を持つと、同じ行に修飾 ID の違反も出る。件数ではなく狙った文言で確かめる
     const missing = check(root, { requireHumanReview: true });
-    assert.equal(missing.result.violations.length, 1, missing.report.format());
     assert.match(missing.report.format(), /prd01-x\/TBD-009 が PRD に無い/);
+    assert.doesNotMatch(missing.report.format(), /「仮置き」に OPEN-nnn の参照が無い/);
 
     writeDoc(
       root,
@@ -1623,6 +1638,73 @@ describe('DocTemplateCheck の人間レビュー層 (requireHumanReview)', () =>
     );
     const none = check(root, { requireHumanReview: true });
     assert.match(none.report.format(), /「仮置き」に OPEN-nnn の参照が無い \(PRD を持つ repo は PRD の TBD-nnn でもよい\)/);
+  });
+  /** status: fixed の要件定義書の本文に 1 行足した文書を、地図・決定台帳と一緒に置く */
+  const writeFixedRequirementsWith = (line: string): void => {
+    writeDoc(root, '00-map.md', mapDoc());
+    writeDoc(root, '01-decisions.md', decisionLogDoc());
+    writeDoc(
+      root,
+      'product/requirements.md',
+      requirementsDoc()
+        .replace('kind: requirements', 'kind: requirements\nstatus: fixed')
+        .replace('| REQ-001 | 内容 |', `| REQ-001 | 内容 |\n\n${line}`),
+    );
+  };
+
+  it('PRD の関門 TG2 (TST-320): 空白で区切った修飾 <PRD の id> TBD-nnn でも 1 件', () => {
+    writeDoc(root, prdPath(), prdDoc());
+    writeFixedRequirementsWith('猶予日数は prd01-x TBD-001 を待つ。');
+    const { result, report } = check(root, { requireHumanReview: true });
+    assert.equal(result.violations.length, 1, report.format());
+    assert.match(report.format(), /status: fixed だが prd01-x TBD-001 を参照している \(未決の関門\)/);
+  });
+
+  it('PRD の関門 (TST-321): fixed の PRD が prd-overview TBD-nnn (空白の修飾) を指すと TG2 だけが 1 件', () => {
+    writeDoc(root, prdPath('prd-overview'), prdDoc({ id: 'prd-overview', kind: 'prd-overview' }));
+    writeDoc(root, prdPath(), prdDoc({ status: 'fixed', tbdRows: '', extra: '対象の端末は prd-overview TBD-001 で決める。' }));
+    const { result, report } = check(root, { requireHumanReview: true });
+    assert.equal(result.violations.length, 1, report.format());
+    assert.match(report.format(), /status: fixed だが prd-overview TBD-001 を参照している \(未決の関門\)/);
+  });
+
+  it('PRD の関門 TG2 (TST-115): PRD の id でない語と TBD の語の並びは空白の修飾として巻き込まない', () => {
+    writeDoc(root, prdPath(), prdDoc());
+    writeFixedRequirementsWith('旧資料の phase2 TBD-001 は別の採番。');
+    const { report } = check(root, { requireHumanReview: true });
+    assert.doesNotMatch(report.format(), /未決の関門/);
+  });
+
+  it('PRD の関門 TG2 (TST-113): PRD に解けない修飾 (unknown-doc/TBD-001) では出ない', () => {
+    writeDoc(root, prdPath(), prdDoc());
+    writeFixedRequirementsWith('猶予日数は unknown-doc/TBD-001 で決める。');
+    const { report } = check(root, { requireHumanReview: true });
+    assert.doesNotMatch(report.format(), /未決の関門/);
+  });
+
+  it('PRD の関門 TG1 (TST-114): PRD でない kind の確定の文書の修飾の無い TBD では出ない', () => {
+    writeFixedRequirementsWith('猶予日数は TBD-001 のまま。');
+    const { report } = check(root, { requireHumanReview: true });
+    assert.doesNotMatch(report.format(), /未決の関門/);
+  });
+
+  it('PRD の関門 TG1 (TST-116): 語の途中の TBD (XTBD-001) は TBD の語ではない', () => {
+    writeDoc(root, prdPath(), prdDoc({ status: 'fixed', tbdRows: '', extra: '旧番号 XTBD-001 は使わない。' }));
+    const { report } = check(root, { requireHumanReview: true });
+    assert.equal(report.exitCode, ExitCode.Ok, report.format());
+  });
+
+  it('仮置き (TST-322): 修飾の無い TBD は、PRD でない文書では PRD に実在するとみなさない', () => {
+    writeDoc(root, '00-map.md', mapDoc());
+    writeDoc(root, '01-decisions.md', decisionLogDoc());
+    writeDoc(root, prdPath(), prdDoc());
+    writeDoc(
+      root,
+      'product/requirements.md',
+      requirementsDoc().replace('| REQ-001 | 内容 |', '| REQ-001 | 内容 |\n\n仮置きで TBD-001 の30日とする。'),
+    );
+    const { report } = check(root, { requireHumanReview: true });
+    assert.match(report.format(), /TBD-001 が PRD に無い/);
   });
 });
 
