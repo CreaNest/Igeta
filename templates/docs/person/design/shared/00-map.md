@@ -49,6 +49,7 @@ flowchart LR
 |---|---|
 | 要件の全文・受入条件 | [要件定義書](../../requirements/01-requirements.md) |
 | 決定した / 未決の論点 | [決定台帳](../../decisions/01-decisions.md) |
+| 何を作るか・誰が使うか・やらないこと (PRD を持つ repo) | PRD00 製品全体 (`docs/person/prd/PRD00-overview.md`) の概要・開発範囲・スコープ外のとおり |
 
 ## 決めてほしいこと (任意)
 
