@@ -61,7 +61,7 @@ components:
     textColor: "{colors.on-primary}"
     typography: "{typography.label-md}"
     rounded: "{rounded.md}"
-    padding: 12px
+    padding: "{spacing.sm}"
     height: 44px
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
@@ -71,7 +71,7 @@ components:
     textColor: "{colors.primary}"
     typography: "{typography.label-md}"
     rounded: "{rounded.md}"
-    padding: 12px
+    padding: "{spacing.sm}"
     height: 44px
   button-secondary-hover:
     backgroundColor: "{colors.surface-hover}"
@@ -81,13 +81,13 @@ components:
     textColor: "{colors.on-surface}"
     typography: "{typography.body-md}"
     rounded: "{rounded.sm}"
-    padding: 12px
+    padding: "{spacing.xs}"
     height: 44px
   card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
     rounded: "{rounded.lg}"
-    padding: 24px
+    padding: "{spacing.lg}"
   page:
     backgroundColor: "{colors.background}"
     textColor: "{colors.on-surface}"
@@ -147,7 +147,7 @@ components:
 
 ## Layout
 
-余白は 4 の倍数の段 (`xs` 4・`sm` 8・`md` 16・`lg` 24・`xl` 32・`xxl` 48) だけを使う。
+余白は 4 の倍数の段 (`xs` 4・`sm` 8・`md` 16・`lg` 24・`xl` 32・`xxl` 48) だけを使う。部品の `padding` も段から取る。
 
 - 部品の中は `sm`〜`md`、部品と部品の間は `md`〜`lg`、節と節の間は `xl`〜`xxl` にする
 - 本文の 1 行は 40 字前後に収め、読み物の幅は 720px を上限にする
@@ -179,6 +179,16 @@ components:
 
 部品の値は frontmatter の `components` が正本。押せる部品は `height: 44px` を持つ。44px は最小値で、文字が複数行になるときは高さを伸ばしてよい。
 
+押せる部品の `padding` は上下の余白で、左右は `md` (16px) にする。カードの `padding` は四方の余白。高さは `box-sizing: border-box` で数え、1 行の文字が 44px に収まる組にしてある。
+
+| 部品 | 1 行の高さ (文字 × 行の高さ) | 上下の padding | 境界 (上下) | 合計 |
+|---|---|---|---|---|
+| `button-primary` | 16px × 1.5 = 24px | `sm` 8px × 2 | なし | 40px |
+| `button-secondary` | 16px × 1.5 = 24px | `sm` 8px × 2 | 1px × 2 | 42px |
+| `input` | 16px × 1.7 = 27.2px | `xs` 4px × 2 | 1px × 2 | 37.2px |
+
+文字・行の高さ・padding を替えたら、この合計が 44px 以下に収まるかを計算し直す。
+
 - **ボタン** — `button-primary` は 1 画面の主な操作に 1 つだけ。他は `button-secondary`。hover は `-hover` の値に替える
 - **入力欄** — `input`。ラベルを入力欄の上に置き、`label` 要素と結び付ける。誤りは文字と印で示し、境界の色だけで示さない
 - **カード** — `card`。押せるカードは全体を 1 つのリンクにし、hover で影を 1 段強くする
@@ -196,7 +206,7 @@ focus は `primary` の 2px の輪を 2px 離して描く (`outline: 2px solid; 
 - Do: 押せる領域は縦横 44px 以上にする。見た目が小さい印も、押せる範囲を 44px に広げる
 - Do: 文字と背景のコントラストは 4.5:1 以上にする。大きい文字 (24px 以上、太字は約 19px 以上) と部品の境界は 3:1 以上にする
 - Do: 状態は色に加えて文字か印で示す
-- Do: 余白は 4 か 8 の倍数の段だけを使う
+- Do: 余白と部品の `padding` は spacing の段 (4 の倍数) だけを使う
 - Do: 影は 1 画面 3 段までにし、押せる要素は hover で 1 段強くする
 - Do: 角丸は親を子より 1 段大きくし、12px を上限にする
 - Do: `prefers-reduced-motion: reduce` のときは動き (移動・拡大・自動の切り替え) を止める
