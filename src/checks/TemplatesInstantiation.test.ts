@@ -126,7 +126,7 @@ describe('雛形 20 本の図 (テスト仕様 08 の TST-101・TST-314)', () =>
       .filter(({ kind }) => (placementOf(kind)?.diagrams.length ?? 0) > 0);
   }
 
-  it('[TST-101 / spec 08] 雛形 20 本を置き場所の通りに置くと、図の違反が 0 件。20 kind の全部が許す図種の図を持つ。adr・feature・feature-brief は図が無くても 0 件', () => {
+  it('[TST-101 / spec 08] 雛形 20 本を置き場所の通りに置くと、図の違反が 0 件。20 kind の全部が許す図種の図を持つ。adr・feature・feature-brief は図が無くても 0 件。prd は 1 枚目が flowchart', () => {
     const root = instantiate();
     const docs = placedDiagramDocs(root);
     const diagramKinds = PLACEMENTS.filter((placement) => placement.diagrams.length > 0).map((placement) => placement.kind).sort();
@@ -136,6 +136,8 @@ describe('雛形 20 本の図 (テスト仕様 08 の TST-101・TST-314)', () =>
       const lines = readFileSync(file, 'utf8').split(/\r?\n/);
       const types = extractMermaidBlocks(lines, 0).filter((block) => block.closed && block.contentLines > 0).map((block) => block.type ?? '');
       assert.ok(types.some((type) => placementOf(kind)?.diagrams.some((allowed) => allowed === type)), `${kind}: 許す図種の図が無い (${types.join(', ')})`);
+      // prd の冒頭は範囲の flowchart。主なユースケースの sequenceDiagram は 2 枚目以降に置く (2 枚目以降の図種は検査が見ない)
+      if (kind === 'prd') assert.deepEqual(types, ['flowchart', 'sequenceDiagram'], 'prd: 1 枚目が範囲の flowchart、2 枚目が UC の sequenceDiagram');
     }
     const templateCheck = new DocTemplateCheck({ requireKind: true });
     const violations = templateCheck.run({ targetRoot: root, igetaRoot: IGETA_ROOT }).filter((violation) => /図/.test(violation.message));
