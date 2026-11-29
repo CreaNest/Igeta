@@ -61,7 +61,7 @@ relates_to: [test-person-form, audience-directories]
 
 | ID | 層 | 対象 | 前提 (Given) | 操作 (When) | 期待結果 (Then) | 対応 |
 |---|---|---|---|---|---|---|
-| TST-101 | 結合 | 雛形 | 雛形 16 本 (§3) を、置き場所の通りに置いた repo | 検査する | 図の違反 0 件。adr・feature-brief は図が無くても 0 件 | D1〜D3 |
+| TST-101 | 結合 | 雛形 | 雛形 16 本 (§3) を、置き場所の通りに置いた repo | 検査する | 図の違反 0 件。adr・feature-brief は図が無くても 0 件。prd の雛形は 1 枚目の図が flowchart (範囲の図。§6-2 の sequenceDiagram は 2 枚目で、図種を見ない) | D1〜D3 |
 | TST-102 | 結合 | 図種 | 許す図種が複数の kind (migration-plan) に flowchart / gantt / timeline のどれか 1 枚 | 検査する | どれも違反 0 件 | D2 |
 | TST-103 | 結合 | 図種の読み | `graph TD`・`stateDiagram-v2`・先頭に 1 行の `%%{init: …}%%`・複数行の `%%{init: …` から `}%%` まで・先頭に `---` の設定がある図 | 検査する | それぞれ flowchart・stateDiagram・先頭の語で読み、許す kind では違反 0 件 | D2 |
 | TST-104 | 結合 | 位置 | 図が TL;DR の直後 (見出しなし) / 最初の節の中で、同じ節の表より前 / `###` の下 | 検査する | 違反 0 件 | D3 |

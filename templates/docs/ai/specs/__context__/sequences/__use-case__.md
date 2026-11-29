@@ -38,9 +38,9 @@ relates_to: [module-spec, test-spec]
 
 ## 1. ユースケース一覧
 
-| ID | ユースケース | 対応 API | 対応 FN | 主集約 | トランザクション境界 |
-|---|---|---|---|---|---|
-| SEQ-001 | 予約を作成する | API-001 | FN-001 | Reservation | use case 1 件 |
+| ID | ユースケース | 出典 (UC) | 対応 API | 対応 FN | 主集約 | トランザクション境界 |
+|---|---|---|---|---|---|---|
+| SEQ-001 | 予約を作成する | <PRD の id>/UC-001 | API-001 | FN-001 | Reservation | use case 1 件 |
 
 ## 2. シーケンス図
 

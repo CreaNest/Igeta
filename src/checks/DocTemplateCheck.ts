@@ -257,8 +257,9 @@ function kindFromPath(docRelPath: string): string | null {
 function templateFor(template: TemplateEntry, docRelPath: string): TemplateEntry {
   const role = roleOfPath(docRelPath.split(sep).join('/'));
   if (role !== null) {
-    // 新しい構成の決定台帳は、DEC・OPEN の行が 0 件でもよい (`init` は行の無い台帳を置く)。旧い構成は 1 件以上が要るまま
-    if (template.kind === 'decision-log') return { ...template, idsOptional: true };
+    // 新しい構成の決定台帳は、DEC・OPEN の行が 0 件でもよい (`init` は行の無い台帳を置く)。旧い構成は 1 件以上が要るまま。
+    // PRD も 0 件でよい (雛形が接頭辞を足す前に書いた PRD を落とさない。テスト仕様 06 の I4)
+    if (template.kind === 'decision-log' || template.kind === 'prd' || template.kind === 'prd-overview') return { ...template, idsOptional: true };
     return role === 'person' && placementOf(template.kind)?.formCheck === 'full' ? { ...template, lineLimit: null } : template;
   }
   const legacy = LEGACY_TEMPLATE_RULES.get(template.kind);

@@ -1,5 +1,5 @@
 ---
-id: <kebab-slug>
+id: <prdnn-enn>
 title: <Epic の名前> — Epic
 type: product
 kind: epic
@@ -37,6 +37,10 @@ flowchart TB
 | Feature の番号 | 触る版 (commit か tag) | 日付 |
 |---|---|---|
 | | | |
+
+## 3. 補足資料 (任意)
+
+Epic の本文に収まらない図表・計算式・判定表だけを置く。無ければ節ごと省く。
 
 ## 決めてほしいこと (任意)
 

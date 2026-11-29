@@ -34,7 +34,7 @@ relates_to: [adr-0009-kind-placement, test-doc-graph]
 | I1 | `igeta init --owner <持ち主>` が置くもの: `.igeta-version` / `docs/README.md` (入口の 3 行と索引の区間) / `docs/person/design/shared/00-map.md` / `docs/person/design/shared/10-glossary.md` / `docs/person/requirements/01-requirements.md` / `docs/person/decisions/01-decisions.md` / `docs/person/decisions/README.md` / `AGENTS.md` / `.github/CODEOWNERS` / `.igeta.json` (`--owner` が `@user` の形で、ファイルが無いときだけ。I15) / markdownlint の設定 2 本 / `package.json` の scripts と依存。索引は `init` が生成する |
 | I2 | 置いた直後の repo で、`docs-check` と `template-check --require-kind --require-human-review` が違反 0 件・警告 0 件 |
 | I3 | 人の文書 4 本 (地図・用語集・要件・決定台帳) は雛形から作る (節の構成は雛形のまま)。用語集は表を空で置く。記入例の行は置かず、要件に最初の業務要件の行 (番号 001) を 1 行だけ、状態 `未決` で置く (決定台帳の一覧に 1 件出る)。地図の入口は要件と決定台帳を指す。雛形の `depends_on`・`relates_to` のうち、置いていない文書を指すものは外す。実装順序の文書は置かない (上流の文書がまだ無い。設計を始めるときに雛形から作る) |
-| I4 | 新しい構成では、決定台帳 (kind: decision-log) は DEC・OPEN の行が 0 件でも違反にしない (旧い構成の検査は変えない) |
+| I4 | 新しい構成では、決定台帳 (kind: decision-log) は DEC・OPEN の行が 0 件でも違反にしない (旧い構成の検査は変えない)。PRD (kind: prd・prd-overview) も、雛形の接頭辞の ID が 0 件でも違反にしない (雛形が節と接頭辞を足す前に書いた PRD を落とさない。足した節はこの版では任意) |
 | I5 | `--owner` は必須。形は `@user`・`@org/team`・メールアドレス。無い・形が違えば、何も書かずに終わる |
 | I6 | docs/ の下に README.md 以外の文書 (`.md`) が 1 本でもある repo では、何も書かずに、移行の案内を出して終わる (I7 より先に見る)。案内の文は「旧い docs がある repo は、新しい構成にしてから使う。`igeta docs-migrate` を実行する」 |
 | I7 | 既にあるファイルは上書きしない。`AGENTS.md` と `.github/CODEOWNERS` は I8 のとおり足りない分だけ足し、`package.json` は足りない項目だけ足す。ほかのファイルが 1 つでも重なれば、何も書かずに終わる |
@@ -80,6 +80,7 @@ CLAUDE.md <持ち主>
 | TST-108 | 単体 | 手引き | 要件定義書 02 §7・文書体系の手引き・`Role.ts` | 47 kind の行を突き合わせる | 置き場所と型の検査の区分が全部同じ | I12 |
 | TST-109 | 結合 | domain-drift | 新しい構成の repo (まとまり 2 つに domain の文書) | `domain-drift` (`--docs` なし) | `domain-drift` が 2 つのまとまりの文書を見る (`DomainDiagramDriftCheck.test.ts`) | I13 |
 | TST-110 | 結合 | approvers | 空のフォルダ / `.igeta.json` が既にあるフォルダ / `--owner @org/team` | `init --owner @lead` | 1 つ目は `.igeta.json` に `decisions.approvers: [{ name: "@lead", github: "lead" }]` が 1 件ある。2 つ目は `.igeta.json` を変えない。3 つ目は `.igeta.json` を置かない | I15 |
+| TST-111 | 結合 | PRD の ID | 新しい構成の prd・prd-overview に、雛形の接頭辞の ID が 1 件も無い / 雛形が節を足す前の形 (PRDnn は 3 節・PRD00 は 2 節、ID なし、「決めてほしいこと」の見出しに「(任意)」付きと無し) の PRD00・PRDnn | `template-check --require-kind --require-human-review` | 「ID が 1 件もない」が出ない。後者は違反 0 件 | I4 |
 
 ## 2. 否定テスト (必須)
 
