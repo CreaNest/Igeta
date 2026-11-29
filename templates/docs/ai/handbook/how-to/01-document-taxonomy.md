@@ -13,7 +13,7 @@ relates_to: [implementation-order, docs-index]
 
 # 文書体系 — 設計書の種類・置き場所・型
 
-> **When to use**: 設計書を書く前に読む。docs/ の第 1 階層は、確定させる人で 3 つ (`person`・`ai`・`client`)。`templates/docs/` は `docs/` と同じ階層なので、置きたい場所と同じパスの雛形をコピーし、`__context__` (まとまり)・`__year__` (年)・`__deliverable__` (提出物) を実際の名前に替える。置き場所と型は検査が見る。
+> **When to use**: 設計書を書く前に読む。docs/ の第 1 階層は、確定させる人で 3 つ (`person`・`ai`・`client`)。`templates/docs/` は `docs/` と同じ階層なので、置きたい場所と同じパスの雛形をコピーし、`__context__` (まとまり)・`__year__` (年)・`__deliverable__` (提出物) を実際の名前に替える。置き場所と型は検査が見る。製品から PRD・Epic・Feature・PBI・Issue までの関係と、書く順・書く人・雛形は §9 にまとめてある。
 
 ## 関連
 
@@ -252,3 +252,48 @@ arc42 の章ごとの意味と外部標準は、[設計書テンプレが参照�
 ## 8. Igeta の手引きの置き場所
 
 この手引きと、人間レビュー層の手引き (`03-human-review.md`)・由来の手順 (`04-provenance-workflow.md`) は、Igeta の版ごとに決まる説明書なので、利用 repo の `docs/` に写さない。`AGENTS.md` と `docs/README.md` から、インストールした版のものを指す: `node_modules/igeta/templates/docs/ai/handbook/how-to/`。実装順序の手引き (`02-implementation-order.md`) は、プロジェクトが着手順を埋める文書なので、利用 repo の `docs/ai/handbook/how-to/` に置く。
+
+## 9. 製品・PRD・Epic・Feature・PBI の関係と書く順
+
+製品の困りごとから GitHub Issue までは、親子の木になる。決めの正本は ADR-0021 (人の 3 層と AI の 5 層)・ADR-0022 (PRD とまとまり)・ADR-0023 (番号と値の持ち主)・ADR-0027 (PBI と Issue)・ADR-0028 (Epic の受け入れ)。この節はその読み方で、決まりを足さない。
+
+```mermaid
+flowchart TB
+  legend["読み方: 実線は 親 → 子 (子の番号は親が振る)。点線は 名前の対応。<br/>ラベルは 親 : 子 の数。N は上限 99 (各段 2 桁)。? は決めていない"]
+  product["製品"] -->|"親 1 : 子 1"| overview["PRD00-overview"]
+  overview -->|"親 1 : 子 N"| prd["PRDnn-slug"]
+  overview -.-|"1 : 1"| shared(["まとまり shared"])
+  prd -.-|"1 : 1"| context(["まとまり slug"])
+  overview -->|"親 1 : 子 N (横断の Epic)"| epic["Epic PRDnn-Enn"]
+  prd -->|"親 1 : 子 N"| epic
+  epic -->|"親 1 : 子 N"| feature["Feature PRDnn-Enn-Fnn"]
+  feature -->|"親 1 : 子 ?"| pbi["PBI PRDnn-Enn-Fnn/PBI-nn"]
+  pbi -->|"1 : 1"| issue["GitHub Issue"]
+```
+
+子が 0 個の親を許すかは決めていない。Feature 1 つに PBI がいくつあってよいかも決めていない (番号の形 `PRD01-E01-F01/PBI-01` は複数を書けるが、ADR-0023 は数を書いていない)。
+
+| 親 | 子 | 多重度 | 何が持つか | 根拠 |
+|---|---|---|---|---|
+| 製品 | PRD00-overview | 1 : 1 | 固定の名前 `person/prd/PRD00-overview.md` | ADR-0021 |
+| PRD00-overview | PRDnn | 1 : N | 番号は PRD00 が振る。名前はファイル名 | ADR-0023 |
+| PRDnn | まとまり | 1 : 1 | まとまりの名前は PRD の slug (`PRD01-bookshelf` → `bookshelf`)。PRD00 は `shared` | ADR-0022 |
+| PRD (PRD00 を含む) | Epic | 1 : N | 番号は PRD が振り、所属はパス `person/epics/<p>/`。横断の Epic は PRD00 に提げる | ADR-0022・ADR-0023 |
+| Epic | Feature | 1 : N | 番号は Epic が振り、Epic と同じフォルダに置く | ADR-0023 |
+| Feature | PBI | 決めていない | 番号 (`/PBI-nn`) は plan が振る。中身は tasks 文書の節 | ADR-0023・ADR-0027 |
+| PBI | GitHub Issue | 1 : 1 | 題の鍵 `PRD01-E01-F01/PBI-01`。状態は Projects | ADR-0019・ADR-0027 |
+
+親子ではない関係が 3 つある。作る順は Epic の図が持ち、他の PRD の Feature を先に置ける (ADR-0023・ADR-0024)。要件定義書の REQ と機能一覧の FN は退役せず、PRD・Epic・Feature は行を写さず ID で指す (ADR-0021)。用語集は製品に 1 つで、PRD の「新しい語の候補」は合意で用語集へ移る。
+
+| 順 | 書くもの | 置き場所 | 雛形 (`templates/docs/` の下) | 書く人 → 確定させる人 | 根拠 |
+|---|---|---|---|---|---|
+| 1 | 製品全体の PRD | `person/prd/PRD00-overview.md` | `person/prd/PRD00-overview.md` | 人か AI (AI の値は `仮`) → 人 (PR の merge) | ADR-0021 |
+| 2 | まとまりごとの PRD | `person/prd/PRDnn-<slug>.md` | `person/prd/__prd__.md` | 同上 | ADR-0022 |
+| 3 | Epic と作る順の図 | `person/epics/<p>/PRDnn-Enn_<名前>/PRDnn-Enn.md` | `person/epics/__prd__/__epic__/__epic-id__.md` | 同上 | ADR-0023・ADR-0024 |
+| 4 | Feature (受入条件・確認事項) | 同じフォルダの `PRDnn-Enn-Fnn_<名前>.md` | `person/epics/__prd__/__epic__/__feature-id__.md` | AI → 人が承認し、確認事項に答える | ADR-0021 |
+| 5 | 基本設計・spec・plan (Feature を PBI に分ける) | `ai/` の各 kind (§2)。plan の置き場所は後の ADR で決める | 各 kind の雛形 | AI → 評価する AI | ADR-0021 |
+| 6 | tasks (PBI ごとの節と `**Issue**:` の行) | `ai/specs/tasks/NN-slug.md` | `ai/specs/tasks/__feature__.md` | AI → 人 (計画の PR の merge) | ADR-0027 |
+| 7 | PBI の Issue (本文は tasks 文書へのリンクだけ) | docs/ の外 (GitHub Issue と Projects) | — | AI が計画の merge の後に起票し、状態を更新する | ADR-0019・ADR-0027 |
+| 8 | Epic の「受け入れ」節の行 | 3 の Epic の文書 | 3 と同じ | 全 PBI の Issue が閉じたら AI が PR を出す → 人が動くものを触って merge | ADR-0028 |
+
+人の関与は、Feature の承認・確認事項への回答・Epic の受け入れの 3 回 (ADR-0021)。PRD00 の PRD 一覧と全体の依存図、PRD の Epic 一覧、Epic の Feature 一覧、Feature の `requires`・`depends_on` は手で書かず、生成索引と機械が出す (ADR-0023・ADR-0024)。作法の skill は、1〜2 が `create-prd-overview`、5〜7 が `plan-by-feature`。
