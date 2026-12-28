@@ -24,7 +24,7 @@ import { collectRowDefinedTokens } from '../core/IdDefinitions.js';
 import type { LineKind } from '../core/LineClassifier.js';
 import { classifyLines, hasLiveMatch, hasLiveOccurrence } from '../core/LineClassifier.js';
 import type { Violation } from '../core/Report.js';
-import { LEGACY_TEMPLATE_RULES } from '../core/LegacyTemplateRules.js';
+import { LEGACY_TEMPLATE_RULES, type LegacyTemplateRule } from '../core/LegacyTemplateRules.js';
 import { legacyKindOfPath } from '../core/LegacyTemplatePaths.js';
 import { detectLayout, kindOfPath, placementOf, roleOfPath } from '../core/Role.js';
 import { PersonFormCheck } from './PersonFormCheck.js';
@@ -248,11 +248,17 @@ function kindFromPath(docRelPath: string): string | null {
   return roleOfPath(posixPath) !== null ? kindOfPath(posixPath) : legacyKindOfPath(posixPath);
 }
 
+/** 旧い構成の文書に当てる固定の表の値。表を引く条件を templateFor と警告の判定で共有する */
+function legacyTemplateRuleFor(kind: string, docRelPath: string): LegacyTemplateRule | undefined {
+  return roleOfPath(docRelPath.split(sep).join('/')) === null ? LEGACY_TEMPLATE_RULES.get(kind) : undefined;
+}
+
 /**
  * 文書の検査に使う雛形。新しい構成の文書は、雛形そのもの。ただし、型の検査が ○ の kind の人の文書は、行数の違反を
  * PersonFormCheck が 1 件だけ出す (テスト仕様 03 の P6) ので、雛形の line_limit による検査は当てない (宣言は雛形に残る)。
  * 旧い構成の文書は、必須節・行数上限・ID の接頭辞と形式を、雛形を新しい構成の木へ移す前の値 (core/LegacyTemplateRules.ts)
  * にする。旧い構成の repo は、移すまでの間も既存の検査が通る (REQ-106)。
+ * 旧い構成の repo でこの差し替えが 1 件以上あり --templates が渡されていれば、analyze が渡した雛形を使っていない旨の警告を 1 件出す。
  */
 function templateFor(template: TemplateEntry, docRelPath: string): TemplateEntry {
   const role = roleOfPath(docRelPath.split(sep).join('/'));
@@ -261,7 +267,7 @@ function templateFor(template: TemplateEntry, docRelPath: string): TemplateEntry
     if (template.kind === 'decision-log') return { ...template, idsOptional: true };
     return role === 'person' && placementOf(template.kind)?.formCheck === 'full' ? { ...template, lineLimit: null } : template;
   }
-  const legacy = LEGACY_TEMPLATE_RULES.get(template.kind);
+  const legacy = legacyTemplateRuleFor(template.kind, docRelPath);
   return legacy === undefined
     ? template
     : { ...template, required: legacy.required, lineLimit: legacy.lineLimit, idPrefixes: legacy.idPrefixes, idPattern: legacy.idPattern };
@@ -825,7 +831,7 @@ export class DocTemplateCheck implements Check {
     this.#options = options;
   }
 
-  /** 直近の run()・analyze() が出した非ブロッキング警告 (人の文書の、まとまりの合計字数) */
+  /** 直近の run()・analyze() が出した非ブロッキング警告 */
   get warnings(): readonly string[] {
     return this.#warnings;
   }
@@ -883,6 +889,7 @@ export class DocTemplateCheck implements Check {
     const violations: Violation[] = [];
     const unmanaged: string[] = [];
     const resolved: ResolvedDoc[] = [];
+    const legacySubstitutedKinds = new Set<string>();
     let checkedCount = 0;
 
     // frontmatter id の重複 (non-blocking N2)。docs-check (DocGraphCheck) も同じ id を見て
@@ -931,6 +938,7 @@ export class DocTemplateCheck implements Check {
         continue;
       }
       checkedCount += 1;
+      if (legacyTemplateRuleFor(registered.kind, docRelPath) !== undefined) legacySubstitutedKinds.add(registered.kind);
       const template = templateFor(registered, docRelPath);
       const kinds = classifyLines(lines);
       violations.push(...checkDoc(relPath, lines, meta, template, idIndex, requireKind, kinds));
@@ -960,6 +968,17 @@ export class DocTemplateCheck implements Check {
       const layer = this.#analyzeHumanReviewLayer(ctx.targetRoot, resolved, idIndexRel, relPathToId);
       violations.push(...layer.violations);
       unambiguousFixes = layer.fixes;
+    }
+
+    if (
+      this.#options.templatesDir !== undefined &&
+      detectLayout(docsDir) !== 'v4' &&
+      legacySubstitutedKinds.size > 0
+    ) {
+      const kinds = [...legacySubstitutedKinds].sort().join('・');
+      this.#warnings.push(
+        `--templates の雛形 (${rel(templatesDir)}) の必須の節・行数上限・ID の形を、次の kind の検査に使っていない: ${kinds}。旧い構成 (docs/ の直下に person・ai・client が無い) の文書は、固定の表 (v0.4.0 の雛形の値) で検査する。新しい構成へ移すと (\`igeta docs-migrate\`)、渡した雛形で検査する`,
+      );
     }
 
     violations.sort(
