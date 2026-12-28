@@ -20,6 +20,11 @@ const SHARED_FOLDER_NAME = 'shared';
 const SHARED_PARENT_NAME = 'src';
 const SHARED_LAYERS = ['domain', 'application', 'infrastructure', 'presentation'];
 const SUPPORTED_EXTENSIONS = [...DEFAULT_EXTENSIONS, 'rs'];
+const USAGE = '使い方: igeta-check-layout <dir> [--ext rs]';
+
+export function formatLayoutError(error) {
+  return `${String(error instanceof Error ? error.message : error).split('\n')[0]}。${USAGE}`;
+}
 
 /** 言語ごとの判定。--ext に rs があれば rust の木、無ければ ts の木として、spec・index・shared の許可を出す。 */
 function createKind(extensions) {
@@ -114,8 +119,7 @@ export function findLayoutViolations(root, { extensions = [] } = {}) {
 }
 
 // bin のリンク経由で呼ばれても、本体と同じファイルとして扱う
-if (realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
-  const usage = '使い方: igeta-check-layout <dir> [--ext rs]';
+if (process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   try {
     const { positionals, values } = parseArgs({ allowPositionals: true, options: { ext: { type: 'string', multiple: true, default: [] } } });
     const [root, ...extras] = positionals;
@@ -127,7 +131,7 @@ if (realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url
     process.exit(violations.length === 0 ? 0 : 1);
   } catch (error) {
     // 引数の誤りは違反 (exit 1) と区別して exit 2
-    process.stderr.write(`${String(error instanceof Error ? error.message : error).split('\n')[0]}。${usage}\n`);
+    process.stderr.write(`${formatLayoutError(error)}\n`);
     process.exit(2);
   }
 }

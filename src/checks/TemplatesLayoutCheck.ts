@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import type { Dirent } from 'node:fs';
 import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -86,21 +85,21 @@ function findMatrixViolations(registry: TemplatesRegistry): Violation[] {
 }
 
 /** 変種ごとに igeta-check-layout を回し、全変種の違反を 1 回で返す。 */
-function findInnerViolations(igetaRoot: string, templatesDir: string, registry: TemplatesRegistry): Violation[] {
+async function findInnerViolations(igetaRoot: string, templatesDir: string, registry: TemplatesRegistry): Promise<Violation[]> {
+  const script = join(igetaRoot, CHECK_LAYOUT_SCRIPT);
+  if (!existsSync(script)) {
+    return registry.variants.map((item) => cannotCheck(`[${item.variant}] igeta-check-layout が無い: ${script}`));
+  }
+
+  // 静的 import にすると、この file が欠けた時に igeta の全部の command が起動しなくなる
+  const { findLayoutViolations, formatLayoutError } = await import('../../library/eslint-config/check-layout.js');
   return registry.variants.flatMap((item) => {
     const srcDir = join(templatesDir, item.folder, 'src');
-    const extArgs = item.extensions.length === 0 ? [] : ['--ext', item.extensions.join(',')];
-    const script = join(igetaRoot, CHECK_LAYOUT_SCRIPT);
-    if (!existsSync(script)) return [cannotCheck(`[${item.variant}] igeta-check-layout が無い: ${script}`)];
-
-    const result = spawnSync(process.execPath, [script, srcDir, ...extArgs], { encoding: 'utf8' });
-    if (result.error !== undefined) return [cannotCheck(`[${item.variant}] igeta-check-layout を起動できない: ${result.error.message}`)];
-    if (result.status === 0) return [];
-    if (result.status === null) return [cannotCheck(`[${item.variant}] igeta-check-layout が signal ${String(result.signal)} で止まった`)];
-    if (result.status === 2) return [cannotCheck(`[${item.variant}] ${result.stderr.trim()}`)];
-
-    const lines = result.stderr.split('\n').filter((line) => line !== '');
-    return (lines.length === 0 ? [`終了コード ${String(result.status)}`] : lines).map((line) => violation(`[${item.variant}] ${line}`));
+    try {
+      return findLayoutViolations(srcDir, { extensions: item.extensions }).map((line) => violation(`[${item.variant}] ${line}`));
+    } catch (error) {
+      return [cannotCheck(`[${item.variant}] ${formatLayoutError(error)}`)];
+    }
   });
 }
 
@@ -123,7 +122,7 @@ export class TemplatesLayoutCheck implements Check {
     this.#isInnerChecked = options.isInnerChecked ?? true;
   }
 
-  run(ctx: CheckContext): readonly Violation[] {
+  async run(ctx: CheckContext): Promise<readonly Violation[]> {
     // 入力は Igeta 自身の templates/。利用 repo で打つと node_modules の中を見て空振りの OK になるので、検査不能にする
     if (this.#templatesDir === undefined && realpathSync(ctx.targetRoot) !== realpathSync(ctx.igetaRoot)) {
       return [cannotCheck(`Igeta 自身の repo でだけ使う (targetRoot ${ctx.targetRoot} は Igeta のルート ${ctx.igetaRoot} ではない)`)];
@@ -135,7 +134,7 @@ export class TemplatesLayoutCheck implements Check {
       ...findRootViolations(templatesDir, this.#registry),
       ...findSecondTierViolations(templatesDir, this.#registry),
       ...findMatrixViolations(this.#registry),
-      ...(this.#isInnerChecked ? findInnerViolations(ctx.igetaRoot, templatesDir, this.#registry) : []),
+      ...(this.#isInnerChecked ? await findInnerViolations(ctx.igetaRoot, templatesDir, this.#registry) : []),
     ];
   }
 }
