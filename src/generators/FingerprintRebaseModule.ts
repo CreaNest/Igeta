@@ -22,7 +22,7 @@ import {
 } from '../core/AgreementLedger.js';
 import { extractDeliveryBlocks, findDeliveryChapters } from '../core/DeliveryBlocks.js';
 import type { DestinationRewriter } from '../core/Fingerprint.js';
-import { CURRENT_NORMALIZATION_VERSION } from '../core/Fingerprint.js';
+import { CURRENT_NORMALIZATION_VERSION, computeFingerprint } from '../core/Fingerprint.js';
 import type { ChangeItem, RebaseDecision } from '../core/FingerprintRebase.js';
 import { IGETA_ACTOR, decideRebase, describeKept, rebasedEntry } from '../core/FingerprintRebase.js';
 import type { LinkTable } from '../core/LinkTable.js';
@@ -164,6 +164,26 @@ function rebaseLedger(ctx: Context, ledgerDir: string): void {
         });
         itemsForVersion.push({ file: ledgerRelPath, target: `${where} ${target}`, detail: `版 ${version} → ${CURRENT_NORMALIZATION_VERSION}` });
       };
+      // 直近の対応表が今の本文と一致するなら、載せ替え済みで変わっていない。確認には回さない。
+      const keepUnlessAlreadyRebased = (
+        target: string,
+        stored: string,
+        text: string,
+        rewrite: DestinationRewriter,
+        decision: Extract<RebaseDecision, { kind: 'kept' }>,
+      ): void => {
+        if (decision.reason === 'mismatch') {
+          const rebased = recorded.get(rebaseKey(chapter.file, target, stored));
+          if (
+            rebased !== undefined &&
+            rebased.toVersion === CURRENT_NORMALIZATION_VERSION &&
+            computeFingerprint(text, rebased.toVersion, rewrite) === rebased.to
+          ) {
+            return;
+          }
+        }
+        keep(target, describeKept(decision.reason, version));
+      };
 
       const absPath = join(ledgerDir, chapter.file);
       const relPath = relative(targetRoot, absPath);
@@ -177,8 +197,9 @@ function rebaseLedger(ctx: Context, ledgerDir: string): void {
       }
       try {
         const body = chapterBody(readFileSync(absPath, 'utf8'), relPath, event.omitSections);
-        const decision = decideRebase({ stored: chapter.chapterFingerprint, storedVersion: version, text: body, rewrite: ctx.links.rewriterFor(relPath) });
-        if (decision.kind === 'kept') keep(CHAPTER_FINGERPRINT_TARGET, describeKept(decision.reason, version));
+        const rewrite = ctx.links.rewriterFor(relPath);
+        const decision = decideRebase({ stored: chapter.chapterFingerprint, storedVersion: version, text: body, rewrite });
+        if (decision.kind === 'kept') keepUnlessAlreadyRebased(CHAPTER_FINGERPRINT_TARGET, chapter.chapterFingerprint, body, rewrite, decision);
         else add(CHAPTER_FINGERPRINT_TARGET, chapter.chapterFingerprint, decision);
       } catch (error) {
         if (!(error instanceof UnclosedAutogenError)) throw error;
@@ -191,13 +212,14 @@ function rebaseLedger(ctx: Context, ledgerDir: string): void {
           keep(source.from, `由来が指す正本が無い: ${source.from} (載せ替えない)`);
           continue;
         }
+        const rewrite = ctx.links.rewriterFor(resolution.doc.relPath);
         const decision = decideRebase({
           stored: source.fingerprint,
           storedVersion: version,
           text: resolution.text,
-          rewrite: ctx.links.rewriterFor(resolution.doc.relPath),
+          rewrite,
         });
-        if (decision.kind === 'kept') keep(source.from, describeKept(decision.reason, version));
+        if (decision.kind === 'kept') keepUnlessAlreadyRebased(source.from, source.fingerprint, resolution.text, rewrite, decision);
         else add(source.from, source.fingerprint, decision);
       }
     }
