@@ -5,7 +5,8 @@
 // 新しい構成 (docs/person・ai・client のどれかがある) の repo で、次を違反にする:
 //   - repo 直下の AGENTS.md が無い、または docs/person/ と docs/ai/ の両方への言及が無い
 //     (AI の入口は docs/ の外に置き、person/ を上流、ai/ を持ち場として指す。ADR-0001)
-//   - .github/CODEOWNERS が無い。または、ADR-0008 決定 1 のパス (CODEOWNERS_TARGETS の代表のパス) と、`.igeta.json` の
+//   - GitHub が使う CODEOWNERS (`.github/CODEOWNERS` → `CODEOWNERS` → `docs/CODEOWNERS` の順に探した、最初に見つけた
+//     1 つ) が無い。または、ADR-0008 決定 1 のパス (CODEOWNERS_TARGETS の代表のパス) と、`.igeta.json` の
 //     humanPaths に当たる「いまあるファイル」に、最後に当たる行が無い・その行にオーナーが無い
 //     (CODEOWNERS は GitHub の規則どおり読む。core/Codeowners.ts: 後ろの行が勝ち、`docs/person/*` は直下の
 //     ファイルにしか当たらない。`* @lead` や `/docs/ @lead` のような広い書き方で守っていてもよい)
@@ -25,6 +26,8 @@ import { matchesGlob } from '../gate/PathGlob.js';
 
 const AGENTS_FILE = 'AGENTS.md';
 const CODEOWNERS_FILE = '.github/CODEOWNERS';
+// GitHub と同じ順で最初に見つけた 1 つだけを読む。後ろの file を足し合わせると、使われない file で合格にしてしまうため。
+const CODEOWNERS_LOOKUP_ORDER = [CODEOWNERS_FILE, 'CODEOWNERS', 'docs/CODEOWNERS'] as const;
 
 /** AGENTS.md が指すべきフォルダ。名前の続き (docs/personal・mydocs/person など) は数えない */
 const AGENTS_MENTIONS: ReadonlyArray<readonly [string, RegExp]> = [
@@ -184,8 +187,8 @@ export class AgentsEntrypointCheck implements Check {
   }
 
   #checkCodeowners(targetRoot: string): readonly Violation[] {
-    const path = join(targetRoot, CODEOWNERS_FILE);
-    if (!isFile(path)) {
+    const codeownersFile = CODEOWNERS_LOOKUP_ORDER.find((candidate) => isFile(join(targetRoot, candidate)));
+    if (codeownersFile === undefined) {
       return [
         {
           severity: 'violation',
@@ -194,22 +197,22 @@ export class AgentsEntrypointCheck implements Check {
         },
       ];
     }
-    const entries = parseCodeowners(readFileSync(path, 'utf8'));
+    const entries = parseCodeowners(readFileSync(join(targetRoot, codeownersFile), 'utf8'));
     const violations: Violation[] = [];
     for (const target of CODEOWNERS_TARGETS) {
       const problems = codeownersProblems(entries, target.paths);
       if (problems.length === 0) continue;
       violations.push({
         severity: 'violation',
-        message: `${CODEOWNERS_FILE} が ${target.label} を守っていない: ${problems.join(' / ')}${target.hint === undefined ? '' : ` (${target.hint})`}`,
-        file: CODEOWNERS_FILE,
+        message: `${codeownersFile} が ${target.label} を守っていない: ${problems.join(' / ')}${target.hint === undefined ? '' : ` (${target.hint})`}`,
+        file: codeownersFile,
       });
     }
-    return [...violations, ...this.#checkHumanPaths(targetRoot, entries)];
+    return [...violations, ...this.#checkHumanPaths(targetRoot, entries, codeownersFile)];
   }
 
   /** `.igeta.json` の humanPaths に当たる、いまあるファイルにもオーナーが付くこと (glob は CODEOWNERS の書き方に写せないので、ファイルで見る) */
-  #checkHumanPaths(targetRoot: string, entries: readonly CodeownersEntry[]): readonly Violation[] {
+  #checkHumanPaths(targetRoot: string, entries: readonly CodeownersEntry[], codeownersFile: string): readonly Violation[] {
     const loaded = loadIgetaConfig(targetRoot);
     if ('violation' in loaded) return [loaded.violation];
     const { humanPaths } = loaded.config;
@@ -223,8 +226,8 @@ export class AgentsEntrypointCheck implements Check {
       const rest = problems.length > SHOWN_PROBLEMS ? ` / ほか ${problems.length - SHOWN_PROBLEMS} 件` : '';
       violations.push({
         severity: 'violation',
-        message: `${CODEOWNERS_FILE} が humanPaths の ${glob} を守っていない (いまあるファイル): ${problems.slice(0, SHOWN_PROBLEMS).join(' / ')}${rest}`,
-        file: CODEOWNERS_FILE,
+        message: `${codeownersFile} が humanPaths の ${glob} を守っていない (いまあるファイル): ${problems.slice(0, SHOWN_PROBLEMS).join(' / ')}${rest}`,
+        file: codeownersFile,
       });
     }
     return violations;
