@@ -2,7 +2,7 @@
 // PR の commit のどれかに今の本文の ADR があること。gh は GitHubPort 越しにだけ読む。
 
 import type { DecisionDoc } from '#decision/core';
-import { checkIntroducedBy, createGitCommitReader, decisionFingerprint, parseEvidenceUrl, sameGithubName } from '#decision/core';
+import { checkIntroducedBy, sameGithubName, createGitCommitReader, decisionFingerprint, parseEvidenceUrl } from '#decision/core';
 import type { Context, Step } from './types.js';
 import { cannotCheck, proceed, refuse } from './types.js';
 

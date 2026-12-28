@@ -3,7 +3,7 @@
 
 import { resolve } from 'node:path';
 import type { DecisionDoc } from '#decision/core';
-import { daysBetween, fail, firstSeen, isAmendmentPending, lastChanged, loadDecisions, originSlug, readIsShallow, todayInTokyo } from '#decision/core';
+import { daysBetween, fail, firstSeen, isAmendmentPending, lastChanged, todayInTokyo, loadDecisions, originSlug, readIsShallow } from '#decision/core';
 import { ExitCode } from '#core/ExitCode.js';
 import { loadIgetaConfig } from '#core/IgetaConfig.js';
 import { parseArgs } from '#cli/Args.js';
@@ -84,6 +84,7 @@ function lineOf(entry: PendingEntry): string {
   const since = entry.isFromGit ? '' : ' (created から)';
   return `${staleMark}${kind}${entry.number} ${entry.title} | 持ち主 ${entry.awaiting || '—'} | 期限 ${entry.due || '—'} | ${entry.waitedDays} 日待ち${since} | PR ${entry.pull || '—'} | ${entry.candidate}`;
 }
+
 
 export class DecisionPendingCommand extends Command {
   readonly name = 'decision-pending';

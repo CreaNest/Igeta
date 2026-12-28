@@ -64,6 +64,12 @@ describe('置換・再提案・待ち', () => {
     assert.equal(checkWaiting(noOwner, context).findings.length, 1);
     assert.equal(daysBetween('2026-10-01', '2026-10-22'), 21);
   });
+  it('DS11: 改訂待ちは approvers が空なら誰の名前でも違反。strict でなければ何も出さない', () => {
+    const d = doc(`${D}/accepted/2026/0001-a.md`, adrText({ number: '0001', slug: 'a', status: 'accepted', extra: { awaiting: 'A' } }));
+    const context = { isStrict: true, approverNames: [], staleDays: 14, today: '2026-10-22', waitingSince: { date: '2026-10-08', isFromGit: true } };
+    assert.deepEqual(checkWaiting(d, context).findings.map((finding) => finding.rule), ['DS11']);
+    assert.deepEqual(checkWaiting(d, { ...context, isStrict: false }), { findings: [], warnings: [] });
+  });
 });
 
 describe('editFrontmatter', () => {

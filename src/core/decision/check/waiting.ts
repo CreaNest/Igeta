@@ -24,7 +24,7 @@ export interface WaitingContext {
 export function checkWaiting(doc: DecisionDoc, context: WaitingContext): { readonly findings: Finding[]; readonly warnings: string[] } {
   if (isAmendmentPending(doc)) {
     if (!context.isStrict) return { findings: [], warnings: [] };
-    const problems = context.approverNames.length > 0 && !context.approverNames.includes(doc.awaiting) ? [`awaiting "${doc.awaiting}" が approvers の名前に無い`] : [];
+    const problems = context.approverNames.includes(doc.awaiting) ? [] : [`awaiting "${doc.awaiting}" が approvers の名前に無い`];
     return {
       findings: problems.map((message) => ({ rule: 'DS11', line: 1, message })),
       warnings: [`DS11 ADR-${doc.number}: 改訂待ち・持ち主 ${doc.awaiting} (本文は未承認。merge 後に decision-amend)`],
