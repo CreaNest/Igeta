@@ -112,7 +112,7 @@ function listFiles(root: string): readonly string[] {
         if (SKIP_DIR.has(entry.name)) continue;
         walk(path);
       } else if (entry.isFile()) {
-        if (SKIP_FILE.has(entry.name)) continue;
+        if (SKIP_FILE.has(entry.name) || entry.name === '.git') continue;
         found.push(path);
       }
     }
