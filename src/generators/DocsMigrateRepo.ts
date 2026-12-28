@@ -1,25 +1,18 @@
 // docs-migrate の repo の読み取り (テスト仕様 07 の M2・M3 の S1・S7)。
 // 作業ツリーの状態と追跡ファイルは git から、docs/ の中身はディスクから読む。何も書かない。
 
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseFrontmatter, scalar } from '../core/Frontmatter.js';
 import type { Frontmatter } from '../core/Frontmatter.js';
+import { runGit } from '../core/GitExec.js';
 import { matchesGlob } from '../gate/PathGlob.js';
 import { listRepoFiles } from '../checks/AgentsEntrypointCheck.js';
 
 /** git を 1 回呼ぶ。失敗は null (呼び出し側が止める理由にする) */
 export function gitOrNull(root: string, args: readonly string[]): string | null {
-  try {
-    return execFileSync('git', ['-C', root, ...args], {
-      encoding: 'utf8',
-      maxBuffer: 256 * 1024 * 1024,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-  } catch {
-    return null;
-  }
+  const output = runGit(root, args);
+  return output.ok ? output.value.toString('utf8') : null;
 }
 
 /** git の repo の最上位が root か。違えば理由を返す (S1) */
