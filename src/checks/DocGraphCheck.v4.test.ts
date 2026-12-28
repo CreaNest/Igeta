@@ -2,7 +2,8 @@
 // 新しい構成 (docs/person・ai・client) の repo での、索引と参照の検査 (DocGraphCheck の v4 対応)。
 // 旧い構成 (docs/adr/ に ADR 索引) の挙動が変わらないことも、同じ検査で並べて確かめる。
 // 一時ディレクトリに 3 区分・複数のまとまり・複数の年の ADR を持つ構成を作る。
-// 文書のつながり (テスト仕様 04 の G1〜G8) の行は、`[TST-nnn]` で始まる名前の it が持つ。
+// テスト仕様 04 のうち、この file が持つ行 (TST-101〜106・111・119〜121・129・301〜307・313・314) は、
+// `[TST-nnn]` で始まる名前の it が持つ。
 import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix } from 'node:path';
@@ -263,13 +264,49 @@ describe('DocGraphCheck v4: ADR 索引は docs/person/decisions/README.md に出
     assert.deepEqual((await run(root, 'check')).violations, []);
   });
 
-  it('書いた直後の木は、check で違反も警告も出ない (索引・年のフォルダの README・依存グラフが収束している)', async () => {
+  it('[TST-129] 列の数が見出しと合わない行の状態は最後のセルで決め、決まりは 2 番目のセルから読む', async () => {
+    const requirementsPath = 'docs/person/requirements/01-requirements.md';
+    write(
+      root,
+      requirementsPath,
+      doc('requirements', 'requirements', {
+        arc42: 1,
+        body: [
+          '| ID | 決まり | 状態 |',
+          '|---|---|---|',
+          '| REQ-001 | ADR-0001 の決定を反映する | 決定 |',
+          '| REQ-002 | ADR-0002 の決定を反映する | 決定 |',
+          '| REQ-101 | 列が多い仮の決まり | 決定 | 仮 |',
+          '| REQ-102 | 未決 |',
+          '| REQ-103 | 列が多い備考の決まり | 仮 | 備考 |',
+          '| REQ-104 | 列が合う仮の決まり | 仮 |',
+        ],
+      }),
+    );
+    write(root, 'docs/person/decisions/01-decisions.md', DECISION_LOG);
+    await converge(root);
+    const log = read(root, 'docs/person/decisions/01-decisions.md');
+    const region = log.slice(log.indexOf('AUTOGEN:tentative-index:start'), log.indexOf('AUTOGEN:tentative-index:end'));
+    const lineNumber = (prefix: string): number => lineOf(root, requirementsPath, prefix);
+    assert.deepEqual(
+      region.split('\n').filter((row) => row.startsWith('|')),
+      [
+        '| 対象 ID | 状態 | 場所 | 決まり |',
+        '|---|---|---|---|',
+        `| requirements/REQ-101 | 仮 | [${requirementsPath}:${lineNumber('| REQ-101')}](../requirements/01-requirements.md#L${lineNumber('| REQ-101')}) | 列が多い仮の決まり |`,
+        `| requirements/REQ-102 | 未決 | [${requirementsPath}:${lineNumber('| REQ-102')}](../requirements/01-requirements.md#L${lineNumber('| REQ-102')}) | 未決 |`,
+        `| requirements/REQ-104 | 仮 | [${requirementsPath}:${lineNumber('| REQ-104')}](../requirements/01-requirements.md#L${lineNumber('| REQ-104')}) | 列が合う仮の決まり |`,
+      ],
+    );
+  });
+
+  it('[TST-119] 書いた直後の木は、check で違反も警告も出ない (索引・年のフォルダの README・依存グラフが収束している)', async () => {
     const result = await run(root, 'check');
     assert.deepEqual(result.violations, [], result.detail);
     assert.deepEqual(result.warnings, []);
   });
 
-  it('decisions/README.md の ADR 索引とディレクトリ索引は共存する。ADR を足して write しても、古い ADR 索引に戻らない', async () => {
+  it('[TST-119] decisions/README.md の ADR 索引とディレクトリ索引は共存する。ADR を足して write しても、古い ADR 索引に戻らない', async () => {
     const before = read(root, 'docs/person/decisions/README.md');
     assert.match(before, /AUTOGEN:dir-index:start[\s\S]*\[2025\/\]\(2025\/README\.md\)[\s\S]*\[2026\/\]\(2026\/README\.md\)[\s\S]*AUTOGEN:dir-index:end/);
     write(root, 'docs/person/decisions/2026/0004-search.md', adr('0004', 'search', 'accepted'));
@@ -284,7 +321,7 @@ describe('DocGraphCheck v4: ADR 索引は docs/person/decisions/README.md に出
     assert.deepEqual(result.violations, [], result.detail);
   });
 
-  it('ADR のタイトルを直して再生成しないと、check は ADR 索引が古いと落ちる (file は新しい場所)', async () => {
+  it('[TST-313] ADR のタイトルを直して再生成しないと、check は ADR 索引が古いと落ちる (file は新しい場所)', async () => {
     write(
       root,
       'docs/person/decisions/2025/0001-use-postgres.md',
@@ -326,7 +363,7 @@ describe('DocGraphCheck v4: ADR 索引は docs/person/decisions/README.md に出
     }
   });
 
-  it('ADR が 1 本も無い新しい構成は、decisions/README.md を求めず、docs/adr/ も作らない', async () => {
+  it('[TST-120] ADR が 1 本も無い新しい構成は、decisions/README.md を求めず、docs/adr/ も作らない', async () => {
     const empty = makeRoot();
     write(empty, 'docs/person/requirements/01-requirements.md', doc('requirements', 'requirements', { arc42: 1 }));
     write(empty, 'docs/ai/handbook/how-to/01-setup.md', doc('setup', 'guide', { type: 'guide' }));
@@ -337,7 +374,7 @@ describe('DocGraphCheck v4: ADR 索引は docs/person/decisions/README.md に出
     assert.deepEqual(result.violations, [], result.detail);
   });
 
-  it('年のフォルダをまたいで同じ番号の ADR があれば、番号の重複で落ちる', async () => {
+  it('[TST-314] 年のフォルダをまたいで同じ番号の ADR があれば、番号の重複で落ちる', async () => {
     write(root, 'docs/person/decisions/2025/0002-other.md', adr('0005', 'other', 'accepted'));
     const result = await run(root, 'check');
     assert.equal(result.violations.length, 1, result.detail);
@@ -346,7 +383,7 @@ describe('DocGraphCheck v4: ADR 索引は docs/person/decisions/README.md に出
     assert.ok(message.includes('docs/person/decisions/2025/0002-other.md') && message.includes('docs/person/decisions/2026/0002-queue.md'), message);
   });
 
-  it('新しい構成では ADR の status に amended が使える。語彙の外の値は落ちる', async () => {
+  it('[TST-314] 新しい構成では ADR の status に amended が使える。語彙の外の値は落ちる', async () => {
     write(root, 'docs/person/decisions/2026/0003-cache.md', adr('0003', 'cache', 'adopted'));
     const result = await run(root, 'write');
     assert.equal(result.violations.length, 1, result.detail);
@@ -366,7 +403,7 @@ describe('DocGraphCheck: 旧い構成の ADR 索引は変えない', () => {
     ]);
   }
 
-  it('docs/adr/README.md に、ファイル名のリンクで索引を出し、docs/person/ は作らない', async () => {
+  it('[TST-121] docs/adr/README.md に、ファイル名のリンクで索引を出し、docs/person/ は作らない', async () => {
     const root = makeRoot();
     writeLegacyTree(root);
     await converge(root);
@@ -375,7 +412,7 @@ describe('DocGraphCheck: 旧い構成の ADR 索引は変えない', () => {
     assert.deepEqual((await run(root, 'check')).violations, []);
   });
 
-  it('ADR があるのに docs/adr/README.md が無ければ、これまでの文言で落ちる', async () => {
+  it('[TST-121] ADR があるのに docs/adr/README.md が無ければ、これまでの文言で落ちる', async () => {
     const root = makeRoot();
     writeLegacyTree(root);
     rmSync(join(root, 'docs', 'adr', 'README.md'));
@@ -384,7 +421,7 @@ describe('DocGraphCheck: 旧い構成の ADR 索引は変えない', () => {
     assert.equal(result.violations[0]?.message, '[docs-graph] docs/adr/README.md が無い (ADR があるツリーでは ADR 索引が必須). Run: --write');
   });
 
-  it('amended は旧い構成の語彙に無く、これまでどおり許可外', async () => {
+  it('[TST-121] amended は旧い構成の語彙に無く、これまでどおり許可外', async () => {
     const root = makeRoot();
     writeLegacyTree(root);
     write(root, 'docs/adr/0002-y.md', adr('0002', 'y', 'amended'));
@@ -393,7 +430,7 @@ describe('DocGraphCheck: 旧い構成の ADR 索引は変えない', () => {
     assert.match(result.violations[0]?.message ?? '', /status="amended" は許可外 \(adr: proposed\|accepted\|deprecated\|superseded\|rejected\|template\)/);
   });
 
-  it('旧い構成の docs/adr/ の番号の重複は、これまでどおり落ちる', async () => {
+  it('[TST-121] 旧い構成の docs/adr/ の番号の重複は、これまでどおり落ちる', async () => {
     const root = makeRoot();
     writeLegacyTree(root);
     write(root, 'docs/adr/0001-other.md', adr('0009', 'other', 'accepted'));
