@@ -480,6 +480,15 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.deepEqual(run(root).violations, []);
     });
 
+    it('[TST-112] 業務の言葉を書いただけの見出し (未決済・状態名の保留) は違反 0 件', () => {
+      write(
+        root,
+        'docs/ai/specs/shared/09-business-words.md',
+        doc('crosscutting', null, ['## 未決済の注文の扱い', '', '### 保留 (on_hold)']),
+      );
+      assert.deepEqual(run(root).violations, []);
+    });
+
     it('person・client の文書の見出しは検査しない (人の決めが要るものは person に書く)', () => {
       write(root, 'docs/person/design/shared/09-open.md', doc('operations', null, ['## 未決事項', '', '## TBD']));
       write(root, 'docs/client/proposals/2026/09-open.md', doc('proposal', null, ['## 宿題']));
