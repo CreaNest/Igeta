@@ -198,4 +198,23 @@ describe('igeta doctor: GitHub の保護の点検', () => {
     assert.match(slow.stderr.join('\n'), /^CANNOT-CHECK .*gh が 0\.3 秒以内に終わらなかった/);
     assert.ok(Date.now() - started < 4000, '時間切れで待ちを打ち切る');
   });
+
+  it('[TST-313] SIGTERM を無視する gh も時間切れで止まり、検査不能・2', async () => {
+    const bin = tempDir('igeta-doctor-term-ignoring-gh-');
+    writeFileSync(join(bin, 'gh'), '#!/bin/sh\ntrap \'\' TERM\nexec sleep 5\n');
+    chmodSync(join(bin, 'gh'), 0o755);
+    process.env['PATH'] = `${bin}:/usr/bin:/bin`;
+    const started = Date.now();
+    try {
+      // 偽物が trap を実行し終える前に止まると試験にならないので、300 ではなく 1000 にする
+      const slow = await doctor((args, cwd) => runGh(args, cwd, 1000));
+      assert.equal(slow.code, 2);
+      assert.deepEqual(slow.stdout, []);
+      assert.match(slow.stderr.join('\n'), /^CANNOT-CHECK .*gh が 1 秒以内に終わらなかった/);
+      assert.ok(Date.now() - started < 4000, '時間切れで待ちを打ち切る');
+    } finally {
+      if (savedPath === undefined) delete process.env['PATH'];
+      else process.env['PATH'] = savedPath;
+    }
+  });
 });

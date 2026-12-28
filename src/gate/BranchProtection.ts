@@ -21,7 +21,8 @@ const GH_TIMEOUT_MS = 60_000;
 
 /** gh を実行する。timeoutMs を過ぎても終わらなければ打ち切って not-run にする (テストが短い時間に差し替える)。 */
 export function runGh(args: readonly string[], cwd: string, timeoutMs: number = GH_TIMEOUT_MS): GhResult {
-  const result = spawnSync('gh', [...args], { cwd, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024 });
+  // 無視できる信号では時間切れにならないため、打ち切りは SIGKILL にする
+  const result = spawnSync('gh', [...args], { cwd, encoding: 'utf8', timeout: timeoutMs, killSignal: 'SIGKILL', maxBuffer: 16 * 1024 * 1024 });
   if (result.error !== undefined) {
     const code = (result.error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT') return { kind: 'not-run', reason: 'gh が見つからない (PATH に無い)' };
