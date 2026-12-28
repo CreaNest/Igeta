@@ -44,7 +44,7 @@ relates_to: [adr-0009-kind-placement, test-doc-graph]
 | I11 | 入口の 3 行の正本は `AUDIENCE_ENTRANCE` の 1 か所 (下の文)。`init` の docs/README.md と `templates/docs/README.md` は同じ文言 |
 | I12 | 文書体系の手引きの「kind の置き場所」の表は、要件定義書 02 §7 の表と 1 行ずつ同じ。`TaxonomyGuideSync.test.ts` が §7・手引き・`Role.ts` の 3 つを突き合わせる |
 | I13 | (`scaffold` の案内は ADR-0014 で退役) 新しい構成では、`domain-drift` は、`--docs` を省くと `docs/ai/specs/*/domain/` の全部を順に見る (旧い構成ではいままでのまま) |
-| I14 | `AgentsEntrypointCheck` が持ち主を確かめる対象を ADR-0008 決定 1 に合わせる: `package.json` を外し、`.igeta-version`・`CLAUDE.md`・`.claude/`・下位の `AGENTS.md`・直下と `docs/` の CODEOWNERS を足す。`humanPaths` に当たる、いまあるファイルにも持ち主が付くことを見る |
+| I14 | `AgentsEntrypointCheck` が持ち主を確かめる対象を ADR-0008 決定 1 に合わせる: `package.json` を外し、`.igeta-version`・`CLAUDE.md`・`.claude/`・下位の `AGENTS.md`・直下と `docs/` の CODEOWNERS を足す。`humanPaths` に当たる、いまあるファイルにも持ち主が付くことを見る。配下全体を見る対象 (`docs/person/`・`docs/client/`・`.github/`・`.claude/`) は、代表のパスで見る。`docs/person/`・`docs/client/` は場所ごとに `.md` と `.md` でない file を 1 つずつ、`.github/`・`.claude/` は直下と下のフォルダの、名前か拡張子の違う file を代表にする。そのため `*.md` の行や 1 つの file だけの行では足りない |
 | I15 | `--owner` が `@user` の形なら、`.igeta.json` が無いときに `{ "decisions": { "approvers": [{ "name": "<owner>", "github": "<@ を外した値>" }] } }` を置く (init 直後から `decision-accept` が使える)。`@org/team`・メールアドレスは github 名にできないので置かず、次の手順で書くよう促す。`.igeta.json` が既にあれば触らない |
 | I16 | 書き始める前に、`files` の全部・`AGENTS.md`・`.github/CODEOWNERS`・`package.json`・生成する索引 (`docs/dependencies.md` と、`files` の `docs/` 下の文書について `docs` 自身を除く祖先 folder それぞれの `README.md`) を確かめる。root か祖先が在るのに folder でない (通常の file・切れた symlink)、または置き先が folder か切れた symlink なら、駄目な path ごとに 1 行 stderr に出す (祖先は `STOP <path> がフォルダでない。<最初の置き先> を置けない`、切れた symlink は `STOP <path> がリンク切れ[。<最初の置き先> を置けない]`、folder の置き先は `STOP <path> がファイルでない`。root 自身は絶対パス)。同じ祖先は 1 行だけ、祖先が駄目ならその下は見ない。最後に `N 件で止めた。1 ファイルも書いていない。` を出し、1 file も書かず `ExitCode.Violation` で終わる。無い path・folder を指す symlink の祖先・既にある通常の file は駄目でない。並びは I6 → I16 → I7・I8 |
 
@@ -81,6 +81,7 @@ CLAUDE.md <持ち主>
 | TST-108 | 単体 | 手引き | 要件定義書 02 §7・文書体系の手引き・`Role.ts` | 47 kind の行を突き合わせる | 置き場所と型の検査の区分が全部同じ | I12 |
 | TST-109 | 結合 | domain-drift | 新しい構成の repo (まとまり 2 つに domain の文書) | `domain-drift` (`--docs` なし) | `domain-drift` が 2 つのまとまりの文書を見る (`DomainDiagramDriftCheck.test.ts`) | I13 |
 | TST-110 | 結合 | approvers | 空のフォルダ / `.igeta.json` が既にあるフォルダ / `--owner @org/team` | `init --owner @lead` | 1 つ目は `.igeta.json` に `decisions.approvers: [{ name: "@lead", github: "lead" }]` が 1 件ある。2 つ目は `.igeta.json` を変えない。3 つ目は `.igeta.json` を置かない | I15 |
+| TST-111 | 結合 | init | `*.md @other` の 1 行だけの `.github/CODEOWNERS` がある空の repo | `init --owner @lead` | 終了コード 0。`/docs/person/ @lead` の行が `*.md @other` より前に足され、`docs/person/design/shared/system.png` の持ち主は `@lead`、`docs/person/design/shared/00-map.md` の持ち主は `@other` のまま。`AgentsEntrypointCheck` の違反が 0 件 | I8・I14 |
 
 ## 2. 否定テスト (必須)
 
@@ -96,6 +97,7 @@ CLAUDE.md <持ち主>
 | TST-308 | 台帳の例外の範囲 | 旧い構成の repo の決定台帳に DEC・OPEN の行が 0 件 | いままでどおり違反 |
 | TST-309 | 置き先の祖先が folder でない | init が置いた全部の file の祖先 folder それぞれに通常の file がある / `.github` が切れた symlink | `ExitCode.Violation`・`STOP <path>` を出し、file の一覧と内容が変わらない |
 | TST-310 | 置き先が folder | init が置いた全部の file (`.igeta.json` を除く) の位置に空の folder がある | `ExitCode.Violation`・`STOP <path>` を出し、file が 1 つもできない |
+| TST-311 | 配下の一部しか守らない | 正しい行から `/docs/person/`・`/docs/client/` を外し `*.md @org/owners` を先頭に置く / `/.claude/` を `/.claude/settings.json` や `/.claude/*` に替える / `/.github/` を `/.github/CODEOWNERS`・`/.github/workflows/`・`/.github/actions/` の 3 行に替える / 後ろに持ち主の無い `*.png` を足す | `AgentsEntrypointCheck` が配下全体の対象だけを違反にする。配下全体に当たる `.claude` の書き方は違反 0 件 |
 
 ## 3. トレーサビリティ
 

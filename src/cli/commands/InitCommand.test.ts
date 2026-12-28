@@ -1,5 +1,5 @@
 // node --test dist/cli/commands/InitCommand.test.js
-// `igeta init` の受入 (テスト仕様 06 の表: TST-101〜107・TST-110・TST-301〜304・TST-306・TST-309・TST-310)。一時フォルダに実際に init を実行して確かめる。
+// `igeta init` の受入 (テスト仕様 06 の表: TST-101〜107・TST-110・TST-111・TST-301〜304・TST-306・TST-309・TST-310)。一時フォルダに実際に init を実行して確かめる。
 // 持ち主は架空の @lead・@other。個人情報は無い。
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -242,13 +242,13 @@ describe('init: 置くもの (I1〜I4・I10)', () => {
       assert.deepEqual(lastMatchingEntry(entries, path)?.owners, [OWNER], `${path} の持ち主`);
     }
     // 検査が持ち主を確かめる代表のパスの全部にも @lead が付き、下位の AGENTS.md・CLAUDE.md を含む。どれも決定 1 のパス
-    // (見分けの正本と食い違わない)。docs/person・client の代表は、置き場所の表の場所
+    // (見分けの正本と食い違わない)。置き場所の表は文書の表なので、docs/person・client の .md の代表だけが表の場所
     const representatives = CODEOWNERS_TARGETS.flatMap((target) => target.paths);
     for (const lower of ['docs/ai/AGENTS.md', 'apps/web/CLAUDE.md']) assert.ok(representatives.includes(lower), `下位のパスが代表のパスに無い: ${lower}`);
     for (const path of representatives) {
       assert.deepEqual(lastMatchingEntry(entries, path)?.owners, [OWNER], `代表の ${path} の持ち主`);
       assert.notEqual(pathRule(path, []), null, `代表の ${path} が、見分けの正本で human にならない`);
-      if (path.startsWith('docs/person/') || path.startsWith('docs/client/')) {
+      if ((path.startsWith('docs/person/') || path.startsWith('docs/client/')) && path.endsWith('.md')) {
         assert.notEqual(kindOfPath(path.slice('docs/'.length)), null, `${path} が置き場所の表の場所ではない`);
       }
     }
@@ -275,6 +275,25 @@ describe('init: 置くもの (I1〜I4・I10)', () => {
     assert.equal(entries.length, CODEOWNERS_TARGETS.length + 1);
     assert.deepEqual(lastMatchingEntry(entries, 'docs/person/design/x/a.md')?.owners, ['@other']);
     assert.deepEqual(lastMatchingEntry(entries, 'docs/person/requirements/01-requirements.md')?.owners, [OWNER]);
+    assert.deepEqual(new AgentsEntrypointCheck().run({ targetRoot: root, igetaRoot: IGETA_ROOT }), []);
+  });
+
+  it('[TST-111] *.md @other だけの CODEOWNERS がある repo への init は、足りない行を前に足し、.md の持ち主は @other のままにする', async () => {
+    const root = makeRoot();
+    write(root, '.github/CODEOWNERS', '*.md @other\n');
+
+    const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+    assert.equal(code, ExitCode.Ok, stderr);
+
+    const text = read(root, '.github/CODEOWNERS');
+    const personLine = `/docs/person/ ${OWNER}`;
+    const existingLine = '*.md @other';
+    assert.notEqual(text.indexOf(personLine), -1, '/docs/person/ の行が無い');
+    assert.ok(text.indexOf(personLine) < text.indexOf(existingLine), '/docs/person/ の行が *.md @other より前に無い');
+
+    const entries = parseCodeowners(text);
+    assert.deepEqual(lastMatchingEntry(entries, 'docs/person/design/shared/system.png')?.owners, [OWNER]);
+    assert.deepEqual(lastMatchingEntry(entries, 'docs/person/design/shared/00-map.md')?.owners, ['@other']);
     assert.deepEqual(new AgentsEntrypointCheck().run({ targetRoot: root, igetaRoot: IGETA_ROOT }), []);
   });
 
