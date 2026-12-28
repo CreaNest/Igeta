@@ -293,6 +293,66 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
   });
 
   describe('docs/ 直下と docs/common/', () => {
+    const writeTopLevelStrays = (target: string): void => {
+      write(target, 'docs/notes.md', doc('guide'));
+      write(target, 'docs/notes.txt', 'メモ\n');
+      write(target, 'docs/guides/01-g.md', doc('guide'));
+      mkdirSync(join(target, 'docs/empty'), { recursive: true });
+    };
+
+    const makeRolesRoot = (roles: readonly string[]): string => {
+      const target = makeRoot();
+      for (const role of roles) mkdirSync(join(target, 'docs', role), { recursive: true });
+      writeTopLevelStrays(target);
+      return target;
+    };
+
+    const expectedTopLevelMessages = (suffix: string): Readonly<Record<string, string>> => ({
+      'docs/empty': `docs/ 直下の person・ai・client のどれにも属さないフォルダ (中身が無い。消すか、.igeta.json の nonDocPaths に足す)${suffix}`,
+      'docs/guides': `docs/ 直下の person・ai・client のどれにも属さないフォルダ (中の docs/guides/01-g.md が nonDocPaths に当たらない。3 フォルダのどれかへ移すか、.igeta.json の nonDocPaths に足す)${suffix}`,
+      'docs/notes.md': `docs/ 直下の person・ai・client のどれにも属さない文書 (置き場所の表のパスへ移す)${suffix}`,
+      'docs/notes.txt': `docs/ 直下の person・ai・client のどれにも属さないファイル (3 フォルダのどれかへ移すか、.igeta.json の nonDocPaths に足す)${suffix}`,
+    });
+
+    const assertTopLevelMessages = (result: RunResult, suffix: string): void => {
+      assert.deepEqual(result.files, ['docs/empty', 'docs/guides', 'docs/notes.md', 'docs/notes.txt']);
+      for (const [file, message] of Object.entries(expectedTopLevelMessages(suffix))) {
+        assert.equal(messageOf(result, file), message, file);
+      }
+    };
+
+    it('[TST-116] person・ai のどちらかが無いときだけ、docs/ 直下の 4 種の違反に原因のフォルダを足す', () => {
+      const cases = [
+        { roles: ['client'], suffix: '。docs/client/ が在るので、新しい構成と判定した' },
+        { roles: ['ai'], suffix: '。docs/ai/ が在るので、新しい構成と判定した' },
+        { roles: ['person'], suffix: '。docs/person/ が在るので、新しい構成と判定した' },
+        { roles: ['person', 'client'], suffix: '。docs/person/・docs/client/ が在るので、新しい構成と判定した' },
+        { roles: ['person', 'ai'], suffix: '' },
+        { roles: ['person', 'ai', 'client'], suffix: '' },
+      ];
+      for (const { roles, suffix } of cases) {
+        assertTopLevelMessages(run(makeRolesRoot(roles)), suffix);
+      }
+
+      const withCommon = makeRolesRoot(['client']);
+      write(withCommon, 'docs/common/01-a.md', doc('glossary'));
+      const commonResult = run(withCommon);
+      assert.equal(commonResult.violations.length, 5);
+      assert.equal(
+        messageOf(commonResult, 'docs/common'),
+        'docs/common/ が残っている (v3 の構成)。文書を person・ai・client のどれかへ移す',
+      );
+      for (const [file, message] of Object.entries(expectedTopLevelMessages('。docs/client/ が在るので、新しい構成と判定した'))) {
+        assert.equal(messageOf(commonResult, file), message, file);
+      }
+
+      const clientOnly = run(makeRolesRoot(['client']));
+      const personAi = run(makeRolesRoot(['person', 'ai']));
+      assert.equal(clientOnly.violations.length, 4);
+      assert.equal(personAi.violations.length, 4);
+      assert.deepEqual(clientOnly.files, personAi.files);
+    });
+
     it('[TST-308] docs/ 直下の文書・文書でないファイル・フォルダ、nonDocPaths の下の kind を書いた文書、docs/person/** に当たる nonDocPaths は、どれも違反', () => {
       const cases: ReadonlyArray<{
         readonly name: string;
