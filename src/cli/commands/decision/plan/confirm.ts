@@ -3,6 +3,7 @@
 
 import type { DecisionDoc } from '#decision/core';
 import { checkIntroducedBy, sameGithubName, createGitCommitReader, decisionFingerprint, parseEvidenceUrl } from '#decision/core';
+import type { PullInfo } from '../port.js';
 import type { Context, Step } from './types.js';
 import { cannotCheck, proceed, refuse } from './types.js';
 
@@ -14,15 +15,13 @@ export function approverGithub(context: Context, by: string | undefined): Step<s
 
 export interface Confirmed {
   readonly commit: string;
-  /** PR を対象 branch に取り込んだ commit。GitHub が返さなければ空 */
-  readonly mergeCommit: string;
   readonly date: string;
   readonly fingerprint: string;
   readonly url: string;
 }
 
-/** merge 済みの PR の、merge した人と、PR の commit のどれかに今の本文があること */
-export async function confirmMergedPull(context: Context, doc: DecisionDoc, by: string | undefined, evidence: string): Promise<Step<Confirmed>> {
+/** 根拠の URL の PR が merge 済みで、merge した人が --by の承認者であること */
+export async function readMergedPull(context: Context, by: string | undefined, evidence: string): Promise<Step<{ readonly number: number; readonly pull: PullInfo }>> {
   const url = parseEvidenceUrl(evidence);
   if (!url.ok) return refuse(url.reason);
   if (url.value.kind !== 'pull') return refuse(`根拠は merge 済みの PR の URL (${evidence})`);
@@ -34,34 +33,24 @@ export async function confirmMergedPull(context: Context, doc: DecisionDoc, by: 
   if (!pull.ok) return cannotCheck(pull.reason);
   if (pull.value.state !== 'merged') return refuse(`PR #${number} は merge されていない (${pull.value.state})`);
   if (!sameGithubName(pull.value.mergedBy ?? '', github.value)) return refuse(`PR #${number} を merge した人 (${pull.value.mergedBy ?? '不明'}) が --by "${by ?? ''}" の github (${github.value}) と違う`);
+  return proceed({ number, pull: pull.value });
+}
+
+/** merge 済みの PR の、merge した人と、PR の commit のどれかに今の本文があること */
+export async function confirmMergedPull(context: Context, doc: DecisionDoc, by: string | undefined, evidence: string): Promise<Step<Confirmed>> {
+  const merged = await readMergedPull(context, by, evidence);
+  if (!merged.ok) return merged;
+  const { number, pull } = merged.value;
   const commits = await context.request.port.pullCommits(context.slug, number);
   if (!commits.ok) return cannotCheck(commits.reason);
-  const mergeCommit = pull.value.mergeCommit ?? '';
-  const candidates = [...new Set([mergeCommit, ...[...commits.value].reverse()].filter((sha) => sha !== ''))];
+  const candidates = [...new Set([pull.mergeCommit ?? '', ...[...commits.value].reverse()].filter((sha) => sha !== ''))];
   const found = findCommitWithBody(context, doc, candidates);
   if (!found.ok) return found;
-  return proceed({ ...found.value, mergeCommit, date: pull.value.mergedAt ?? context.request.today, url: evidence });
+  return proceed({ ...found.value, date: pull.mergedAt ?? context.request.today, url: evidence });
 }
 
-/**
- * 根拠の PR の取り込みが、最後の承認・改訂の本文を今の本文に変えたか。違えば、未承認の改訂を承認済みにしない。
- * PR の途中の commit は、取り込んだ人が読んだ差分と限らないので、改訂の根拠にしない。
- */
-export function confirmAmendsSealed(context: Context, doc: DecisionDoc, confirmed: Pick<Confirmed, 'commit' | 'mergeCommit'>, sealedFingerprint: string): Step<string> {
-  const { commit, mergeCommit } = confirmed;
-  if (commit !== mergeCommit) return refuse('根拠の PR の取り込みが、今の本文への改訂ではない (本文を変えた PR を根拠にする)');
-  const reader = createGitCommitReader(context.request.root);
-  try {
-    const before = reader.fingerprintAt(`${commit}^`, doc.id);
-    if (before.status === 'unverifiable') return cannotCheck(before.reason);
-    if (before.status === 'found' && before.fingerprint === sealedFingerprint) return proceed(commit);
-    return refuse('根拠の PR の前の本文が、最後の承認・改訂の本文と違う (承認されていない改訂が混ざっている)。承認時の本文に戻してからやり直す');
-  } finally {
-    reader.dispose();
-  }
-}
-
-function findCommitWithBody(context: Context, doc: DecisionDoc, candidates: readonly string[]): Step<{ commit: string; fingerprint: string }> {
+/** candidates のうち、今の本文を入れた commit */
+export function findCommitWithBody(context: Context, doc: DecisionDoc, candidates: readonly string[]): Step<{ commit: string; fingerprint: string }> {
   const fingerprint = decisionFingerprint(context.request.root, doc.path, doc.text);
   const reader = createGitCommitReader(context.request.root);
   try {

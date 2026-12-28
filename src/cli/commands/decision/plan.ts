@@ -6,7 +6,8 @@ import type { DecisionDoc, HistoryRow, NewHistoryRow } from '#decision/core';
 import { DECISIONS_DIR, appendHistoryRow, decisionFingerprint, editFrontmatter, isAmendmentPending, loadDecisions, originSlug } from '#decision/core';
 import { loadIgetaConfig } from '#core/IgetaConfig.js';
 import { dirtyProblem, gitRepoProblem } from '#generators/DocsMigrateRepo.js';
-import { confirmAmendsSealed, confirmMergedPull, confirmRejection } from './plan/confirm.js';
+import { confirmAmendment } from './plan/confirm-amendment.js';
+import { confirmMergedPull, confirmRejection } from './plan/confirm.js';
 import type { Change, Context, RecordRequest, Step } from './plan/types.js';
 import { cannotCheck, proceed, refuse } from './plan/types.js';
 
@@ -67,12 +68,8 @@ async function planAmend(context: Context, doc: DecisionDoc): Promise<Step<Chang
   const sealing = doc.rows.filter((candidate: HistoryRow) => ['承認', '改訂'].includes(candidate.event)).at(-1);
   const fingerprint = decisionFingerprint(context.request.root, doc.path, doc.text);
   if (sealing?.fingerprint === fingerprint) return refuse(`${doc.id}: 本文が最後の承認・改訂から変わっていない (amend するものが無い)`);
-  const confirmed = await confirmMergedPull(context, doc, by, evidence ?? '');
+  const confirmed = await (sealing === undefined ? confirmMergedPull(context, doc, by, evidence ?? '') : confirmAmendment(context, doc, sealing.fingerprint));
   if (!confirmed.ok) return confirmed;
-  if (sealing !== undefined) {
-    const sealed = confirmAmendsSealed(context, doc, confirmed.value, sealing.fingerprint);
-    if (!sealed.ok) return sealed;
-  }
   const newRow = row({ date: confirmed.value.date, event: '改訂', before: doc.status, after: 'amended', by: by ?? '', evidence: confirmed.value.url, commit: confirmed.value.commit, fingerprint: confirmed.value.fingerprint });
   return proceed([build(doc, { newRow, folder: '', frontmatter: { status: 'amended', awaiting: undefined } })]);
 }

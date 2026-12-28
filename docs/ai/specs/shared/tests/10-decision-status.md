@@ -58,7 +58,7 @@ id で数えられない相対リンク (画像・コード・docs/ の外) は�
 | `decision-accept <id\|番号> --by <名前> --evidence <URL>` | proposed → accepted。`gh` で PR が merged・merge した人が `--by` の GitHub 名・根拠 commit に今の本文がある、を確かめる。履歴に 1 行追記し、`status`・`awaiting` の削除・移動・リンクの書き換え (テスト仕様 07 の M12 と同じ書き換え器)・索引の再生成 |
 | `decision-reject <id> --by --evidence --reason <1 行>` | proposed → rejected。根拠は PR か Issue を `--by` が閉じた・merge した記録 |
 | `decision-supersede <旧> --by-adr <新>` | 新が accepted・amended のとき、旧を retired へ。新に `supersedes` が無ければ足す。根拠は新の承認の行から取る。旧・新のどちらかが改訂待ちなら拒否する (未承認の本文のまま状態を進めない) |
-| `decision-amend <id> --by --evidence` | accepted・amended の本文を変えた後、新しい PR を根拠に改訂の行を足し、`awaiting` を消す。移動しない。根拠の PR を取り込んだ commit が今の本文を入れ、その直前 (第 1 親) の本文指紋が最後の承認・改訂の行と同じときだけ記録し、違えば拒否する (承認されていない改訂を承認済みにしない) |
+| `decision-amend <id> --by --evidence` | accepted・amended の本文を変えた後、新しい PR を根拠に改訂の行を足し、`awaiting` を消す。移動しない。根拠の PR を取り込んだ commit が今の本文を入れ、PR の commit が 1 つも載っていない時点の本文指紋が最後の承認・改訂の行と同じときだけ記録し、違えば拒否してやり直し方を出す (承認されていない改訂を承認済みにしない)。その時点は取り込んだ commit の第 1 親。第 1 親も同じ PR の commit なら (2 つ以上の commit の rebase merge) 拒否する。GitHub から確かめられなければ検査不能 (2) |
 | `decision-pending [--json] [--stale-days N]` | 読むだけ。proposed と改訂待ちを経過日数の降順で、番号・題・持ち主・期限・対象の commit の PR・実行すべき `decision-accept` / `decision-amend` の候補で出す。改訂待ちは最後に変えた commit から数える。候補は書かない (実行時に確かめる)。出力の末尾に必ず「merge した人が人かは確かめられない (AI と同じ GitHub アカウントの場合)。記録の PR は人が読んで merge する」を出す |
 
 終了コード: 0 = 完了。1 = 拒否 (遷移・形・approvers・PR が merged でない・commit に ADR が無い・指紋の不一致・作業ツリーが clean でない・直後の本文リンク切れ)。
@@ -84,8 +84,8 @@ id で数えられない相対リンク (画像・コード・docs/ の外) は�
 | TST-114 | 結合 | amend の記録 | TST-113 の続き。改訂待ちが main に入り、PR を approver が merge 済み | decision-amend の後、改訂待ちの commit を base に docs-check | どの段も違反 0。`status: amended`、改訂の行が 1 本増え、`awaiting` が無く、最後は警告も 0 件 | DS6・11・14 |
 | TST-115 | 結合 | 改訂の取下げ | main が改訂待ち。本文を承認時に戻し `awaiting` を消す | docs-check | 違反 0 | DS6 |
 | TST-116 | 結合 | 改訂待ちの表示 | 改訂待ちの ADR が 1 本。最後の commit の件名に `(#8)` | 索引の生成・docs-check・decision-pending | 索引は「✅ 承認済 (改訂待ち)」で `checkIndexMarks` は 0 件。`decision-pending` は `decision-amend` の候補を出し、URL は `/pull/8` | DS11・14 |
-| TST-117 | 結合 | merge commit の改訂 | 改訂の PR を merge commit で main に入れる。approver が merge 済み | decision-amend | 記録できる (0) | コマンド |
-| TST-118 | 結合 | rebase merge の改訂 | 「別の変更 → ADR」の順の PR を rebase merge で main に入れる。approver が merge 済み | decision-amend | 記録できる (0) | コマンド |
+| TST-117 | 結合 | squash・merge commit の改訂 | commit が 2 つの改訂の PR を squash merge / merge commit で main に入れる。approver が merge 済み | decision-amend | 記録できる (0) | コマンド |
+| TST-118 | 結合 | rebase merge の改訂 | commit が 1 つの改訂の PR を rebase merge で main に入れる。approver が merge 済み | decision-amend | 記録できる (0) | コマンド |
 
 ## 2. 否定テスト (必須)
 
@@ -127,13 +127,16 @@ id で数えられない相対リンク (画像・コード・docs/ の外) は�
 | TST-334 | 改訂待ちの置換 | 旧が改訂待ち / 新が改訂待ちで `decision-supersede` | どちらも拒否 (1) |
 | TST-335 | 根拠の PR の直前の本文 | 別の PR の改訂が main に入り、ADR に触れない PR の branch が main を取り込んでから merge commit で入る。その PR を根拠にする | `decision-amend` は拒否 (1)。作業ツリーは変わらない |
 | TST-336 | PR の途中の本文 | 今の本文が PR の途中の commit にだけあり、取り込んだ本文と違う | `decision-amend` は拒否 (1)。作業ツリーは変わらない |
-| TST-337 | rebase merge の順 | 「ADR → ADR」/「ADR → 別の変更」の順の PR を rebase merge で main に入れる | `decision-amend` はどちらも拒否 (1)。作業ツリーは変わらない |
+| TST-337 | 2 commit の rebase merge | 「ADR → ADR」/「ADR → 別の変更」/「別の変更 → ADR」の順の PR を rebase merge で main に入れる | `decision-amend` はどれも拒否 (1)。やり直し方を出し、作業ツリーは変わらない |
+| TST-338 | 戻して入れ直す PR | main に未承認の改訂がある。承認時の本文に戻す commit と、その改訂を入れ直す commit (同じ本文 / 別の行も変える) を 1 つの PR にして rebase merge で入れる。別の行も変える形は squash merge・merge commit でも見る | `decision-amend` はどれも拒否 (1)。やり直し方を出し、作業ツリーは変わらない |
+| TST-339 | 別の PR でやり直す | main に未承認の改訂がある。承認時の本文に戻す PR を入れ、別の PR で改訂を squash merge で入れる | `decision-amend` は記録できる (0) |
+| TST-340 | GitHub から確かめられない | `mergeCommit` が無い / commit の属する PR を読めない / 取り込んだ commit を根拠の PR の物と答えない | `decision-amend` はどれも検査不能 (2)。作業ツリーは変わらない |
 
 ## 3. トレーサビリティ
 
 | 確認 | 結果 |
 |---|---|
-| 決定 → 規則 → テスト | 決定 1 → DS1・DS2 → 101・310〜312 / 決定 2 → コマンド・DS3 → 101〜104・114・117・118・313・334 / 決定 3 → DS4・DS5 → 301〜306・321・324〜326・329・330・332・335〜337 / 決定 4 → DS3・DS6・DS7・DS9 → 115・301・307〜309・315・328・331・333 / 決定 5 → DS11 → 105・113・116・320・327 / 決定 6 → DS8・DS10 → 103・316・317 / 決定 7 → DS14 → 101〜103・107・114・116 / 決定 8 → DS13 → 108・318・319 / 決定 9 → DS9・DS12 → 109・112 / 決定 10 → 実装タスクの文面 (機械で確かめない) |
+| 決定 → 規則 → テスト | 決定 1 → DS1・DS2 → 101・310〜312 / 決定 2 → コマンド・DS3 → 101〜104・114・117・118・313・334・339 / 決定 3 → DS4・DS5 → 301〜306・321・324〜326・329・330・332・335〜338・340 / 決定 4 → DS3・DS6・DS7・DS9 → 115・301・307〜309・315・328・331・333 / 決定 5 → DS11 → 105・113・116・320・327 / 決定 6 → DS8・DS10 → 103・316・317 / 決定 7 → DS14 → 101〜103・107・114・116 / 決定 8 → DS13 → 108・318・319 / 決定 9 → DS9・DS12 → 109・112 / 決定 10 → 実装タスクの文面 (機械で確かめない) |
 | 機械で確かめないもの | merge した人が人か (同じアカウント。ADR-0008 の限界 3) / `approvers` の編集 (`.igeta.json` は人の承認のパス) / 再提案が却下の理由を直したか / 根拠の PR の中身が、その決定を承認する意図だったか |
 | いまの実装との差 | `ADR_STATUSES` に `rejected` はあるが遷移・履歴・フォルダ・根拠の検査は無い。索引は `Status・proposed・accepted` の列だけ。`DocGraphCheck` の ADR の置き場所 (`<年>/`) と `Role.ts` の adr の型は、状態のフォルダへ替える。全部未実装 |
 | 要件定義書 02 §7 の差分 (実装 PR で `Role.ts`・ガイドと同時に直す) | adr の行を `person/decisions/{proposed/NNNN-slug.md, accepted/<year>/…, rejected/<year>/…, retired/<year>/…}` に。15 本の対象外の行に 4 フォルダを足す |

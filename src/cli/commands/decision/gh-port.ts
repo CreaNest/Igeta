@@ -59,6 +59,11 @@ async function pullCommits(repo: string, number: number): Promise<Result<readonl
   return out.ok ? succeed(out.value.split('\n').filter((sha) => sha !== '')) : out;
 }
 
+async function commitPulls(repo: string, sha: string): Promise<Result<readonly number[]>> {
+  const out = await api(`repos/${repo}/commits/${sha}/pulls`, ['--paginate', '--jq', '.[].number']);
+  return out.ok ? succeed(out.value.split('\n').filter((line) => line !== '').map(Number)) : out;
+}
+
 async function issue(repo: string, number: number): Promise<Result<IssueInfo>> {
   const body = await readJson(`repos/${repo}/issues/${number}`);
   if (!body.ok) return body;
@@ -67,5 +72,5 @@ async function issue(repo: string, number: number): Promise<Result<IssueInfo>> {
 
 /** `gh api` で読む GitHubPort */
 export function createGhPort(): GitHubPort {
-  return { pull, pullCommits, issue };
+  return { pull, pullCommits, commitPulls, issue };
 }

@@ -1,8 +1,8 @@
 // node --test dist/cli/commands/decision/record.amend.test.js
-// 改訂待ち (awaiting) を挟む decision-amend と、重なった未承認の改訂の拒否 (TST-113・114・116〜118・329・330・332〜337)。
+// 改訂待ち (awaiting) を挟む decision-amend と、重なった未承認の改訂の拒否 (TST-113・114・116〜118・329・330・332〜340)。
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkIndexMarks, editFrontmatter, parseHistory } from '#decision/core';
+import { checkIndexMarks, editFrontmatter, parseHistory, succeed } from '#decision/core';
 import { DocGraphCheck } from '#checks/DocGraphCheck.js';
 import { run, hasRule } from '#checks/DecisionStatusCheck.test-support.js';
 import { APPROVER, DECISIONS, disposeAllRepos } from '#core/decision/decision.test-support.js';
@@ -46,28 +46,63 @@ function seedAccepted(): { repo: TestRepo; path: string; edit: (from: string, to
   return { repo, path, edit };
 }
 
+interface Landed {
+  readonly mergeCommit?: string;
+  readonly commits: readonly string[];
+  /** GitHub が PR #9 の commit と答える sha (rebase merge で載せ直した物) */
+  readonly rebased?: readonly string[];
+}
+
+const port9 = ({ mergeCommit, commits, rebased = [] }: Landed) => fixturePort({
+  pulls: { 9: { state: 'merged', author: 'ai', mergedBy: APPROVER.github, mergeCommit, mergedAt: '2026-10-21' } },
+  commits: { 9: commits },
+  commitPulls: Object.fromEntries(rebased.map((sha) => [sha, [9]])),
+});
+
 /** PR #9 (approver が merge 済み) を根拠に decision-amend を実行する */
-const amendByPull9 = (repo: TestRepo, mergeCommit: string, commits: readonly string[]) =>
-  recordDecision(request(repo, fixturePort({ pulls: { 9: { state: 'merged', author: 'ai', mergedBy: APPROVER.github, mergeCommit, mergedAt: '2026-10-21' } }, commits: { 9: commits } }), { verb: 'amend', target: '0001', evidence: pullUrl(9) }));
+const amendByPull9 = (repo: TestRepo, landed: Landed, port = port9(landed)) =>
+  recordDecision(request(repo, port, { verb: 'amend', target: '0001', evidence: pullUrl(9) }));
 
-type RebaseStep = 'adr-1' | 'adr-2' | 'other';
+type MergeMethod = 'squash' | 'merge' | 'rebase';
 
-/** PR の branch に steps の順で commit し、main へ rebase merge した形 (1 本ずつ別の sha で載せる) を作る */
-function rebaseMerge(steps: readonly RebaseStep[]): { repo: TestRepo; path: string; mergeCommit: string; commits: readonly string[] } {
-  const { repo, path, edit } = seedAccepted();
+/** branch に steps を 1 つずつ commit し、先に進んだ main へ method で取り込む */
+function landPull(repo: TestRepo, method: MergeMethod, steps: readonly (() => void)[]): Required<Landed> {
   repo.git('checkout', '-q', '-b', 'topic');
-  const commits = steps.map((step) => {
-    if (step === 'other') repo.write('src/other.ts', '// 別の変更\n');
-    else if (step === 'adr-1') edit(FIRST_LINE, '1 行目を改訂。');
-    else edit(SECOND_LINE, '2 行目を改訂。');
-    return repo.commit(step);
+  const commits = steps.map((step, index) => {
+    step();
+    return repo.commit(`変更 ${index + 1}`);
   });
   repo.git('checkout', '-q', 'main');
   // main を先に進め、載せ直した commit の sha を branch と別にする
   repo.write('src/main.ts', '// main の変更\n');
   repo.commit('main の変更');
-  repo.git('cherry-pick', ...commits);
-  return { repo, path, mergeCommit: repo.git('rev-parse', 'HEAD').trim(), commits };
+  const head = (): string => repo.git('rev-parse', 'HEAD').trim();
+  if (method === 'rebase') {
+    const rebased = commits.map((sha) => {
+      repo.git('cherry-pick', sha);
+      return head();
+    });
+    return { mergeCommit: head(), commits, rebased };
+  }
+  if (method === 'merge') repo.git('merge', '--no-ff', '--no-edit', 'topic');
+  else {
+    repo.git('merge', '--squash', 'topic');
+    repo.commit('squash (#9)');
+  }
+  return { mergeCommit: head(), commits, rebased: [] };
+}
+
+const RETRY_GUIDE = /承認時の本文に戻して `awaiting` を消す PR を入れ、別の PR で改訂を squash merge か merge commit でやり直す/;
+
+/** 拒否 (1) で、やり直し方を出し、何も書かない */
+async function assertRefused(seed: { readonly repo: TestRepo; readonly path: string }, landed: Landed, label = ''): Promise<void> {
+  const before = seed.repo.read(seed.path);
+  const outcome = await amendByPull9(seed.repo, landed);
+  const lines = outcome.lines.join('\n');
+  assert.equal(outcome.exitCode, ExitCode.Violation, `${label}: ${lines}`);
+  assert.match(lines, RETRY_GUIDE, label);
+  assert.equal(status(seed.repo), '', label);
+  assert.equal(seed.repo.read(seed.path), before, label);
 }
 
 describe('decision-amend: 改訂待ち', () => {
@@ -212,21 +247,19 @@ describe('decision-amend: 改訂待ち', () => {
     }
   });
 
-  it('[TST-117] merge commit で入れた改訂の PR は記録できる', async () => {
-    const { repo, path, edit } = seedAccepted();
-    repo.git('checkout', '-q', '-b', 'topic');
-    edit(FIRST_LINE, '1 行目を改訂。');
-    const commit = repo.commit('改訂');
-    repo.git('checkout', '-q', 'main');
-    repo.git('merge', '--no-ff', '--no-edit', 'topic');
-    const outcome = await amendByPull9(repo, repo.git('rev-parse', 'HEAD').trim(), [commit]);
-    assert.equal(outcome.exitCode, ExitCode.Ok, outcome.lines.join('\n'));
-    assert.match(repo.read(path), /^status: amended$/m);
+  it('[TST-117] squash merge・merge commit で入れた改訂の PR は、commit が 2 つでも記録できる', async () => {
+    for (const method of ['squash', 'merge'] as const) {
+      const { repo, path, edit } = seedAccepted();
+      const landed = landPull(repo, method, [() => edit(FIRST_LINE, '1 行目を改訂。'), () => edit(SECOND_LINE, '2 行目を改訂。')]);
+      const outcome = await amendByPull9(repo, landed);
+      assert.equal(outcome.exitCode, ExitCode.Ok, `${method}: ${outcome.lines.join('\n')}`);
+      assert.match(repo.read(path), /^status: amended$/m);
+    }
   });
 
-  it('[TST-118] rebase merge で、ADR を変える commit が最後の 1 つだけなら記録できる', async () => {
-    const { repo, path, mergeCommit, commits } = rebaseMerge(['other', 'adr-1']);
-    const outcome = await amendByPull9(repo, mergeCommit, commits);
+  it('[TST-118] commit が 1 つの PR は、rebase merge で入れても記録できる', async () => {
+    const { repo, path, edit } = seedAccepted();
+    const outcome = await amendByPull9(repo, landPull(repo, 'rebase', [() => edit(FIRST_LINE, '1 行目を改訂。')]));
     assert.equal(outcome.exitCode, ExitCode.Ok, outcome.lines.join('\n'));
     assert.match(repo.read(path), /^status: amended$/m);
   });
@@ -244,40 +277,85 @@ describe('decision-amend: 改訂待ち', () => {
     const sync = repo.git('rev-parse', 'HEAD').trim();
     repo.git('checkout', '-q', 'main');
     repo.git('merge', '--no-ff', '--no-edit', 'topic');
-    const before = repo.read(path);
-    const outcome = await amendByPull9(repo, repo.git('rev-parse', 'HEAD').trim(), [other, sync]);
-    assert.equal(outcome.exitCode, ExitCode.Violation, outcome.lines.join('\n'));
-    assert.equal(status(repo), '');
-    assert.equal(repo.read(path), before);
+    await assertRefused({ repo, path }, { mergeCommit: repo.git('rev-parse', 'HEAD').trim(), commits: [other, sync] });
   });
 
   it('[TST-336] 今の本文が PR の途中の commit にだけあり、取り込んだ本文と違えば拒否して書かない', async () => {
     const { repo, path, edit } = seedAccepted();
-    repo.git('checkout', '-q', '-b', 'topic');
-    edit(FIRST_LINE, '1 行目の途中の案。');
-    const draft = repo.commit('途中の案');
-    const draftText = repo.read(path);
-    edit('1 行目の途中の案。', '1 行目を改訂。');
-    const final = repo.commit('取り込む案');
-    repo.git('checkout', '-q', 'main');
-    repo.git('merge', '--no-ff', '--no-edit', 'topic');
-    const mergeCommit = repo.git('rev-parse', 'HEAD').trim();
+    let draftText = '';
+    const landed = landPull(repo, 'merge', [
+      () => {
+        edit(FIRST_LINE, '1 行目の途中の案。');
+        draftText = repo.read(path);
+      },
+      () => edit('1 行目の途中の案。', '1 行目を改訂。'),
+    ]);
     repo.write(path, draftText);
     repo.commit('途中の案に戻す');
-    const outcome = await amendByPull9(repo, mergeCommit, [draft, final]);
-    assert.equal(outcome.exitCode, ExitCode.Violation, outcome.lines.join('\n'));
-    assert.equal(status(repo), '');
-    assert.equal(repo.read(path), draftText);
+    await assertRefused({ repo, path }, landed);
   });
 
-  it('[TST-337] rebase merge で「ADR → ADR」「ADR → 別の変更」の順の PR は、どちらも拒否して書かない', async () => {
-    for (const steps of [['adr-1', 'adr-2'], ['adr-1', 'other']] as const) {
-      const { repo, path, mergeCommit, commits } = rebaseMerge(steps);
-      const before = repo.read(path);
-      const outcome = await amendByPull9(repo, mergeCommit, commits);
-      assert.equal(outcome.exitCode, ExitCode.Violation, `${steps.join(' → ')}: ${outcome.lines.join('\n')}`);
-      assert.equal(status(repo), '');
-      assert.equal(repo.read(path), before);
+  it('[TST-337] commit が 2 つ以上の PR を rebase merge で入れると、順によらず拒否して書かない', async () => {
+    for (const order of ['ADR → ADR', 'ADR → 別の変更', '別の変更 → ADR'] as const) {
+      const { repo, path, edit } = seedAccepted();
+      const first = (): void => edit(FIRST_LINE, '1 行目を改訂。');
+      const second = (): void => edit(SECOND_LINE, '2 行目を改訂。');
+      const other = (): void => repo.write('src/other.ts', '// 別の変更\n');
+      const steps = { 'ADR → ADR': [first, second], 'ADR → 別の変更': [first, other], '別の変更 → ADR': [other, first] }[order];
+      await assertRefused({ repo, path }, landPull(repo, 'rebase', steps), order);
+    }
+  });
+
+  it('[TST-338] 承認時の本文に戻す commit と改訂を入れ直す commit を 1 つの PR にすると、取り込み方によらず拒否して書かない', async () => {
+    // squash と merge commit で同じ本文を入れ直すだけの PR は ADR に差分を残さないので、別の行も変える形だけを見る
+    const cases = [
+      { method: 'rebase', secondLine: SECOND_LINE },
+      { method: 'rebase', secondLine: '2 行目を改訂。' },
+      { method: 'squash', secondLine: '2 行目を改訂。' },
+      { method: 'merge', secondLine: '2 行目を改訂。' },
+    ] as const;
+    for (const { method, secondLine } of cases) {
+      const { repo, path, edit } = seedAccepted();
+      const accepted = repo.read(path);
+      edit(FIRST_LINE, '未承認の改訂。');
+      repo.commit('未承認の改訂 (#8)');
+      const landed = landPull(repo, method, [
+        () => repo.write(path, accepted),
+        () => {
+          edit(FIRST_LINE, '未承認の改訂。');
+          edit(SECOND_LINE, secondLine);
+        },
+      ]);
+      await assertRefused({ repo, path }, landed, `${method}: ${secondLine}`);
+    }
+  });
+
+  it('[TST-339] 承認時の本文に戻す PR を入れた後、別の PR でやり直した改訂は記録できる', async () => {
+    const { repo, path, edit } = seedAccepted();
+    const accepted = repo.read(path);
+    edit(FIRST_LINE, '未承認の改訂。');
+    repo.commit('未承認の改訂 (#7)');
+    repo.write(path, accepted);
+    repo.commit('承認時の本文に戻す (#8)');
+    const outcome = await amendByPull9(repo, landPull(repo, 'squash', [() => edit(FIRST_LINE, '1 行目を改訂。')]));
+    assert.equal(outcome.exitCode, ExitCode.Ok, outcome.lines.join('\n'));
+    assert.match(repo.read(path), /^status: amended$/m);
+  });
+
+  it('[TST-340] GitHub から取り込んだ commit か、commit の属する PR を読めなければ、検査不能 (2) で書かない', async () => {
+    const { repo, path, edit } = seedAccepted();
+    const landed = landPull(repo, 'squash', [() => edit(FIRST_LINE, '1 行目を改訂。')]);
+    const before = repo.read(path);
+    const ports = {
+      'mergeCommit が無い': port9({ commits: landed.commits }),
+      'commit の PR を読めない': { ...port9(landed), commitPulls: unavailablePort.commitPulls },
+      '取り込んだ commit を PR の物と答えない': { ...port9(landed), commitPulls: async () => succeed([]) },
+    };
+    for (const [label, port] of Object.entries(ports)) {
+      const outcome = await amendByPull9(repo, landed, port);
+      assert.equal(outcome.exitCode, ExitCode.CannotCheck, `${label}: ${outcome.lines.join('\n')}`);
+      assert.equal(status(repo), '', label);
+      assert.equal(repo.read(path), before, label);
     }
   });
 });

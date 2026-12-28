@@ -123,8 +123,8 @@ ADR の状態 (承認待ち・承認済・却下・置換) は、手で書き換
 3. 記録の PR: `igeta decision-amend <番号> --by <名前> --evidence <手順 1 の PR の URL>`。改訂の行・`status: amended`・索引が書かれ、`awaiting` が消える。CI は緑
 4. 人が記録の PR を読んで merge する
 
-approver でない人が手順 2 を merge してしまったら、承認時の本文に戻して `awaiting` を消す PR を入れ、手順 1 からやり直す。
-改訂待ちの間は本文を重ねて変えない。改訂の PR は squash merge か merge commit で入れる (rebase merge は、ADR を変える commit が最後の 1 つだけのときのほかは、`decision-amend` が拒否する)。
+approver でない人が手順 2 を merge したとき・`decision-amend` が拒否したときは、承認時の本文に戻して `awaiting` を消す PR を入れ、別の PR で手順 1 からやり直す (戻す PR とやり直す PR は 1 つにまとめない)。
+改訂待ちの間は本文を重ねて変えない。改訂の PR は squash merge か merge commit で入れる (commit が 2 つ以上の PR を rebase merge で入れると、`decision-amend` が拒否する)。
 印のある改訂の PR は CI が緑になる。CI は承認者以外の merge を止めない。既定ブランチで CODEOWNERS の持ち主のレビューを必須にし、`npx igeta doctor` で確かめる。
 
 人が見るのは、`docs/person/decisions/README.md` の 4 つの表 (承認待ち・承認済・却下・置換) と、承認待ちの警告 (持ち主・経過日数・期限)・改訂待ちの警告。承認済の表の根拠リンクから、承認した PR に飛べる。

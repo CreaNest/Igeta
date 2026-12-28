@@ -46,7 +46,7 @@ export const HANDBOOK_BODY_HASHES: ReadonlyMap<string, readonly string[]> = new 
       '4c2e66498a489fb1239a936787c609ba22a1838553e54ce1d64e2f34e5b07e8a',
       '9094f4c8eab950e5b6e8e02a2c4b1dea31c60510954e8143f774b351fee07a9e',
       'c2932acc196bde173181e2c926267d355706d14352f5ae120159685e4dd14c9f',
-      '0842f3a0bbccf433939931eb20301efa9e50b2556162668753582f5d6e77ac14',
+      '6d1eb730f853cec63912be893d7ee436cdcfdb84d7cf61fe8675f5b940c0c3f8',
     ],
   ],
   // provenance-workflow: v0.3.0・v0.4.0 (同じ本文)・v0.5.0
