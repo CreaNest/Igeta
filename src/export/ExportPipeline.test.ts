@@ -1,15 +1,17 @@
 // node --test dist
-// html-only までは Chromium 無しで検証する。PDF 化 (Chromium 必須) は 1 本だけ、
+// html-only までは Chromium 無しで検証する。PDF 化 (Chromium 必須) は
 // findChromiumExecutable() が見つけられた環境でのみ走らせ、無ければ skip を明示する。
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inflateSync } from 'node:zlib';
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { findChromiumExecutable } from './Chromium.js';
 import { runExport } from './ExportPipeline.js';
 import { PRINTABLE_HEIGHT_MM, PRINTABLE_WIDTH_MM, mmToPx } from './PdfLayout.js';
+import { createTestPng } from './TestPng.js';
 
 const workspaces: string[] = [];
 
@@ -17,6 +19,69 @@ function makeWorkspace(): string {
   const dir = mkdtempSync(join(tmpdir(), 'igeta-export-pipeline-'));
   workspaces.push(dir);
   return dir;
+}
+
+const PDF_STREAM = Buffer.from('stream', 'ascii');
+const PDF_END_STREAM = Buffer.from('endstream', 'ascii');
+
+function withoutTrailingEol(bytes: Buffer): Buffer {
+  let end = bytes.length;
+  if (end > 0 && bytes[end - 1] === 0x0a) end -= 1;
+  if (end > 0 && bytes[end - 1] === 0x0d) end -= 1;
+  return bytes.subarray(0, end);
+}
+
+/** PDF の生テキストに、FlateDecode 済みの stream も足す (画像寸法は object stream に入ることがあるため)。 */
+function pdfTextWithInflatedStreams(pdf: Buffer): string {
+  const texts = [pdf.toString('latin1')];
+  let offset = 0;
+  while (offset < pdf.length) {
+    const streamIndex = pdf.indexOf(PDF_STREAM, offset);
+    if (streamIndex === -1) break;
+    let start = streamIndex + PDF_STREAM.length;
+    if (pdf[start] === 0x0d && pdf[start + 1] === 0x0a) start += 2;
+    else if (pdf[start] === 0x0a || pdf[start] === 0x0d) start += 1;
+    const end = pdf.indexOf(PDF_END_STREAM, start);
+    if (end === -1) break;
+    const streamBytes = pdf.subarray(start, end);
+    for (const candidate of [streamBytes, withoutTrailingEol(streamBytes)]) {
+      try {
+        texts.push(inflateSync(candidate).toString('latin1'));
+        break;
+      } catch {
+        // 画像データなど、全 stream が zlib deflate とは限らない。
+      }
+    }
+    offset = end + PDF_END_STREAM.length;
+  }
+  return texts.join('\n');
+}
+
+function pdfHasImageDimensions(pdf: Buffer, width: number, height: number): boolean {
+  const text = pdfTextWithInflatedStreams(pdf);
+  return (
+    new RegExp(`/Width\\s*${width}(?!\\d)`).test(text) &&
+    new RegExp(`/Height\\s*${height}(?!\\d)`).test(text)
+  );
+}
+
+function writeImageChapter(dir: string): string {
+  mkdirSync(join(dir, 'images'), { recursive: true });
+  writeFileSync(join(dir, 'images', 'pixel.png'), createTestPng(13, 7));
+  writeFileSync(join(dir, '00-intro.md'), '# はじめに\n\n![ピクセル図](images/pixel.png)\n');
+  const manifestPath = join(dir, 'deliverable.json');
+  writeFileSync(
+    manifestPath,
+    JSON.stringify({
+      title: 'T',
+      issuer: 'I',
+      version: '1.0',
+      date: '2026-09-29',
+      chapters: ['00-intro.md'],
+      output: 'out/x.pdf',
+    }),
+  );
+  return manifestPath;
 }
 
 function writeFixture(
@@ -163,6 +228,21 @@ describe('runExport — html-only', () => {
     assert.ok(!metaSection.includes('<div></div>'));
     assert.match(metaSection, /サンプル開発株式会社/); // issuer は出る
   });
+
+  it('画像の src は相対パスのまま残し、警告も増やさない', async () => {
+    const dir = makeWorkspace();
+    const manifestPath = writeImageChapter(dir);
+    writeFileSync(join(dir, '00-intro.md'), '# はじめに\n\n![無い図](images/missing.png)\n');
+
+    const outcome = await runExport({ manifestPath, htmlOnly: true });
+    assert.equal(outcome.kind, 'ok');
+    if (outcome.kind !== 'ok') return;
+
+    assert.deepEqual(outcome.warnings, []);
+    const html = readFileSync(outcome.htmlPath, 'utf8');
+    assert.match(html, /<img src="images\/missing\.png"/);
+    assert.ok(!html.includes('data:image/png'));
+  });
 });
 
 describe('runExport — omitSections', () => {
@@ -287,6 +367,28 @@ describe('runExport — PDF 化', () => {
       const bytes = readFileSync(outcome.pdfPath);
       assert.equal(bytes.subarray(0, 5).toString('ascii'), '%PDF-');
       assert.ok(statSync(outcome.pdfPath).size > 1000);
+    },
+  );
+
+  it(
+    '画像つきの章の PDF に、元の寸法の画像が入る',
+    { skip: executable === null ? 'Chromium キャッシュが見つからない (npx playwright install chromium で用意すると走る)' : false },
+    async () => {
+      const dir = makeWorkspace();
+      const manifestPath = writeImageChapter(dir);
+
+      const outcome = await runExport({ manifestPath, htmlOnly: false });
+      assert.equal(outcome.kind, 'ok');
+      if (outcome.kind !== 'ok' || outcome.pdfPath === null) return;
+      assert.deepEqual(outcome.warnings, []);
+
+      const html = readFileSync(outcome.htmlPath, 'utf8');
+      assert.match(html, /<img src="data:image\/png;base64,/);
+      const pdf = readFileSync(outcome.pdfPath);
+      assert.ok(
+        pdfHasImageDimensions(pdf, 13, 7),
+        'PDF に元画像と同じ /Width 13 /Height 7 の画像オブジェクトが見つからない',
+      );
     },
   );
 });

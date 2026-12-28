@@ -7,6 +7,7 @@
 import { dirname, resolve } from 'node:path';
 import MarkdownIt from 'markdown-it';
 import type { Token } from 'markdown-it';
+import { embedImagesInTokens } from './ImageEmbedder.js';
 
 export interface ChapterInput {
   /** manifest に書かれたままの相対パス (表示用) */
@@ -38,8 +39,13 @@ export interface RenderResult {
   readonly chapters: readonly ChapterHtml[];
   readonly toc: readonly TocEntry[];
   readonly mermaidBlocks: readonly MermaidBlock[];
-  /** 外部 / manifest 外 / 未解決アンカーへのリンクを外した警告。fatal ではない */
+  /** 外部 / manifest 外 / 未解決アンカーへのリンクと、画像埋め込み時に埋め込めなかった画像の警告。fatal ではない */
   readonly warnings: readonly string[];
+}
+
+export interface RenderChaptersOptions {
+  /** 指定したときだけ画像を data URI にする (--html-only の出力を変えないため) */
+  readonly embedImagesInManifestDir?: string;
 }
 
 interface Heading {
@@ -225,7 +231,10 @@ function createMarkdownIt(mermaidBlocks: MermaidBlock[]): InstanceType<typeof Ma
   return md;
 }
 
-export function renderChapters(chapters: readonly ChapterInput[]): RenderResult {
+export function renderChapters(
+  chapters: readonly ChapterInput[],
+  options: RenderChaptersOptions = {},
+): RenderResult {
   const mermaidBlocks: MermaidBlock[] = [];
   const md = createMarkdownIt(mermaidBlocks);
   const warnings: string[] = [];
@@ -254,6 +263,16 @@ export function renderChapters(chapters: readonly ChapterInput[]): RenderResult 
 
   for (const chapter of parsed) {
     rewriteLinks(chapter.tokens, chapter.absPath, chapter.relPath, anchorMap, warnings);
+    if (options.embedImagesInManifestDir !== undefined) {
+      warnings.push(
+        ...embedImagesInTokens(
+          chapter.tokens,
+          chapter.absPath,
+          chapter.relPath,
+          options.embedImagesInManifestDir,
+        ),
+      );
+    }
   }
 
   const chaptersHtml: ChapterHtml[] = parsed.map((chapter) => ({

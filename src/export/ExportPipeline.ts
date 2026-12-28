@@ -75,7 +75,10 @@ export async function runExport(options: ExportOptions): Promise<ExportOutcome> 
     strippedText: joinStrippedLines(lines),
   }));
 
-  const { chapters, toc, mermaidBlocks, warnings } = renderChapters(chapterInputs);
+  const { chapters, toc, mermaidBlocks, warnings } = renderChapters(
+    chapterInputs,
+    options.htmlOnly ? {} : { embedImagesInManifestDir: manifest.manifestDir },
+  );
 
   const html = buildHtmlDocument({
     meta: {
