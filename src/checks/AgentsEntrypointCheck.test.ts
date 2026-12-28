@@ -275,8 +275,10 @@ describe('AgentsEntrypointCheck: .github/CODEOWNERS (人の承認が要る側に
 
     it('拡張子で当てる行 (*.md) は、その拡張子のファイルだけを守る', () => {
       setCodeowners(['*.md @lead']);
-      // 代表のパスが全部 .md のもの (docs/person/・docs/client/・AGENTS.md・CLAUDE.md) は守られ、ほかは守られない
+      // .md の代表は守られるが、.md でない代表がある docs/person/・docs/client/・.github/・.claude/ は守られない
       assert.deepEqual(labelsOf(run(root)), [
+        PERSON,
+        CLIENT,
         '.github/ (配下全体)',
         'CODEOWNERS (repo 直下)',
         'docs/CODEOWNERS',
@@ -284,6 +286,43 @@ describe('AgentsEntrypointCheck: .github/CODEOWNERS (人の承認が要る側に
         '.igeta-version',
         '.claude/ (配下全体)',
       ]);
+    });
+
+    it('[TST-311] 配下の一部しか守らない書き方は落ち、.claude/ の配下全体に当たる書き方は通る', () => {
+      setCodeowners(['*.md @org/owners', ...CODEOWNERS_LINES.slice(2)]);
+      const extensionViolations = run(root);
+      assert.deepEqual(labelsOf(extensionViolations), [PERSON, CLIENT]);
+      assert.match(extensionViolations[0]?.message ?? '', /docs\/person\/design\/shared\/system\.png に当たる行が無い/);
+
+      for (const pattern of ['/.claude/settings.json', '/.claude/*']) {
+        setCodeowners(CODEOWNERS_LINES.map((line) => (line.startsWith('/.claude/ ') ? `${pattern} @org/owners` : line)));
+        const violations = run(root);
+        assert.deepEqual(labelsOf(violations), ['.claude/ (配下全体)'], pattern);
+        assert.match(violations[0]?.message ?? '', /\.claude\/agents\/reviewer\.md に当たる行が無い/);
+      }
+
+      setCodeowners(
+        CODEOWNERS_LINES.flatMap((line) =>
+          line.startsWith('/.github/ ')
+            ? ['/.github/CODEOWNERS @org/owners', '/.github/workflows/ @org/owners', '/.github/actions/ @org/owners']
+            : [line],
+        ),
+      );
+      const githubViolations = run(root);
+      assert.deepEqual(labelsOf(githubViolations), ['.github/ (配下全体)']);
+      assert.match(githubViolations[0]?.message ?? '', /\.github\/dependabot\.yml に当たる行が無い/);
+      assert.match(githubViolations[0]?.message ?? '', /\.github\/pull_request_template\.md に当たる行が無い/);
+
+      setCodeowners([...CODEOWNERS_LINES, '*.png']);
+      const pngViolations = run(root);
+      assert.deepEqual(labelsOf(pngViolations), [PERSON, CLIENT]);
+      assert.match(pngViolations[0]?.message ?? '', /docs\/person\/design\/shared\/system\.png に最後に当たる .+ \(\*\.png\) にオーナーが無い/);
+      assert.match(pngViolations[1]?.message ?? '', /docs\/client\/delivery\/x\/cover\.png に最後に当たる .+ \(\*\.png\) にオーナーが無い/);
+
+      for (const pattern of ['/.claude/', '.claude/', '.claude/**', '/.claude/**', '.claude']) {
+        setCodeowners(CODEOWNERS_LINES.map((line) => (line.startsWith('/.claude/ ') ? `${pattern} @org/owners` : line)));
+        assert.deepEqual(run(root), [], pattern);
+      }
     });
   });
 

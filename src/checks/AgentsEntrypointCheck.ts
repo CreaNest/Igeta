@@ -54,10 +54,12 @@ const wholeFolder = (dir: string): string =>
 
 /**
  * 人の承認が要るパス (ADR-0008 決定 1 の表。パスの見分けの正本は gate/ApprovalScope.ts の pathRule)。順は、`init` が
- * CODEOWNERS に置く行の順。フォルダは、配下の文書の代表のパスで見る: `docs/person/` は置き場所の表 (core/Role.ts) の、
- * 要件・全体共通・まとまり・決定を 1 つずつ、`docs/client/` は提出物・提案書。一部のフォルダだけを守る書き方
- * (`docs/person/design/` だけを守る行など) は、代表のパスのどれかに当たらず落ちる。`.github/` は、直下の CODEOWNERS と、
- * 下のフォルダ (workflows・actions)。AGENTS.md・CLAUDE.md はどの階層にも当たる名前なので、下位の docs/ai/AGENTS.md・
+ * CODEOWNERS に置く行の順。配下全体を見るフォルダの代表は、docs/person/・docs/client/ では場所ごとに `.md` と `.md` でない
+ * file を 1 つずつ (`.md` は置き場所の表 (core/Role.ts) の場所から選ぶ)、.github/・.claude/ では直下と下のフォルダの、
+ * 名前か拡張子の違う file を選ぶ。
+ * 拡張子の行 (`*.md`) や 1 つの file だけの行が、配下全体を守ったことにならないようにするため。
+ * 一部のフォルダだけを守る書き方 (`docs/person/design/` だけを守る行など) も、代表のパスの
+ * どれかに当たらず落ちる。AGENTS.md・CLAUDE.md はどの階層にも当たる名前なので、下位の docs/ai/AGENTS.md・
  * apps/web/CLAUDE.md も見る (ADR-0008 決定 1・承認の見分け)。
  */
 export const CODEOWNERS_TARGETS: readonly CodeownersTarget[] = [
@@ -69,26 +71,48 @@ export const CODEOWNERS_TARGETS: readonly CodeownersTarget[] = [
       'docs/person/design/shared/00-map.md',
       'docs/person/design/reservation/flows/01-booking.md',
       'docs/person/decisions/2026/0001-x.md',
+      'docs/person/requirements/flow.pdf',
+      'docs/person/design/shared/system.png',
+      'docs/person/design/reservation/flows/booking.svg',
+      'docs/person/decisions/2026/evidence.xlsx',
     ],
     hint: wholeFolder('docs/person'),
   },
   {
     label: 'docs/client/ (配下全体)',
     pattern: '/docs/client/',
-    paths: ['docs/client/delivery/x/01.md', 'docs/client/proposals/2026/01-proposal.md'],
+    paths: [
+      'docs/client/delivery/x/01.md',
+      'docs/client/proposals/2026/01-proposal.md',
+      'docs/client/delivery/x/cover.png',
+      'docs/client/proposals/2026/proposal.pdf',
+    ],
     hint: wholeFolder('docs/client'),
   },
   {
     label: '.github/ (配下全体)',
     pattern: '/.github/',
-    paths: ['.github/CODEOWNERS', '.github/workflows/ci.yml', '.github/actions/a/action.yml'],
+    paths: [
+      '.github/CODEOWNERS',
+      '.github/workflows/ci.yml',
+      '.github/actions/a/action.yml',
+      '.github/dependabot.yml',
+      '.github/pull_request_template.md',
+      '.github/workflows/release.yml',
+      '.github/actions/a/index.js',
+    ],
     hint: wholeFolder('.github'),
   },
   { label: 'CODEOWNERS (repo 直下)', pattern: '/CODEOWNERS', paths: ['CODEOWNERS'] },
   { label: 'docs/CODEOWNERS', pattern: '/docs/CODEOWNERS', paths: ['docs/CODEOWNERS'] },
   { label: '.igeta.json', pattern: '/.igeta.json', paths: ['.igeta.json'] },
   { label: '.igeta-version', pattern: '/.igeta-version', paths: ['.igeta-version'] },
-  { label: '.claude/ (配下全体)', pattern: '/.claude/', paths: ['.claude/settings.json'], hint: wholeFolder('.claude') },
+  {
+    label: '.claude/ (配下全体)',
+    pattern: '/.claude/',
+    paths: ['.claude/settings.json', '.claude/agents/reviewer.md', '.claude/hooks/guard.sh', '.claude/skills/a/SKILL.md'],
+    hint: wholeFolder('.claude'),
+  },
   { label: 'AGENTS.md (どの階層)', pattern: 'AGENTS.md', paths: ['AGENTS.md', 'docs/ai/AGENTS.md'] },
   { label: 'CLAUDE.md (どの階層)', pattern: 'CLAUDE.md', paths: ['CLAUDE.md', 'apps/web/CLAUDE.md'] },
 ];
