@@ -1,5 +1,5 @@
 // node --test dist/cli/commands/InitCommand.test.js
-// `igeta init` の受入 (テスト仕様 06 の表: TST-101〜107・TST-110・TST-111・TST-301〜304・TST-306・TST-309・TST-310)。一時フォルダに実際に init を実行して確かめる。
+// `igeta init` の受入 (テスト仕様 06 の表: TST-101〜107・TST-110・TST-111・TST-114・TST-115・TST-301〜304・TST-306・TST-309・TST-310・TST-312・TST-313)。一時フォルダに実際に init を実行して確かめる。
 // 持ち主は架空の @lead・@other。個人情報は無い。
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -338,6 +338,80 @@ describe('init: 置くもの (I1〜I4・I10)', () => {
     assert.deepEqual(new AgentsEntrypointCheck().run({ targetRoot: root, igetaRoot: IGETA_ROOT }), []);
   });
 
+  it('[TST-114] 既に持ち主が付くパスの行は足さない: 全部に付いていれば 1 字も変えず stdout にも出さず、一部だけなら足りない行だけを先頭に足す', async () => {
+    const allTargets = `${CODEOWNERS_TARGETS.map((target) => `${target.pattern} @other`).join('\n')}\n`;
+    const unchanged: ReadonlyArray<readonly [string, string]> = [
+      ['* @other の 1 行だけ', '* @other\n'],
+      ['対象の全部の行が @other', allTargets],
+    ];
+    for (const [label, codeowners] of unchanged) {
+      const root = makeRoot();
+      write(root, '.github/CODEOWNERS', codeowners);
+      const { code, stdout, stderr } = await runInit(root, ['--owner', OWNER]);
+      assert.equal(code, ExitCode.Ok, `${label}: ${stderr}`);
+      assert.equal(read(root, '.github/CODEOWNERS'), codeowners, `${label}: 中身が変わった`);
+      assert.deepEqual(
+        stdout.split('\n').filter((line) => line.includes('.github/CODEOWNERS')),
+        [],
+        `${label}: stdout に .github/CODEOWNERS を含む行がある: ${stdout}`,
+      );
+    }
+
+    const root = makeRoot();
+    write(root, '.github/CODEOWNERS', '/docs/person/ @other\n/.claude/ @other\n');
+    const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+    assert.equal(code, ExitCode.Ok, stderr);
+    assert.deepEqual(read(root, '.github/CODEOWNERS').split('\n'), [
+      `/docs/client/ ${OWNER}`,
+      `/.github/ ${OWNER}`,
+      `/CODEOWNERS ${OWNER}`,
+      `/docs/CODEOWNERS ${OWNER}`,
+      `/.igeta.json ${OWNER}`,
+      `/.igeta-version ${OWNER}`,
+      `AGENTS.md ${OWNER}`,
+      `CLAUDE.md ${OWNER}`,
+      '/docs/person/ @other',
+      '/.claude/ @other',
+      '',
+    ]);
+  });
+
+  it('[TST-115] package.json: 同じ値の script とほかの項目は変えず、足りない 2 つの script と devDependencies.igeta だけを足す', async () => {
+    const root = makeRoot();
+    write(
+      root,
+      'package.json',
+      `${JSON.stringify(
+        {
+          name: 'sample-repo',
+          scripts: {
+            'docs:check': 'igeta docs-check',
+            test: 'node --test',
+          },
+          dependencies: { 'sample-dep': '1.0.0' },
+        },
+        null,
+        2,
+      )}\n`,
+    );
+
+    const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+    assert.equal(code, ExitCode.Ok, stderr);
+
+    const version = read(root, '.igeta-version').trim();
+    assert.deepEqual(JSON.parse(read(root, 'package.json')), {
+      name: 'sample-repo',
+      scripts: {
+        'docs:check': 'igeta docs-check',
+        test: 'node --test',
+        'docs:graph': 'igeta docs-graph',
+        'docs:template-check': 'igeta template-check --require-kind --require-human-review',
+      },
+      dependencies: { 'sample-dep': '1.0.0' },
+      devDependencies: { igeta: `github:SakakitaniJunya/Igeta#v${version}` },
+    });
+  });
+
   it('[TST-105] AGENTS.md: 見出しは 5 つ、手引き 3 本のパスはコードスパンでリンクは無い。「人の承認」の節に git fetch origin・origin/・人へ渡す がある', async () => {
     const root = makeRoot();
     assert.equal((await runInit(root, ['--owner', OWNER])).code, ExitCode.Ok);
@@ -457,6 +531,70 @@ describe('init: 何も書かずに終わる (I5〜I8)', () => {
       assert.equal(code, ExitCode.Violation, `${relPath}: ${stderr}`);
       assert.ok(stderr.includes('STOP'), `${relPath}: ${stderr}`);
       assert.deepEqual([...snapshot(root)], [...before], `${relPath}: 書いた`);
+    }
+  });
+
+  it('[TST-312] package.json の script か devDependencies.igeta が違う値なら、CONFLICT を項目ごとに出し、1 ファイルも書かない', async () => {
+    const fixtures: ReadonlyArray<readonly [string, Record<string, unknown>, readonly string[]]> = [
+      [
+        'docs:check が違う値',
+        { scripts: { 'docs:check': 'npm run lint' } },
+        ['CONFLICT package.json scripts.docs:check は既にある'],
+      ],
+      [
+        'docs:check が空の文字列',
+        { scripts: { 'docs:check': '' } },
+        ['CONFLICT package.json scripts.docs:check は既にある'],
+      ],
+      [
+        'devDependencies.igeta が違う値',
+        { devDependencies: { igeta: '0.0.0' } },
+        ['CONFLICT package.json devDependencies.igeta は既にある'],
+      ],
+      [
+        'script 2 つと依存が全部違う値',
+        {
+          scripts: {
+            'docs:graph': 'wrong docs graph',
+            'docs:check': 'wrong docs check',
+          },
+          devDependencies: { igeta: '0.0.0' },
+        },
+        [
+          'CONFLICT package.json scripts.docs:graph は既にある',
+          'CONFLICT package.json scripts.docs:check は既にある',
+          'CONFLICT package.json devDependencies.igeta は既にある',
+        ],
+      ],
+    ];
+    for (const [label, packageJson, conflicts] of fixtures) {
+      const root = makeRoot();
+      write(root, 'package.json', `${JSON.stringify(packageJson, null, 2)}\n`);
+      const before = snapshot(root);
+      const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+      assert.equal(code, ExitCode.Violation, `${label}: ${stderr}`);
+      assert.deepEqual(
+        stderr.split('\n').filter((line) => line.startsWith('CONFLICT ')),
+        conflicts,
+        `${label}: CONFLICT の行`,
+      );
+      assert.deepEqual([...snapshot(root)], [...before], `${label}: 書いた`);
+    }
+  });
+
+  it('[TST-313] docs/dependencies.md だけがある repo も、手書きでも生成物の形でも、移行の案内を出し 1 ファイルも書かない', async () => {
+    const fixtures: ReadonlyArray<readonly [string, string]> = [
+      ['手書きの中身', '# 依存関係\n\n手書きの索引。\n'],
+      ['生成物の形の中身', '<!-- AUTOGENERATED BY scripts/generate-docs-graph.mjs, do not edit by hand -->\n# 依存関係\n'],
+    ];
+    for (const [label, content] of fixtures) {
+      const root = makeRoot();
+      write(root, 'docs/dependencies.md', content);
+      const before = snapshot(root);
+      const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+      assert.equal(code, ExitCode.Violation, `${label}: ${stderr}`);
+      assert.ok(stderr.includes('`igeta docs-migrate` を実行する'), `${label}: ${stderr}`);
+      assert.deepEqual([...snapshot(root)], [...before], `${label}: 書いた`);
     }
   });
 });
