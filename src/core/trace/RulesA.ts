@@ -76,7 +76,8 @@ function apiReachesScreenOrDecision(ctx: Context, key: string): boolean {
 
 /** T2〜T6。関わる種類の定義が repo に 0 件なら、その規則は検査しない */
 function gaps(ctx: Context): Finding[] {
-  const exists = (...kinds: string[]): boolean => ctx.index.definitions.some((definition) => kinds.includes(definition.kind));
+  const definedKinds = new Set(ctx.index.definitions.map((definition) => definition.kind));
+  const exists = (...kinds: string[]): boolean => kinds.some((kind) => definedKinds.has(kind));
   const found: Finding[] = [];
   for (const [key, definition] of ctx.index.nodes) {
     const upKeys = ctx.graph.up(key);

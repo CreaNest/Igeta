@@ -44,16 +44,25 @@ export function impactByLine(tables: readonly MarkdownTable[]): ReadonlyMap<numb
 
 /** key から定義を引く関数を作る。docId があればその文書の context だけ、無ければ同じ context → shared → 1 つだけの context */
 export function makeResolver(keys: ReadonlySet<string>, contextOfDocId: ReadonlyMap<string, string>): Resolver {
+  const byToken = new Map<string, string[]>();
+  for (const key of keys) {
+    const token = key.slice(key.lastIndexOf(':') + 1);
+    const sameToken = byToken.get(token);
+    if (sameToken === undefined) byToken.set(token, [key]);
+    else sameToken.push(key);
+  }
+  const exact = (context: string, token: string): string | undefined => {
+    const key = `${context}:${token}`;
+    return byToken.get(token)?.includes(key) === true ? key : undefined;
+  };
   return (token, docId, context) => {
-    if (docId !== undefined) return pick(keys, `${contextOfDocId.get(docId) ?? ''}:${token}`);
-    const near = [`${context}:${token}`, `${SHARED_CONTEXT}:${token}`].find((key) => keys.has(key));
+    if (docId !== undefined) return exact(contextOfDocId.get(docId) ?? '', token);
+    const near = exact(context, token) ?? exact(SHARED_CONTEXT, token);
     if (near !== undefined) return near;
-    const anywhere = [...keys].filter((key) => key.endsWith(`:${token}`));
+    const anywhere = byToken.get(token) ?? [];
     return anywhere.length === 1 ? anywhere[0] : undefined;
   };
 }
-
-const pick = (keys: ReadonlySet<string>, key: string): string | undefined => (keys.has(key) ? key : undefined);
 
 /** 1 文書の表の欄から辺を読む。定義の無い ID は dangling に返す */
 export function collectDocEdges(parsed: ParsedDoc, kinds: readonly string[], resolve: Resolver): { edges: Edge[]; dangling: Dangling[] } {
