@@ -5,8 +5,8 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, describe, it } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { findLayoutViolations } from '../check-layout.js';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { findLayoutViolations, formatLayoutError } from '../check-layout.js';
 
 const roots = [];
 const CLI = fileURLToPath(new URL('../check-layout.js', import.meta.url));
@@ -85,6 +85,40 @@ describe('MD-11 置き場の検査', () => {
 
     assert.equal(violatingResult.status, 1);
     assert.equal(cleanResult.status, 0);
+  });
+
+  it('CLI は違反の文を stderr に改行つきで出す', () => {
+    const root = createTree(['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts', 'h.ts']);
+
+    const result = spawnSync('node', [CLI, root], { encoding: 'utf8' });
+
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, `${root}: 本体が 8 本ある (上限 7)。まとまりごとにフォルダを分ける\n`);
+  });
+
+  it('CLI は無い folder の誤りを 1 行で exit 2 にする', () => {
+    const missing = path.join(createTree([]), 'absent');
+    let expected;
+    try {
+      findLayoutViolations(missing);
+    } catch (error) {
+      expected = `${formatLayoutError(error)}\n`;
+    }
+
+    const result = spawnSync('node', [CLI, missing], { encoding: 'utf8' });
+
+    assert.equal(result.status, 2);
+    assert.equal(result.stderr, expected);
+    assert.equal(result.stderr.trim().split('\n').length, 1);
+    assert.ok(result.stderr.endsWith('。使い方: igeta-check-layout <dir> [--ext rs]\n'));
+  });
+
+  it('module として import されたときは CLI を走らせない', () => {
+    const source = `await import(${JSON.stringify(pathToFileURL(CLI).href)})`;
+
+    const result = spawnSync('node', ['--input-type=module', '-e', source], { encoding: 'utf8' });
+
+    assert.equal(result.status, 0, result.stderr);
   });
 
   it('MD-11 bin のリンク経由で呼んでも CLI が走り、違反で終了コード 1 になる', () => {
