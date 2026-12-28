@@ -1,5 +1,5 @@
 // node --test dist/cli/commands/InitCommand.test.js
-// `igeta init` の受入 (テスト仕様 06 の表: TST-101〜107・TST-110・TST-111・TST-114・TST-115・TST-301〜304・TST-306・TST-309・TST-310・TST-312・TST-313)。一時フォルダに実際に init を実行して確かめる。
+// `igeta init` の受入 (テスト仕様 06 の表: TST-101〜107・TST-110・TST-111・TST-114・TST-115・TST-301〜304・TST-306・TST-309・TST-310・TST-312・TST-313・TST-314)。一時フォルダに実際に init を実行して確かめる。
 // 持ち主は架空の @lead・@other。個人情報は無い。
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -596,6 +596,62 @@ describe('init: 何も書かずに終わる (I5〜I8)', () => {
       assert.ok(stderr.includes('`igeta docs-migrate` を実行する'), `${label}: ${stderr}`);
       assert.deepEqual([...snapshot(root)], [...before], `${label}: 書いた`);
     }
+  });
+
+  it('[TST-314] package.json の scripts・devDependencies が在るのにオブジェクトでなければ、STOP を項目ごとに出し 1 ファイルも書かない', async () => {
+    const packageJson = (value: Record<string, unknown>): string => `${JSON.stringify(value, null, 2)}\n`;
+    const scriptsStop = (type: string): string => `STOP package.json の scripts がオブジェクトでない (${type})`;
+    const devDepsStop = (type: string): string => `STOP package.json の devDependencies がオブジェクトでない (${type})`;
+    const fixtures: ReadonlyArray<readonly [string, string, readonly string[], readonly string[]]> = [
+      ['scripts が文字列', packageJson({ scripts: 'npm run docs' }), [scriptsStop('文字列')], []],
+      ['scripts が配列', packageJson({ scripts: ['docs'] }), [scriptsStop('配列')], []],
+      ['scripts が数', packageJson({ scripts: 1 }), [scriptsStop('数')], []],
+      ['scripts が真偽値', packageJson({ scripts: false }), [scriptsStop('真偽値')], []],
+      ['scripts が null', packageJson({ scripts: null }), [scriptsStop('null')], []],
+      ['devDependencies が文字列', packageJson({ devDependencies: '0.0.0' }), [devDepsStop('文字列')], []],
+      ['devDependencies が配列', packageJson({ devDependencies: ['igeta'] }), [devDepsStop('配列')], []],
+      [
+        '両方がオブジェクトでない',
+        packageJson({ scripts: [], devDependencies: '0.0.0' }),
+        [scriptsStop('配列'), devDepsStop('文字列')],
+        [],
+      ],
+      [
+        'scripts が配列で devDependencies.igeta が違う値',
+        packageJson({ scripts: [], devDependencies: { igeta: '0.0.0' } }),
+        [scriptsStop('配列')],
+        ['CONFLICT package.json devDependencies.igeta は既にある'],
+      ],
+      [
+        '字下げ 4 つ・末尾の改行なし',
+        '{\n    "scripts": "npm run docs"\n}',
+        [scriptsStop('文字列')],
+        [],
+      ],
+    ];
+    for (const [label, content, stopLines, conflictLines] of fixtures) {
+      const root = makeRoot();
+      write(root, 'package.json', content);
+      const before = snapshot(root);
+      const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+      assert.equal(code, ExitCode.Violation, `${label}: ${stderr}`);
+      assert.deepEqual(
+        stderr.split('\n').filter((line) => line.startsWith('STOP ')),
+        stopLines,
+        `${label}: STOP の行`,
+      );
+      assert.deepEqual(
+        stderr.split('\n').filter((line) => line.startsWith('CONFLICT ')),
+        conflictLines,
+        `${label}: CONFLICT の行`,
+      );
+      assert.deepEqual([...snapshot(root)], [...before], `${label}: 書いた`);
+    }
+
+    const control = makeRoot();
+    write(control, 'package.json', packageJson({ scripts: {} }));
+    const { code, stderr } = await runInit(control, ['--owner', OWNER]);
+    assert.equal(code, ExitCode.Ok, stderr);
   });
 });
 

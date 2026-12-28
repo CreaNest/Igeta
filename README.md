@@ -356,6 +356,8 @@ git worktree の直下に置かれるファイルの `.git` も同様に走査�
 
 **0.6.0 の破壊的変更**: `igeta scaffold` と、`igeta init` が書いていた npm script `scaffold` を削除した。`templates/api-module`・`api-shared-kernel`・`web-feature` も退役した。コード雛形の展開は `igeta expand` に一本化している (手順は `templates/README.md`)。`scaffold` の script を持つ既存の repo は、その行を消すか、`.igeta-version` で旧版に固定する。
 
+**0.6.0 の次の版で変わること**: `igeta doctor` が、保護の迂回を認めていないかと、検査の成功が必須かも出す。欠けていれば警告で、終了コードは変わらない。迂回の一覧は、ruleset への書き込み権限が無いと GitHub が返さない。保護を ruleset で置いた repo をその権限の無い token で点検すると、いままで 0 か 1 だった結果が、検査不能の 2 になる。
+
 **tasks の文書の検査 (ADR-0019、次のメジャー版で破壊的変更)**: task の進み具合の正本を GitHub Issue と Projects に置き、`docs-check` が新しい構成の `docs/ai/specs/tasks/` の下の `kind: tasks` の文書を見る。チェックボックスの行・「状況」の行・`**Issue**:` の行の欠けと不正な値を指摘する。この版では警告で CI は赤くならず、Igeta 1.0.0 から違反になる。それまでに次の 5 段で直す。
 
 1. 完了した PBI は Issue を作って閉じるか、`**Issue**: 未起票` にする
