@@ -1,5 +1,5 @@
 // node --test dist/cli/commands/decision/record.amend.test.js
-// 改訂待ち (awaiting) を挟む decision-amend と、重なった未承認の改訂の拒否 (TST-113・114・116・329・330・332〜334)。
+// 改訂待ち (awaiting) を挟む decision-amend と、重なった未承認の改訂の拒否 (TST-113・114・116〜118・329・330・332〜337)。
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkIndexMarks, editFrontmatter, parseHistory } from '#decision/core';
@@ -34,6 +34,41 @@ function seedAmendmentPending(body = '決定の本文。', changedBody = '改訂
 }
 
 const mergedAmendmentPort = (sha: string) => fixturePort({ pulls: { 8: { state: 'merged', author: 'ai', mergedBy: APPROVER.github, mergeCommit: sha, mergedAt: '2026-10-21' } }, commits: { 8: [sha] } });
+
+const FIRST_LINE = '1 行目の決定。';
+const SECOND_LINE = '2 行目の決定。';
+
+/** 承認済みの ADR (本文 2 行) を置く。edit は、今の本文の 1 か所を変えて印を付けた文書を書く */
+function seedAccepted(): { repo: TestRepo; path: string; edit: (from: string, to: string) => void } {
+  const repo = newRepo();
+  const { path } = landAccepted(repo, { number: '0001', slug: 'a', body: `${FIRST_LINE}\n\n間を空ける行。\n\n${SECOND_LINE}` });
+  const edit = (from: string, to: string): void => repo.write(path, editFrontmatter(repo.read(path).replace(from, to), { awaiting: APPROVER.name }));
+  return { repo, path, edit };
+}
+
+/** PR #9 (approver が merge 済み) を根拠に decision-amend を実行する */
+const amendByPull9 = (repo: TestRepo, mergeCommit: string, commits: readonly string[]) =>
+  recordDecision(request(repo, fixturePort({ pulls: { 9: { state: 'merged', author: 'ai', mergedBy: APPROVER.github, mergeCommit, mergedAt: '2026-10-21' } }, commits: { 9: commits } }), { verb: 'amend', target: '0001', evidence: pullUrl(9) }));
+
+type RebaseStep = 'adr-1' | 'adr-2' | 'other';
+
+/** PR の branch に steps の順で commit し、main へ rebase merge した形 (1 本ずつ別の sha で載せる) を作る */
+function rebaseMerge(steps: readonly RebaseStep[]): { repo: TestRepo; path: string; mergeCommit: string; commits: readonly string[] } {
+  const { repo, path, edit } = seedAccepted();
+  repo.git('checkout', '-q', '-b', 'topic');
+  const commits = steps.map((step) => {
+    if (step === 'other') repo.write('src/other.ts', '// 別の変更\n');
+    else if (step === 'adr-1') edit(FIRST_LINE, '1 行目を改訂。');
+    else edit(SECOND_LINE, '2 行目を改訂。');
+    return repo.commit(step);
+  });
+  repo.git('checkout', '-q', 'main');
+  // main を先に進め、載せ直した commit の sha を branch と別にする
+  repo.write('src/main.ts', '// main の変更\n');
+  repo.commit('main の変更');
+  repo.git('cherry-pick', ...commits);
+  return { repo, path, mergeCommit: repo.git('rev-parse', 'HEAD').trim(), commits };
+}
 
 describe('decision-amend: 改訂待ち', () => {
   it('[TST-113] 承認済みの本文を直して awaiting を足した PR は、違反 0・改訂待ちの警告 1 件', () => {
@@ -174,6 +209,75 @@ describe('decision-amend: 改訂待ち', () => {
       assert.match(outcome.lines.join('\n'), /改訂待ち/);
       assert.equal(status(repo), '');
       assert.equal(repo.read(pending.path), before);
+    }
+  });
+
+  it('[TST-117] merge commit で入れた改訂の PR は記録できる', async () => {
+    const { repo, path, edit } = seedAccepted();
+    repo.git('checkout', '-q', '-b', 'topic');
+    edit(FIRST_LINE, '1 行目を改訂。');
+    const commit = repo.commit('改訂');
+    repo.git('checkout', '-q', 'main');
+    repo.git('merge', '--no-ff', '--no-edit', 'topic');
+    const outcome = await amendByPull9(repo, repo.git('rev-parse', 'HEAD').trim(), [commit]);
+    assert.equal(outcome.exitCode, ExitCode.Ok, outcome.lines.join('\n'));
+    assert.match(repo.read(path), /^status: amended$/m);
+  });
+
+  it('[TST-118] rebase merge で、ADR を変える commit が最後の 1 つだけなら記録できる', async () => {
+    const { repo, path, mergeCommit, commits } = rebaseMerge(['other', 'adr-1']);
+    const outcome = await amendByPull9(repo, mergeCommit, commits);
+    assert.equal(outcome.exitCode, ExitCode.Ok, outcome.lines.join('\n'));
+    assert.match(repo.read(path), /^status: amended$/m);
+  });
+
+  it('[TST-335] 根拠の PR の直前の本文が承認時と違えば、PR の branch に main を取り込んだ commit があっても拒否して書かない', async () => {
+    const { repo, path, edit } = seedAccepted();
+    repo.git('checkout', '-q', '-b', 'topic');
+    repo.write('src/other.ts', '// 別の変更\n');
+    const other = repo.commit('ADR に触れない変更');
+    repo.git('checkout', '-q', 'main');
+    edit(FIRST_LINE, '1 行目を改訂。');
+    repo.commit('別の PR の改訂 (#8)');
+    repo.git('checkout', '-q', 'topic');
+    repo.git('merge', '--no-ff', '--no-edit', 'main');
+    const sync = repo.git('rev-parse', 'HEAD').trim();
+    repo.git('checkout', '-q', 'main');
+    repo.git('merge', '--no-ff', '--no-edit', 'topic');
+    const before = repo.read(path);
+    const outcome = await amendByPull9(repo, repo.git('rev-parse', 'HEAD').trim(), [other, sync]);
+    assert.equal(outcome.exitCode, ExitCode.Violation, outcome.lines.join('\n'));
+    assert.equal(status(repo), '');
+    assert.equal(repo.read(path), before);
+  });
+
+  it('[TST-336] 今の本文が PR の途中の commit にだけあり、取り込んだ本文と違えば拒否して書かない', async () => {
+    const { repo, path, edit } = seedAccepted();
+    repo.git('checkout', '-q', '-b', 'topic');
+    edit(FIRST_LINE, '1 行目の途中の案。');
+    const draft = repo.commit('途中の案');
+    const draftText = repo.read(path);
+    edit('1 行目の途中の案。', '1 行目を改訂。');
+    const final = repo.commit('取り込む案');
+    repo.git('checkout', '-q', 'main');
+    repo.git('merge', '--no-ff', '--no-edit', 'topic');
+    const mergeCommit = repo.git('rev-parse', 'HEAD').trim();
+    repo.write(path, draftText);
+    repo.commit('途中の案に戻す');
+    const outcome = await amendByPull9(repo, mergeCommit, [draft, final]);
+    assert.equal(outcome.exitCode, ExitCode.Violation, outcome.lines.join('\n'));
+    assert.equal(status(repo), '');
+    assert.equal(repo.read(path), draftText);
+  });
+
+  it('[TST-337] rebase merge で「ADR → ADR」「ADR → 別の変更」の順の PR は、どちらも拒否して書かない', async () => {
+    for (const steps of [['adr-1', 'adr-2'], ['adr-1', 'other']] as const) {
+      const { repo, path, mergeCommit, commits } = rebaseMerge(steps);
+      const before = repo.read(path);
+      const outcome = await amendByPull9(repo, mergeCommit, commits);
+      assert.equal(outcome.exitCode, ExitCode.Violation, `${steps.join(' → ')}: ${outcome.lines.join('\n')}`);
+      assert.equal(status(repo), '');
+      assert.equal(repo.read(path), before);
     }
   });
 });

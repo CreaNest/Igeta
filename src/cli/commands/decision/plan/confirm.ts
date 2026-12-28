@@ -14,6 +14,8 @@ export function approverGithub(context: Context, by: string | undefined): Step<s
 
 export interface Confirmed {
   readonly commit: string;
+  /** PR を対象 branch に取り込んだ commit。GitHub が返さなければ空 */
+  readonly mergeCommit: string;
   readonly date: string;
   readonly fingerprint: string;
   readonly url: string;
@@ -34,14 +36,20 @@ export async function confirmMergedPull(context: Context, doc: DecisionDoc, by: 
   if (!sameGithubName(pull.value.mergedBy ?? '', github.value)) return refuse(`PR #${number} を merge した人 (${pull.value.mergedBy ?? '不明'}) が --by "${by ?? ''}" の github (${github.value}) と違う`);
   const commits = await context.request.port.pullCommits(context.slug, number);
   if (!commits.ok) return cannotCheck(commits.reason);
-  const candidates = [...new Set([pull.value.mergeCommit ?? '', ...[...commits.value].reverse()].filter((sha) => sha !== ''))];
+  const mergeCommit = pull.value.mergeCommit ?? '';
+  const candidates = [...new Set([mergeCommit, ...[...commits.value].reverse()].filter((sha) => sha !== ''))];
   const found = findCommitWithBody(context, doc, candidates);
   if (!found.ok) return found;
-  return proceed({ ...found.value, date: pull.value.mergedAt ?? context.request.today, url: evidence });
+  return proceed({ ...found.value, mergeCommit, date: pull.value.mergedAt ?? context.request.today, url: evidence });
 }
 
-/** 根拠 commit の直前の本文が、最後の承認・改訂の本文のままか。違えば、未承認の改訂を承認済みにしない */
-export function confirmAmendsSealed(context: Context, doc: DecisionDoc, commit: string, sealedFingerprint: string): Step<string> {
+/**
+ * 根拠の PR の取り込みが、最後の承認・改訂の本文を今の本文に変えたか。違えば、未承認の改訂を承認済みにしない。
+ * PR の途中の commit は、取り込んだ人が読んだ差分と限らないので、改訂の根拠にしない。
+ */
+export function confirmAmendsSealed(context: Context, doc: DecisionDoc, confirmed: Pick<Confirmed, 'commit' | 'mergeCommit'>, sealedFingerprint: string): Step<string> {
+  const { commit, mergeCommit } = confirmed;
+  if (commit !== mergeCommit) return refuse('根拠の PR の取り込みが、今の本文への改訂ではない (本文を変えた PR を根拠にする)');
   const reader = createGitCommitReader(context.request.root);
   try {
     const before = reader.fingerprintAt(`${commit}^`, doc.id);

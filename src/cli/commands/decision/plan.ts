@@ -70,7 +70,7 @@ async function planAmend(context: Context, doc: DecisionDoc): Promise<Step<Chang
   const confirmed = await confirmMergedPull(context, doc, by, evidence ?? '');
   if (!confirmed.ok) return confirmed;
   if (sealing !== undefined) {
-    const sealed = confirmAmendsSealed(context, doc, confirmed.value.commit, sealing.fingerprint);
+    const sealed = confirmAmendsSealed(context, doc, confirmed.value, sealing.fingerprint);
     if (!sealed.ok) return sealed;
   }
   const newRow = row({ date: confirmed.value.date, event: '改訂', before: doc.status, after: 'amended', by: by ?? '', evidence: confirmed.value.url, commit: confirmed.value.commit, fingerprint: confirmed.value.fingerprint });
