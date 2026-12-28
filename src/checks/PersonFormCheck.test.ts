@@ -536,6 +536,11 @@ describe('テスト仕様 03 §2 否定テスト', () => {
     const lines = readme('payment-index', ['> このディレクトリの目的: 決済。', '', '補足の文章。', '', ...DIR_INDEX]);
     assertOnly(runWith(PAYMENT_README, lines), PAYMENT_README, lineOf(lines, (line) => line === '補足の文章。'), /文章が 2 行ある/, '目的の 1 行と補足');
   });
+
+  it('[TST-310] README.md の、全角の空白で字下げした `## 見出し` は見出しでなく文章に数える → 違反', () => {
+    const lines = readme('payment-index', ['> このディレクトリの目的: 決済。', '', '　## 補足', '', ...DIR_INDEX]);
+    assertOnly(runWith(PAYMENT_README, lines), PAYMENT_README, lineOf(lines, (line) => line === '　## 補足'), /文章が 2 行ある/, '全角の空白');
+  });
 });
 
 // ---------------------------------------------------------------------------

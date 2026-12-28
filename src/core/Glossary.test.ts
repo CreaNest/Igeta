@@ -29,6 +29,11 @@ describe('Glossary: 用語の表', () => {
     assert.deepEqual(termsOf(lines), ['7:予約']);
   });
 
+  it('全角の空白で字下げした `## 用語` は見出しでないので、その下の表を用語の表として読まない', () => {
+    assert.deepEqual(termsOf(['　## 用語', '', HEAD, SEP, '| 予約 | — | — | 定義 | — |']), []);
+    assert.deepEqual(termsOf(['   ## 用語', '', HEAD, SEP, '| 予約 | — | — | 定義 | — |']), ['5:予約']);
+  });
+
   it('「用語」の節でも、最初の列が「用語」でない表 (使い分け・決めてほしいこと) は飛ばし、列の欠けとして数えない', () => {
     const lines = ['## 2. 用語', '', HEAD, SEP, '| 予約 | — | — | 定義 | — |', '', '| 場面 | 使う語 | 使わない語 |', '|---|---|---|', '| 受付 | 予約 | 仮押さえ |', '', '| 問い | 対象 ID |', '|---|---|', '| 何か | — |'];
     assert.deepEqual(readGlossaryTable(lines, 0).columnProblems, []);

@@ -177,14 +177,10 @@ const normalizeHeading = (text: string): string => text.replace(/^\d+(\.\d+)*[.�
 /** コードフェンス外の H2 見出しを { text, line } で返す */
 function extractSections(lines: readonly string[], bodyStart: number): Section[] {
   const sections: Section[] = [];
-  let inFence = false;
+  const kinds = classifyLines(lines);
   for (let i = bodyStart; i < lines.length; i += 1) {
+    if (kinds[i] === 'code-fence') continue;
     const line = lines[i] ?? '';
-    if (/^\s*```/.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
     const matched = /^##\s+(.*?)\s*$/.exec(line);
     if (matched !== null) sections.push({ text: normalizeHeading(matched[1] ?? ''), line: i + 1 });
   }
@@ -522,23 +518,6 @@ function countCheckableLines(lines: readonly string[], kinds: readonly LineKind[
   return total;
 }
 
-/** コードフェンス外を判定するトグル。関連する 3 検査 (行数以外) がフェンス内の例示コードを誤検出しないために使う */
-function makeFenceTracker(): (line: string) => boolean {
-  let fence: string | null = null;
-  return (line: string): boolean => {
-    const matched = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (matched !== null) {
-      const marker = matched[1]?.[0];
-      if (marker !== undefined) {
-        if (fence === null) fence = marker;
-        else if (marker === fence) fence = null;
-      }
-      return true; // フェンス行自体は対象外
-    }
-    return fence !== null;
-  };
-}
-
 /**
  * ID トークン (PREFIX-nnn) の定義元 doc を索引する。同一ファイル内の裸参照を許すための基準。
  * 各テンプレは「1 ファイル 1 ローカル採番」(REQ-001/101/201/301/401 等) を前提にしているため、
@@ -750,11 +729,11 @@ function checkDecisionAttribution(
 
 /** map の本文リンク先を、コードフェンス外から集める (フラグメント `#…` は無視)。 */
 function extractLinkTargets(lines: readonly string[], bodyStart: number): string[] {
-  const inFence = makeFenceTracker();
+  const kinds = classifyLines(lines);
   const targets: string[] = [];
   for (let i = bodyStart; i < lines.length; i += 1) {
+    if (kinds[i] === 'code-fence') continue;
     const line = lines[i] ?? '';
-    if (inFence(line)) continue;
     for (const matched of line.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
       const target = matched[1];
       if (target !== undefined) targets.push((target.split('#')[0] ?? target).trim());

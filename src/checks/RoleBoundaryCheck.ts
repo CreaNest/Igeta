@@ -43,7 +43,7 @@ export const LEGACY_LAYOUT_VIOLATION_FROM_MAJOR = 1;
 // 旧い構成の警告の文。移行コマンドの案内 (テスト仕様 04 の適用範囲の文と 1 字も違わない)
 export const LEGACY_LAYOUT_MESSAGE = '旧い構成です。`igeta docs-migrate` を実行する';
 
-const HEADING_RE = /^\s{0,3}#{1,6}\s+(.*?)\s*$/;
+const HEADING_RE = /^ {0,3}#{1,6}\s+(.*?)\s*$/;
 
 /** 未決の節の違反の文の頭 (docs-migrate の完了条件は、この違反を書き直す段の作業の列へ回す)。 */
 export const UNDECIDED_HEADING_MESSAGE = 'ai/ の文書に未決の節がある';

@@ -456,7 +456,7 @@ function noDiagramMessage(kind: string, allowed: readonly string[], blocks: read
 // ---------------------------------------------------------------------------
 
 const AUTOGEN_MARKER_RE = /^<!--\s*AUTOGEN:([A-Za-z0-9_-]+):(start|end)(?![A-Za-z0-9_-])/;
-const HEADING_RE = /^\s{0,3}#{1,6}(\s|$)/;
+const HEADING_RE = /^ {0,3}#{1,6}(\s|$)/;
 
 /**
  * 生成器 (checks/DocGraphCheck.ts の ADR_INDEX_START など) が書く、生成区間の印の文字列。行の全体がこれと一致する印
