@@ -160,6 +160,100 @@ describe('AgentsEntrypointCheck: .github/CODEOWNERS (人の承認が要る側に
     assert.equal(run(root).length, 2);
   });
 
+  it('[TST-113] 正しい中身が repo 直下だけ / docs/ だけに在れば違反 0 件', () => {
+    rmSync(join(root, '.github'), { recursive: true });
+    write(root, 'CODEOWNERS', codeowners(CODEOWNERS_LINES));
+    assert.deepEqual(run(root), []);
+
+    rmSync(join(root, 'CODEOWNERS'));
+    write(root, 'docs/CODEOWNERS', codeowners(CODEOWNERS_LINES));
+    assert.deepEqual(run(root), []);
+  });
+
+  it('[TST-113] repo 直下だけ / docs/ だけにあり /.igeta-version の行が無ければ、読んだ file の違反になる', () => {
+    rmSync(join(root, '.github'), { recursive: true });
+    const lines = CODEOWNERS_LINES.filter((line) => !line.startsWith('/.igeta-version '));
+
+    write(root, 'CODEOWNERS', codeowners(lines));
+    let violations = run(root);
+    assert.equal(violations.length, 1);
+    assert.equal(violations[0]?.file, 'CODEOWNERS');
+    assert.ok(violations[0]?.message.startsWith('CODEOWNERS が .igeta-version を守っていない'));
+
+    rmSync(join(root, 'CODEOWNERS'));
+    write(root, 'docs/CODEOWNERS', codeowners(lines));
+    violations = run(root);
+    assert.equal(violations.length, 1);
+    assert.equal(violations[0]?.file, 'docs/CODEOWNERS');
+    assert.ok(violations[0]?.message.startsWith('docs/CODEOWNERS が .igeta-version を守っていない'));
+  });
+
+  it('[TST-113] .github/ が足りず repo 直下と docs/ が正しくても、.github/CODEOWNERS の違反になる', () => {
+    write(root, '.github/CODEOWNERS', codeowners(CODEOWNERS_LINES.filter((line) => !line.startsWith('/.igeta-version '))));
+    write(root, 'CODEOWNERS', codeowners(CODEOWNERS_LINES));
+    write(root, 'docs/CODEOWNERS', codeowners(CODEOWNERS_LINES));
+
+    const violations = run(root);
+    assert.equal(violations.length, 1);
+    assert.equal(violations[0]?.file, '.github/CODEOWNERS');
+    assert.ok(violations[0]?.message.startsWith('.github/CODEOWNERS が .igeta-version を守っていない'));
+  });
+
+  it('[TST-113] .github/ が正しければ、repo 直下と docs/ が足りなくても違反 0 件', () => {
+    const lines = CODEOWNERS_LINES.filter((line) => !line.startsWith('/.igeta-version '));
+    write(root, 'CODEOWNERS', codeowners(lines));
+    write(root, 'docs/CODEOWNERS', codeowners(lines));
+    assert.deepEqual(run(root), []);
+  });
+
+  it('[TST-113] .github/ に無ければ repo 直下を読み、docs/ の中身は足し合わせない', () => {
+    rmSync(join(root, '.github'), { recursive: true });
+    const insufficient = CODEOWNERS_LINES.filter((line) => !line.startsWith('/.igeta-version '));
+
+    write(root, 'CODEOWNERS', codeowners(insufficient));
+    write(root, 'docs/CODEOWNERS', codeowners(CODEOWNERS_LINES));
+    let violations = run(root);
+    assert.equal(violations.length, 1);
+    assert.equal(violations[0]?.file, 'CODEOWNERS');
+    assert.ok(violations[0]?.message.startsWith('CODEOWNERS が .igeta-version を守っていない'));
+
+    write(root, 'CODEOWNERS', codeowners(CODEOWNERS_LINES));
+    write(root, 'docs/CODEOWNERS', codeowners(insufficient));
+    violations = run(root);
+    assert.deepEqual(violations, []);
+  });
+
+  it('[TST-113] .github/CODEOWNERS が空でも、repo 直下ではなくその file を読む', () => {
+    write(root, '.github/CODEOWNERS', '');
+    write(root, 'CODEOWNERS', codeowners(CODEOWNERS_LINES));
+
+    const violations = run(root);
+    assert.ok(violations.length > 0);
+    assert.ok(violations.every((violation) => violation.file === '.github/CODEOWNERS'));
+  });
+
+  it('[TST-113] humanPaths に当たるいまあるファイルの行が無ければ、repo 直下だけの repo では CODEOWNERS の違反になる', () => {
+    rmSync(join(root, '.github'), { recursive: true });
+    write(root, 'CODEOWNERS', codeowners(CODEOWNERS_LINES));
+    write(root, '.igeta.json', JSON.stringify({ humanPaths: ['src/core/**'] }));
+    write(root, 'src/core/a.ts', 'export {};\n');
+
+    const violations = run(root);
+    assert.deepEqual(labelsOf(violations), ['humanPaths の src/core/**']);
+    assert.equal(violations[0]?.file, 'CODEOWNERS');
+  });
+
+  it('[TST-113] CODEOWNERS がどこにも無ければ、違反の文と file は今までどおり', () => {
+    rmSync(join(root, '.github'), { recursive: true });
+    const violations = run(root);
+    assert.equal(violations.length, 1);
+    assert.equal(violations[0]?.file, '.github/CODEOWNERS');
+    assert.equal(
+      violations[0]?.message,
+      '.github/CODEOWNERS が無い (人の承認が要るパス (ADR-0008 決定 1) にオーナーを付ける行が要る)',
+    );
+  });
+
   describe('配下全体を守る書き方だけを数える (`/*` は直下のファイルにしか当たらない)', () => {
     it('docs/person/* と docs/client/* は、下のフォルダの文書を守らないので落ちる', () => {
       setCodeowners(withDocsLines('docs/person/* @org/owners', 'docs/client/* @org/owners'));

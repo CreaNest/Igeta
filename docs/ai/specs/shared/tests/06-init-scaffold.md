@@ -44,7 +44,7 @@ relates_to: [adr-0009-kind-placement, test-doc-graph]
 | I11 | 入口の 3 行の正本は `AUDIENCE_ENTRANCE` の 1 か所 (下の文)。`init` の docs/README.md と `templates/docs/README.md` は同じ文言 |
 | I12 | 文書体系の手引きの「kind の置き場所」の表は、要件定義書 02 §7 の表と 1 行ずつ同じ。`TaxonomyGuideSync.test.ts` が §7・手引き・`Role.ts` の 3 つを突き合わせる |
 | I13 | (`scaffold` の案内は ADR-0014 で退役) 新しい構成では、`domain-drift` は、`--docs` を省くと `docs/ai/specs/*/domain/` の全部を順に見る (旧い構成ではいままでのまま) |
-| I14 | `AgentsEntrypointCheck` が持ち主を確かめる対象を ADR-0008 決定 1 に合わせる: `package.json` を外し、`.igeta-version`・`CLAUDE.md`・`.claude/`・下位の `AGENTS.md`・直下と `docs/` の CODEOWNERS を足す。`humanPaths` に当たる、いまあるファイルにも持ち主が付くことを見る。配下全体を見る対象 (`docs/person/`・`docs/client/`・`.github/`・`.claude/`) は、代表のパスで見る。`docs/person/`・`docs/client/` は場所ごとに `.md` と `.md` でない file を 1 つずつ、`.github/`・`.claude/` は直下と下のフォルダの、名前か拡張子の違う file を代表にする。そのため `*.md` の行や 1 つの file だけの行では足りない |
+| I14 | `AgentsEntrypointCheck` が持ち主を確かめる対象を ADR-0008 決定 1 に合わせる: `package.json` を外し、`.igeta-version`・`CLAUDE.md`・`.claude/`・下位の `AGENTS.md`・直下と `docs/` の CODEOWNERS を足す。`humanPaths` に当たる、いまあるファイルにも持ち主が付くことを見る。配下全体を見る対象 (`docs/person/`・`docs/client/`・`.github/`・`.claude/`) は、代表のパスで見る。`docs/person/`・`docs/client/` は場所ごとに `.md` と `.md` でない file を 1 つずつ、`.github/`・`.claude/` は直下と下のフォルダの、名前か拡張子の違う file を代表にする。そのため `*.md` の行や 1 つの file だけの行では足りない。CODEOWNERS は GitHub と同じく `.github/`・repo 直下・`docs/` の順に探し、最初に見つけた 1 つだけを読む (複数在っても、使われない方で合格にしない)。違反には読んだ file のパスを書く。どこにも無ければ `.github/CODEOWNERS` が無い違反。`docs/CODEOWNERS` を使う repo は、`.igeta.json` の `nonDocPaths` に `docs/CODEOWNERS` を足す (置き場所の検査は、docs/ 直下の文書でないファイルを違反にするため)。GitHub が読み込まない 3 MB 以上の file かどうかは確かめない |
 | I15 | `--owner` が `@user` の形なら、`.igeta.json` が無いときに `{ "decisions": { "approvers": [{ "name": "<owner>", "github": "<@ を外した値>" }] } }` を置く (init 直後から `decision-accept` が使える)。`@org/team`・メールアドレスは github 名にできないので置かず、次の手順で書くよう促す。`.igeta.json` が既にあれば触らない |
 | I16 | 書き始める前に、`files` の全部・`AGENTS.md`・`.github/CODEOWNERS`・`package.json`・生成する索引 (`docs/dependencies.md` と、`files` の `docs/` 下の文書について `docs` 自身を除く祖先 folder それぞれの `README.md`) を確かめる。root か祖先が在るのに folder でない (通常の file・切れた symlink)、または置き先が folder か切れた symlink なら、駄目な path ごとに 1 行 stderr に出す (祖先は `STOP <path> がフォルダでない。<最初の置き先> を置けない`、切れた symlink は `STOP <path> がリンク切れ[。<最初の置き先> を置けない]`、folder の置き先は `STOP <path> がファイルでない`。root 自身は絶対パス)。同じ祖先は 1 行だけ、祖先が駄目ならその下は見ない。最後に `N 件で止めた。1 ファイルも書いていない。` を出し、1 file も書かず `ExitCode.Violation` で終わる。無い path・folder を指す symlink の祖先・既にある通常の file は駄目でない。並びは I6 → I16 → I7・I8 |
 
@@ -82,6 +82,7 @@ CLAUDE.md <持ち主>
 | TST-109 | 結合 | domain-drift | 新しい構成の repo (まとまり 2 つに domain の文書) | `domain-drift` (`--docs` なし) | `domain-drift` が 2 つのまとまりの文書を見る (`DomainDiagramDriftCheck.test.ts`) | I13 |
 | TST-110 | 結合 | approvers | 空のフォルダ / `.igeta.json` が既にあるフォルダ / `--owner @org/team` | `init --owner @lead` | 1 つ目は `.igeta.json` に `decisions.approvers: [{ name: "@lead", github: "lead" }]` が 1 件ある。2 つ目は `.igeta.json` を変えない。3 つ目は `.igeta.json` を置かない | I15 |
 | TST-111 | 結合 | init | `*.md @other` の 1 行だけの `.github/CODEOWNERS` がある空の repo | `init --owner @lead` | 終了コード 0。`/docs/person/ @lead` の行が `*.md @other` より前に足され、`docs/person/design/shared/system.png` の持ち主は `@lead`、`docs/person/design/shared/00-map.md` の持ち主は `@other` のまま。`AgentsEntrypointCheck` の違反が 0 件 | I8・I14 |
+| TST-113 | 単体 | CODEOWNERS | 正しい・足りない CODEOWNERS が `.github/`・repo 直下・`docs/` に別々にある / どこにも無い | `AgentsEntrypointCheck` を当てる | GitHub と同じ順で最初に見つけた 1 つだけを読み、違反には読んだ file のパスが出る。使われない file で合格にしない。どこにも無ければ `.github/CODEOWNERS` が無い違反 | I14 |
 
 ## 2. 否定テスト (必須)
 
@@ -104,7 +105,7 @@ CLAUDE.md <持ち主>
 | 確認 | 結果 |
 |---|---|
 | 要件・ADR との対応 | audience-directories/REQ-104 = I1〜I4 / ADR-0005 決定 2 = I12、決定 4 = I3・I11・I13 / ADR-0008 決定 1 = I8・I14、決定 7 = I9 / ADR-0009 決定 4 = TST-101 |
-| いまの実装との差 | 0.5.0 で実装済み。次の版に回したもの: CODEOWNERS の対象の定義 (`AgentsEntrypointCheck`) と承認の見分けの表 (`ApprovalScope`) の一本化 / 既に持ち主が付くパスの行を足さないこと・`package.json` の script が違う値のとき・`docs/dependencies.md` だけの repo の扱いを、表の行にすること / repo 直下か `docs/` の CODEOWNERS を、GitHub の読む順で読むこと |
+| いまの実装との差 | 0.5.0 で実装済み。次の版に回したもの: CODEOWNERS の対象の定義 (`AgentsEntrypointCheck`) と承認の見分けの表 (`ApprovalScope`) の一本化 / 既に持ち主が付くパスの行を足さないこと・`package.json` の script が違う値のとき・`docs/dependencies.md` だけの repo の扱いを、表の行にすること |
 | 機械で確かめないもの | 持ち主が実在し、書き込み権限を持つか (この版は誰も確かめない。`doctor` は GitHub が返す CODEOWNERS の誤りが 0 件かだけを見る) / `AGENTS.md` の指示に AI が従うか |
 
 ## 4. テストデータ (任意)
