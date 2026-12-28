@@ -46,6 +46,7 @@ relates_to: [adr-0009-kind-placement, test-doc-graph]
 | I13 | (`scaffold` の案内は ADR-0014 で退役) 新しい構成では、`domain-drift` は、`--docs` を省くと `docs/ai/specs/*/domain/` の全部を順に見る (旧い構成ではいままでのまま) |
 | I14 | `AgentsEntrypointCheck` が持ち主を確かめる対象を ADR-0008 決定 1 に合わせる: `package.json` を外し、`.igeta-version`・`CLAUDE.md`・`.claude/`・下位の `AGENTS.md`・直下と `docs/` の CODEOWNERS を足す。`humanPaths` に当たる、いまあるファイルにも持ち主が付くことを見る |
 | I15 | `--owner` が `@user` の形なら、`.igeta.json` が無いときに `{ "decisions": { "approvers": [{ "name": "<owner>", "github": "<@ を外した値>" }] } }` を置く (init 直後から `decision-accept` が使える)。`@org/team`・メールアドレスは github 名にできないので置かず、次の手順で書くよう促す。`.igeta.json` が既にあれば触らない |
+| I16 | 書き始める前に、`files` の全部・`AGENTS.md`・`.github/CODEOWNERS`・`package.json`・生成する索引 (`docs/dependencies.md` と、`files` の `docs/` 下の文書について `docs` 自身を除く祖先 folder それぞれの `README.md`) を確かめる。root か祖先が在るのに folder でない (通常の file・切れた symlink)、または置き先が folder か切れた symlink なら、駄目な path ごとに 1 行 stderr に出す (祖先は `STOP <path> がフォルダでない。<最初の置き先> を置けない`、切れた symlink は `STOP <path> がリンク切れ[。<最初の置き先> を置けない]`、folder の置き先は `STOP <path> がファイルでない`。root 自身は絶対パス)。同じ祖先は 1 行だけ、祖先が駄目ならその下は見ない。最後に `N 件で止めた。1 ファイルも書いていない。` を出し、1 file も書かず `ExitCode.Violation` で終わる。無い path・folder を指す symlink の祖先・既にある通常の file は駄目でない。並びは I6 → I16 → I7・I8 |
 
 ```text
 入口の 3 行 (I11)
@@ -93,6 +94,8 @@ CLAUDE.md <持ち主>
 | TST-306 | 入口がずれる | `templates/docs/README.md` の入口の 1 字を変える | テストが落ちる |
 | TST-307 | 持ち主を外す | CODEOWNERS から `.igeta-version` の行を消す / `/docs/person/` を `/docs/person/*` に変える / `humanPaths: ["src/core/**"]` があり `src/core/a.ts` に当たる行が無い | `AgentsEntrypointCheck` がどれも違反にする |
 | TST-308 | 台帳の例外の範囲 | 旧い構成の repo の決定台帳に DEC・OPEN の行が 0 件 | いままでどおり違反 |
+| TST-309 | 置き先の祖先が folder でない | init が置いた全部の file の祖先 folder それぞれに通常の file がある / `.github` が切れた symlink | `ExitCode.Violation`・`STOP <path>` を出し、file の一覧と内容が変わらない |
+| TST-310 | 置き先が folder | init が置いた全部の file (`.igeta.json` を除く) の位置に空の folder がある | `ExitCode.Violation`・`STOP <path>` を出し、file が 1 つもできない |
 
 ## 3. トレーサビリティ
 
