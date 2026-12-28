@@ -1,18 +1,13 @@
 // repo の git を読む小さな道具: origin の名前と、ADR が初めて現れた日。git が使えない・浅い clone で辿れないときは失敗を返す。
 
-import { execFileSync } from 'node:child_process';
 import type { Result } from '../history.js';
 import { fail, succeed } from '../history.js';
-
-const MAX_BUFFER_BYTES = 256 * 1024 * 1024;
+import { runGit } from '../../GitExec.js';
 
 /** git を 1 回呼ぶ。失敗は Result で返す */
 export function git(root: string, args: readonly string[]): Result<string> {
-  try {
-    return succeed(execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: MAX_BUFFER_BYTES }));
-  } catch (error) {
-    return fail(error instanceof Error ? error.message.trim() : String(error));
-  }
+  const output = runGit(root, args);
+  return output.ok ? succeed(output.value.toString('utf8')) : fail(output.reason);
 }
 
 /** 浅い clone か。git が読めなければ失敗 */
