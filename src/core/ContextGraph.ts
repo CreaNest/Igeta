@@ -13,6 +13,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { readContext, SHARED_CONTEXT } from './Context.js';
+import { scanFrontmatterReferences } from './DocReferences.js';
 import type { FrontmatterData } from './Frontmatter.js';
 import { parseFrontmatter, scalar, stringList } from './Frontmatter.js';
 import { classifyLines } from './LineClassifier.js';
@@ -95,7 +96,13 @@ export function buildContextGraph(targetRoot: string, docsDir: string): ContextG
     const kind = scalar(data, 'kind') ?? null;
     const id = scalar(data, 'id') ?? null;
     const context = v4 ? contextOfV4(kind, docsRel, data) : readContext(kind, data);
-    const dependsOn = stringList(data, 'depends_on').filter((dep) => !dep.startsWith('external:'));
+    // 新しい構成は向きの検査と同じ読み方にそろえる。旧い構成は生成物を変えないため stringList のまま
+    const dependencyIds = v4
+      ? scanFrontmatterReferences(lines, bodyStart)
+          .filter((reference) => reference.key === 'depends_on')
+          .map((reference) => reference.id)
+      : stringList(data, 'depends_on');
+    const dependsOn = dependencyIds.filter((dep) => !dep.startsWith('external:'));
     const relPath = relative(targetRoot, file);
     const doc: ContextDoc = { relPath, docsRel, file, id, kind, context, dependsOn, lines, bodyStart };
     docs.push(doc);

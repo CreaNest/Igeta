@@ -36,7 +36,7 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | # | 規則 |
 |---|---|
 | G1 | 向き: `person` が指してよいのは `person` だけ。`ai` は `person`・`ai`。`client` は 3 つとも。破れば違反 (参照元の行) |
-| G2 | G1 の参照は次の 4 種 ((b)〜(d) は本文の行だけを見る): (a) frontmatter の参照の項目 (`depends_on`・`relates_to`・`supersedes`・`superseded_by`・`canonical_for`) (b) リンクと画像 `[…](…)`・`![…](…)` (c) 参照の形のリンクの定義 `[名前]: 行き先` (脚注の定義 `[^名前]:` は除く) (d) 修飾 ID (`<doc-id>/接頭辞-nnn`) の doc-id。(b)・(c) は、解決した先が `docs/ai`・`docs/client` そのものか、その下なら、ファイルが無くても、フォルダでも当たる。裸の ID は `template-check --require-human-review` が修飾を求めるので (d) に帰着する。(a) の値は、行末のコメント (空白と `#` から後ろ) を除いて読む。字下げした `- x` の行は、直前の項目の値が同じ行に書いてあっても、その項目の配列に足す (どちらも、索引を作るときの読み方と同じ規則にそろえる)。(d) は、直前が英数字・`/`・`-` でないものを数える (斜体・太字・インラインコードの中も数える。パスの一部になっているもの (直前が `/`) は数えない)。次は数えない: 行をまたぐ行き先 / 引用やリストの中の参照の定義 / 同じ repo を指す絶対 URL / 字下げの無い frontmatter の配列 / HTML の `a`・`img` |
+| G2 | G1 の参照は次の 4 種 ((b)〜(d) は本文の行だけを見る): (a) frontmatter の参照の項目 (`depends_on`・`relates_to`・`supersedes`・`superseded_by`・`canonical_for`) (b) リンクと画像 `[…](…)`・`![…](…)` (c) 参照の形のリンクの定義 `[名前]: 行き先` (脚注の定義 `[^名前]:` は除く) (d) 修飾 ID (`<doc-id>/接頭辞-nnn`) の doc-id。(b)・(c) は、解決した先が `docs/ai`・`docs/client` そのものか、その下なら、ファイルが無くても、フォルダでも当たる。裸の ID は `template-check --require-human-review` が修飾を求めるので (d) に帰着する。(a) の値は、行末のコメント (空白と `#` から後ろ) を除いて読む。字下げした `- x` の行は、直前の項目の値が同じ行に書いてあっても、その項目の配列に足す。行末のコメントと継続行は、索引を作るときの読み方と同じ規則にそろえる。直前の項目が (a) の 5 項目でなければ、参照に数えない。(d) は、直前が英数字・`/`・`-` でないものを数える (斜体・太字・インラインコードの中も数える。パスの一部になっているもの (直前が `/`) は数えない)。次は数えない: 行をまたぐ行き先 / 引用やリストの中の参照の定義 / 同じ repo を指す絶対 URL / 字下げの無い frontmatter の配列 / HTML の `a`・`img` |
 | G3 | 届く: `ai/specs/**` の文書 (README.md を除く) は、`depends_on` を 1 回以上たどると `person/` の文書に届く。解決できない id と `external:` はたどらない。届かなければ違反 |
 | G4 | ADR の引用: status が `accepted`・`amended` の ADR (id が `adr-NNNN-…`) の番号を、`person/requirements/**` か `person/design/**` の決まりの行 (状態が `廃` の行を除く) のどれかが `ADR-NNNN` の形 (大文字。直前が英数字でなく、直後が数字でない) で持つ。無ければ違反 (ADR の 1 行目)。列の数が見出しと合わない行も、決まりの行として数える (列のずれは 03 の P3 が違反にする。G6 も同じ) |
 | G5 | ADR の索引は `docs/person/decisions/README.md` の `adr-index` 区間に出す。ADR があるのに README.md が無ければ違反。`docs-graph` が `decisions/README.md` を新しく作るときは、ADR が 1 本も無くても `adr-index` の区間を置く (何回回しても同じ結果になる)。手で書いた README.md に区間が無いときは、ADR の本数によらず、印を足すよう求めて止まる (いままでと同じ) |
@@ -81,7 +81,7 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | B2 | `person/decisions/**`・`ai/handbook/**`・`client/**` は、参照元としても参照先としても検査に掛けない |
 | B3 | まとまり A の文書が別のまとまり B の文書を参照したら違反 (A・B とも `shared` 以外)。通すのは、参照先が B の約束 (`contract.md`) のときと、地図から地図のとき |
 | B4 | `shared` の文書が特定のまとまりの文書を参照したら違反。通すのは、参照元の kind が map・function-list・permission-matrix・domain-overview・aggregate-map のとき (コードに固定) |
-| B5 | 参照の種類はいままでと同じ (`depends_on`・本文のリンク・修飾 ID)。frontmatter の他の項目 (`relates_to` など) は、境界の検査の対象にしない。`sharedKinds` の設定は読まず、書いてあれば警告を 1 件出す。「未割り当て」の警告は出さない |
+| B5 | 参照の種類はいままでと同じ (`depends_on`・本文のリンク・修飾 ID)。`depends_on` の値は G2 の (a) と同じ規則で読む。frontmatter の他の項目 (`relates_to` など) は、境界の検査の対象にしない。`sharedKinds` の設定は読まず、書いてあれば警告を 1 件出す。「未割り当て」の警告は出さない |
 | B6 | `context-files <c>` が返すのは、`person/requirements/**`・`person/design/shared/**`・`person/design/<c>/**`・`ai/specs/shared/**`・`ai/specs/<c>/**` と、自分のまとまりの文書が参照する隣の `contract.md` (README.md を除く。パスの文字コード順)。`--with-shared` は結果を変えない。`<c>` のフォルダがどこにも無ければ検査不能。`context-size` は同じ範囲を数える |
 
 ## 1. テストケース一覧
@@ -102,6 +102,7 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | TST-112 | 結合 | 未決の節 | `ai/specs/` の文書に `## 未決済の注文の扱い` と `### 保留 (on_hold)` など、G10 でみなさない形の見出しがある | `docs-check` | 違反 0 件 | G10 |
 | TST-113 | 結合 | 改行と BOM | 新しい構成と旧い構成の docs。LF・CRLF・BOM・BOM+CRLF の 4 通りに、索引でない文書だけ / docs/ の Markdown 全部を変える | `docs-check`・`docs-graph` | 違反と警告は LF と同じ。索引は LF の時と同じ内容で、元の改行と BOM を保つ。索引でない文書と生成区間の外は変わらず、2 回目の `docs-graph` では全部の file が変わらない。索引が無い repo で新しく作る README は LF | G11 |
 | TST-114 | 結合 | 索引から落ちる文書 | 新しい構成の docs に、frontmatter はあるが `---` の書き方や `id` のために索引に載らない文書。対象外 (README.md・生成物・`nonDocPaths`・`node_modules`・frontmatter を全く読めない文書) と旧い構成も置く | `docs-check`・`docs-graph` | 対象ごとに `[index]` で始まる path と原因つきの警告が 1 件。違反・終了コード・生成物は変わらず、対象外には出ない。CRLF と BOM でも同じ原因 | G12 |
+| TST-115 | 単体・結合 | 参照の読み違い | frontmatter に、5 項目でない項目の配列と、`depends_on` のコメント・継続行・1 つの値の書き方がある | `scanFrontmatterReferences` / `docs-check` / `context-boundary-check` | 5 項目だけを参照に数え、新しい構成ではどの書き方の `depends_on` も向きと境界の検査に載る。`external:` と旧い構成の読み方は変わらない | G2・B5 |
 
 ## 2. 否定テスト (必須)
 
