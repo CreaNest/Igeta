@@ -1,8 +1,8 @@
 // node --test dist/cli/commands/InitCommand.test.js
-// `igeta init` の受入 (テスト仕様 06 の表: TST-101〜107・TST-301〜304・TST-306)。一時フォルダに実際に init を実行して確かめる。
+// `igeta init` の受入 (テスト仕様 06 の表: TST-101〜107・TST-110・TST-301〜304・TST-306・TST-309・TST-310)。一時フォルダに実際に init を実行して確かめる。
 // 持ち主は架空の @lead・@other。個人情報は無い。
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
@@ -80,6 +80,24 @@ function snapshot(root: string): ReadonlyMap<string, string> {
 }
 
 const OWNER = '@lead';
+
+/** 生成された索引を外すと、書く途中で詰まる置き先を試験できない */
+async function scaffoldedFiles(): Promise<readonly string[]> {
+  const root = makeRoot();
+  const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+  assert.equal(code, ExitCode.Ok, stderr);
+  return [...snapshot(root).keys()].sort();
+}
+
+/** file そのものだけでなく、その通り道でも書き込みは詰まる */
+function ancestorFolders(files: readonly string[]): readonly string[] {
+  const folders = new Set<string>();
+  for (const file of files) {
+    const parts = file.split('/');
+    for (let length = 1; length < parts.length; length += 1) folders.add(parts.slice(0, length).join('/'));
+  }
+  return [...folders].sort();
+}
 
 /** init が雛形から置く人の文書 3 本 (docs/ からの相対パス) */
 const PERSON_DOCS: readonly string[] = [
@@ -379,6 +397,44 @@ describe('init: 何も書かずに終わる (I5〜I8)', () => {
       assert.equal(code, ExitCode.Violation, `${relPath}: ${stderr}`);
       assert.ok(stderr.includes('STOP'), `${relPath}: ${stderr}`);
       assert.deepEqual([...snapshot(root)], [...before], `${relPath}: 書いた`);
+    }
+  });
+});
+
+describe('init: 書けない置き先 (I16)', () => {
+  it('[TST-309] 置き先の祖先が folder でない: init が置く file の祖先それぞれに file がある、または .github が切れた symlink なら、何も書かずに終わる', async () => {
+    const files = await scaffoldedFiles();
+    for (const folder of ancestorFolders(files)) {
+      const root = makeRoot();
+      write(root, folder, 'folder のはず\n');
+      const before = snapshot(root);
+      const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+      assert.equal(code, ExitCode.Violation, `${folder}: ${stderr}`);
+      assert.ok(stderr.includes(`STOP ${folder}`), `${folder}: ${stderr}`);
+      assert.ok(stderr.includes('件で止めた。1 ファイルも書いていない。'), `${folder}: ${stderr}`);
+      assert.deepEqual([...snapshot(root)], [...before], `${folder}: 書いた`);
+    }
+
+    const root = makeRoot();
+    symlinkSync(join(root, 'missing'), join(root, '.github'));
+    const beforeNames = readdirSync(root).sort();
+    const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+    assert.equal(code, ExitCode.Violation, stderr);
+    assert.ok(stderr.includes('STOP .github がリンク切れ'), stderr);
+    assert.deepEqual(readdirSync(root).sort(), beforeNames);
+  });
+
+  it('[TST-310] 置き先が folder: init が置く file (.igeta.json を除く) の位置に空の folder があると、file を 1 つも作らずに終わる', async () => {
+    const files = (await scaffoldedFiles()).filter((file) => file !== '.igeta.json');
+    assert.ok(files.includes('docs/dependencies.md'), 'この試験の前提: 生成される索引も集まっている');
+    for (const relPath of files) {
+      const root = makeRoot();
+      mkdirSync(join(root, relPath), { recursive: true });
+      const { code, stderr } = await runInit(root, ['--owner', OWNER]);
+      assert.equal(code, ExitCode.Violation, `${relPath}: ${stderr}`);
+      assert.ok(stderr.includes(`STOP ${relPath}`), `${relPath}: ${stderr}`);
+      assert.equal(stderr.includes('CONFLICT'), false, `${relPath}: 事前検査より先に衝突を出した: ${stderr}`);
+      assert.deepEqual([...snapshot(root).keys()], [], `${relPath}: file ができた`);
     }
   });
 });

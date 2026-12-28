@@ -1,10 +1,10 @@
-// 新しい repo の骨格を置く。Spec: docs/ai/specs/shared/tests/06-init-scaffold.md の I1〜I11。
+// 新しい repo の骨格を置く。Spec: docs/ai/specs/shared/tests/06-init-scaffold.md の I1〜I11・I15・I16。
 //
 // 置くもの (I1): .igeta-version / docs/README.md (入口の 3 行と索引の区間) / 人の文書 4 本 (地図・用語集・要件・決定台帳。雛形から) /
 // docs/person/decisions/README.md / markdownlint の設定 2 本 / AGENTS.md と .github/CODEOWNERS (ApprovalFilesModule) /
 // package.json の scripts と依存。置いた後に索引を生成する。
 // 何も書かずに終わる場合: --owner が無い・形が違う (I5) / docs/ に README.md 以外の文書がある (I6) /
-// 置くファイルが既にある・承認の割り当てを足せない (I7・I8)。
+// 置き先が folder か切れた symlink、または祖先が folder でない (I16) / 置くファイルが既にある・承認の割り当てを足せない (I7・I8)。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { DocGraphCheck } from '../../checks/DocGraphCheck.js';
@@ -19,6 +19,7 @@ import { findTables } from '../../core/MarkdownTable.js';
 import type { Violation } from '../../core/Report.js';
 import { Report } from '../../core/Report.js';
 import { IGETA_VERSION_FILE, readIgetaVersion } from '../../core/Version.js';
+import { blockedDestinations } from '../../core/WritableDestinations.js';
 import { ApprovalFilesModule, isOwnerForm } from '../../generators/ApprovalFilesModule.js';
 import { ArgParseError, parseArgs } from '../Args.js';
 import type { CommandContext } from '../Command.js';
@@ -268,6 +269,18 @@ function planPackageJson(path: string, dependencySpec: string, fallbackName: str
   };
 }
 
+function generatedIndexDestinations(files: readonly PlannedFile[]): readonly string[] {
+  const destinations = new Set<string>(['docs/dependencies.md']);
+  for (const file of files) {
+    const parts = file.relPath.split(/[\\/]/);
+    if (parts[0] !== 'docs' || !file.relPath.endsWith('.md')) continue;
+    for (let length = 2; length < parts.length; length += 1) {
+      destinations.add(`${parts.slice(0, length).join('/')}/README.md`);
+    }
+  }
+  return [...destinations];
+}
+
 export class InitCommand extends Command {
   readonly name = 'init';
   readonly summary = '対象リポジトリに Igeta の検査配線と、3 フォルダの docs 骨格・承認の割り当てを入れる';
@@ -303,6 +316,19 @@ export class InitCommand extends Command {
       { relPath: '.markdownlint.yaml', content: MARKDOWNLINT },
       { relPath: '.markdownlint-cli2.yaml', content: MARKDOWNLINT_CLI2 },
     ];
+
+    const blocked = blockedDestinations(targetRoot, [
+      ...files.map((file) => file.relPath),
+      'AGENTS.md',
+      '.github/CODEOWNERS',
+      'package.json',
+      ...generatedIndexDestinations(files),
+    ]);
+    if (blocked.length > 0) {
+      for (const message of blocked) ctx.stderr(`STOP ${message}`);
+      ctx.stderr(`\n${blocked.length} 件で止めた。1 ファイルも書いていない。`);
+      return ExitCode.Violation;
+    }
 
     const packagePath = join(targetRoot, 'package.json');
     const packagePlan = planPackageJson(
