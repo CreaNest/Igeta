@@ -1,5 +1,5 @@
 // 行の分類 (autogen / html コメント / コードフェンス / 本文) と、本文中の引用・否定・伝聞の判定を
-// 1 か所に集約する。
+// 1 か所に集約する。コードフェンスの境界は CommonMark のとおりに読む (仕様 04 の G14)。
 //
 // 以前は同じ判定を DocTemplateCheck (checkIds / checkQualifiedIds / checkDecisionAttribution /
 // checkAcceptedGate)・DocGraphCheck (collectTentativeMarks)・ReviewSheetModule
@@ -8,11 +8,18 @@
 // 検査ごとに食い違っていた (code-reviewer 実バグ #1/#2/#3/#4/#5/#6 系列)。ここに 1 か所だけ持ち、
 // 全部同じ classifyLines / hasLiveOccurrence / hasLiveMatch を使う。
 
+import MarkdownIt from 'markdown-it';
+
 export type LineKind = 'autogen' | 'html-comment' | 'code-fence' | 'body';
+
+// HTML を無効にするのは、HTML コメントの中のフェンスを今までどおりフェンスと読むため。
+const markdown = new MarkdownIt('commonmark', { html: false, maxNesting: 100 });
+markdown.core.ruler.enableOnly(['normalize', 'block']);
 
 /**
  * 各行を 4 種類に分類する。複数行にまたがる区間 (コードフェンス・HTML コメント・AUTOGEN) は
- * ここで状態を追う。3 種類のトグルは必ず全部その行に通してから判定する — AUTOGEN の開始/終了
+ * ここで状態を追う。コードフェンスの境界は CommonMark のとおりに読む (仕様 04 の G14)。
+ * 3 種類のトグルは必ず全部その行に通してから判定する — AUTOGEN の開始/終了
  * マーカーは単行の HTML コメントでもあるため、どれかを先に確定させて次に進むと、他のトグルが
  * その行を見られず区間の状態が更新されない (code-reviewer 実バグ #1 で見つかった相互作用)。
  * 優先順位: コードフェンス > AUTOGEN > HTML コメント > 本文 (フェンス内の AUTOGEN/コメント風の
@@ -24,27 +31,16 @@ export function classifyLines(lines: readonly string[]): readonly LineKind[] {
 
 /** 行の分類と、その行の頭で HTML コメントが開いていたか。classifyLines と bodyTextOf が同じ状態を使うための 1 回の走査 */
 function scanLines(lines: readonly string[]): readonly { readonly kind: LineKind; readonly isCommentOpenAtStart: boolean }[] {
-  let fence: string | null = null;
+  const fencedLines = fenceLineNumbers(lines);
   let inAutogen = false;
   let inComment = false;
-  return lines.map((rawLine) => {
+  return lines.map((rawLine, index) => {
     const isCommentOpenAtStart = inComment;
-    return { kind: classifyOne(rawLine ?? ''), isCommentOpenAtStart };
+    return { kind: classifyOne(rawLine ?? '', index), isCommentOpenAtStart };
   });
 
-  function classifyOne(line: string): LineKind {
-    let fenced: boolean;
-    const fenceMatch = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (fenceMatch !== null) {
-      const marker = fenceMatch[1]?.[0];
-      if (marker !== undefined) {
-        if (fence === null) fence = marker;
-        else if (marker === fence) fence = null;
-      }
-      fenced = true; // フェンス行自体もフェンス区間として扱う
-    } else {
-      fenced = fence !== null;
-    }
+  function classifyOne(line: string, index: number): LineKind {
+    const fenced = fencedLines.has(index);
     // フェンス内はリテラルなテキスト。AUTOGEN/コメント風の例示がフェンス内にあっても、
     // それは例示であって本物の区間ではないので inAutogen/inComment の状態を更新しない。
     if (fenced) return 'code-fence';
@@ -81,6 +77,28 @@ function scanLines(lines: readonly string[]): readonly { readonly kind: LineKind
     if (commented) return 'html-comment';
     return 'body';
   }
+}
+
+// 引用の中の読み方を変えないため、blockquote の深さを数える。
+function fenceLineNumbers(lines: readonly string[]): ReadonlySet<number> {
+  // markdown-it は単独の CR も改行と数えるため、残すと後ろの行の番号がずれる
+  const source = lines.map((line) => line.replaceAll('\r', '')).join('\n');
+  const fenced = new Set<number>();
+  let blockquoteDepth = 0;
+  for (const token of markdown.parse(source, {})) {
+    if (token.type === 'blockquote_open') {
+      blockquoteDepth += 1;
+      continue;
+    }
+    if (token.type === 'blockquote_close') {
+      blockquoteDepth = Math.max(0, blockquoteDepth - 1);
+      continue;
+    }
+    if (token.type !== 'fence' || blockquoteDepth > 0 || token.map === null) continue;
+    const [start, end] = token.map;
+    for (let line = start; line < end; line += 1) fenced.add(line);
+  }
+  return fenced;
 }
 
 /**

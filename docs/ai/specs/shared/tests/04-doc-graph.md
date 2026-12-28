@@ -25,13 +25,13 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | 区分 | 文書 | 対応 ID |
 |---|---|---|
 | 上流 (depends_on) | ADR-0002 (条件 3・4・11・13・15) / ADR-0004 (決定 3) | — |
-| 下流 | `src/checks/{DocGraphCheck,RoleBoundaryCheck,ContextBoundaryCheck}.ts`・`src/core/ContextGraph.ts`・`src/generators/{ContextFilesModule,ContextSizeModule}.ts` とそのテスト | TST-* |
+| 下流 | `src/checks/{DocGraphCheck,RoleBoundaryCheck,ContextBoundaryCheck}.ts`・`src/core/ContextGraph.ts`・`src/core/LineClassifier.ts`・`src/generators/{ContextFilesModule,ContextSizeModule}.ts` とそのテスト | TST-* |
 
 ## 0. 規則
 
 **役割** = docs/ からのパスの第 1 階層 (`person`・`ai`・`client`)。docs/ 直下の生成索引 2 本と `nonDocPaths` は役割を持たない。
 **決まりの行**の定義は [テスト仕様 — 人の文書の型](./03-person-form.md) の §0。**本文の行** = 生成区間・コードフェンス・HTML コメントの外の行。
-**適用範囲**: G1〜G10・G12・G13 と B1〜B6 は新しい構成の repo だけに当てる。旧い構成の repo の検査と生成物は、いままでと 1 バイトも変えない。変えるのは、旧い構成の警告の 1 文だけ (0.5.0 の文: 「旧い構成です。3 フォルダの構成へ移してください (移行コマンド `igeta docs-migrate` は次の版で入ります)」 → 移行コマンドが入ったので 「旧い構成です。`igeta docs-migrate` を実行する」)。違反の文は、文頭に `[direction]` (G1)・`[reach]` (G3)・`[adr]` (G4) を付ける。G11 は旧い構成にも当てるが、LF で BOM の無い旧い構成の repo では生成物と結果は変わらない。
+**適用範囲**: G1〜G10・G12・G13 と B1〜B6 は新しい構成の repo だけに当てる。旧い構成の repo の検査と生成物は、いままでと 1 バイトも変えない。変えるのは、旧い構成の警告の 1 文だけ (0.5.0 の文: 「旧い構成です。3 フォルダの構成へ移してください (移行コマンド `igeta docs-migrate` は次の版で入ります)」 → 移行コマンドが入ったので 「旧い構成です。`igeta docs-migrate` を実行する」)。違反の文は、文頭に `[direction]` (G1)・`[reach]` (G3)・`[adr]` (G4) を付ける。G11 は旧い構成にも当てるが、LF で BOM の無い旧い構成の repo では生成物と結果は変わらない。G14 は旧い構成にも当てる。結果が変わるのは、境界を読み違えていた文書だけ。G15 は新しい構成の検査の決まり。
 
 | # | 規則 |
 |---|---|
@@ -48,6 +48,8 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | G11 | 文書は、先頭の BOM を外し CRLF を LF と同じに読む (新しい構成でも旧い構成でも)。索引を差し込む時は、その file の元の改行と BOM を保ち、改行と BOM の違いだけでは古いとしない。新しく作る file は LF。文書の側は、生成区間の外を変えない |
 | G12 | `person`・`ai`・`client` の下の文書で、frontmatter が在るのに書き方のために索引に載らないもの (`---` の前後の空白・終わりの `---` の後ろに改行が無い・`id` が無い・空・書き方が違う・1 つの文字列でない) は、`docs-check` と `docs-graph` が path と原因を警告に 1 件ずつ出す。違反にせず、終了コードと生成物は変えない。README.md・生成物・`nonDocPaths` の下は対象外。frontmatter を全く読めない文書は、置き場所の検査が違反にするので出さない |
 | G13 | 新しい構成の `docs/dependencies.md` の先頭の案内は、文書体系の手引きの実在するパス (Igeta 自身は `templates/…`、利用 repo は `node_modules/igeta/templates/…`) と `npx igeta docs-graph` を書く。どちらのパスかは検査する repo の中身だけで決め、`node_modules` の有無では変えない。旧い構成の案内と、生成の印の文字列は変えない |
+| G14 | コードフェンスの境界は CommonMark のとおりに読む。開きは、半角の空白 0〜3 個の後の 3 つ以上の backtick か `~`。backtick の開きの info に backtick は書けない。閉じは、同じ記号が開きと同じ数以上で、後ろに空白しか無い行。閉じなければ、文書かリストの項目の終わりまで。リストの項目の中では、項目の中身の字下げを引いて数える。タブは空白 4 個分なので、項目の外では開きにならない。見出しの字下げも半角の空白 0〜3 個。行の分類 (`src/core/LineClassifier.ts`) と、それを使う検査 (未決の節・人の文書の型・雛形の節・用語の節・地図のリンクなど) に当てる。本文のリンクから参照を集める所 (`DocGraphCheck`) と図の取り出しは、まだ別の読み方をする。引用の中のフェンスは本文の行、HTML コメントの中のフェンスはコードフェンスと読む。指紋の計算と、由来の本文を切り出す読み方は変えない (境界を変えると、既に記録した指紋が合わなくなるため) |
+| G15 | 置き場所と未決の節の検査 (`RoleBoundaryCheck`) の違反は、file のパスの順、同じ file の中は行の順に並べる。ほかの検査の並びは決めない |
 
 | 見出し | 判定 |
 |---|---|
@@ -121,6 +123,9 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | TST-127 | 結合 | 旧い構成の警告 | 旧い構成の docs に、新しい構成なら違反になる文書がある | 違反化前の版で `docs-check` (2 回) | 違反 0 件で警告 1 件。2 回走らせても 1 件。新しい構成では出ない。警告の文は移行コマンドを促す文 | 適用範囲・audience-directories/REQ-106 |
 | TST-128 | 結合 | 旧い構成のまとまりの境界 | 旧い構成に、まとまりをまたぐ参照・約束・地図・共有 kind・未割り当ての文書がある | `context-boundary-check` | 通す参照 (共有 kind・約束・地図・未割り当て同士) は違反にしない。内部への直接参照・depends_on・関連節・修飾 ID は違反。未割り当ては警告になる | 適用範囲 |
 | TST-129 | 結合 | 列の数がずれた行 | 要件の決まりの表に、列が多い行・少ない行・3 番目が `仮` で最後が `備考` の行。対照に列の数が合う `仮` の行 | `docs-graph` | 状態は最後のセルで決める。最後が `仮`・`未決` のずれた行は一覧に出て、決まりは 2 番目のセル。最後が `備考` の行は出ない。列の数が合う `仮` の行は出る | G6 |
+| TST-130 | 単体 | コードフェンスの境界 | 開きと閉じの記号・info・字下げ・リスト・引用・HTML コメントを変えた行 | `classifyLines` と、節・見出しを拾う検査 | 境界を CommonMark のとおりに読む。引用の中のフェンスは本文、HTML コメントの中のフェンスはコードフェンス | G14 |
+| TST-131 | 単体 | 指紋の計算 | 境界の読み方が変わる 4 形の本文 | 版 2・3 の指紋を計算 | 変更前の実装で計算した値と等しい | G14 |
+| TST-132 | 結合 | 違反の並び | 複数の file と行に違反がある docs | `docs-check` | file のパスの順、同じ file の中は行の順 | G15 |
 
 ## 2. 否定テスト (必須)
 

@@ -1,7 +1,7 @@
 // node --test dist/checks/RoleBoundaryCheck.test.js
 // 確定させる人 (person / ai / client) の境界の検査。一時ディレクトリに 3 フォルダの構成を作り、
 // 正しい構成が通ること、違反がそれぞれ検出されること、旧い構成では警告だけが出ることを確かめる。
-// テスト仕様 04 のうち、この file が持つ行 (TST-108・112・116・122〜127・308・312・315〜319) は、
+// テスト仕様 04 のうち、この file が持つ行 (TST-108・112・116・122〜127・132・308・312・315〜319) は、
 // `[TST-nnn]` で始まる名前の it が持つ。
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -562,7 +562,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
     });
   });
 
-  it('違反は file と行の順に並ぶ', () => {
+  it('[TST-132] 違反は file と行の順に並ぶ', () => {
     write(root, 'docs/zzz.md', '# z\n');
     write(root, 'docs/ai/specs/shared/09-open.md', doc('crosscutting', null, ['## 宿題', '', '## 保留']));
     write(root, 'docs/aaa.md', '# a\n');

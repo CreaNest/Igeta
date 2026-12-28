@@ -38,7 +38,7 @@ export interface GlossaryTable {
   readonly hasIdentifierTable: boolean;
 }
 
-const HEADING_RE = /^\s{0,3}(#{1,6})\s+(.*)$/;
+const HEADING_RE = /^ {0,3}(#{1,6})\s+(.*)$/;
 // 見出しの先頭の番号 (`2.`・`2.1`・`2b.`・`§2`) は除いて「用語」で始まるかを見る。題の「用語集」は節ではない
 const NUMBERING_RE = /^§?\d+[a-z]?(?:\.\d+[a-z]?)*\.?\s*/;
 const TERM_HEADING_RE = /^用語(?!集)/;
