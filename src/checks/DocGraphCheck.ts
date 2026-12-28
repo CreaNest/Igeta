@@ -57,12 +57,17 @@ const ADR_STATUSES = new Set(['proposed', 'accepted', 'deprecated', 'superseded'
 // 新しい構成 (v4) の ADR は amended も持つ (ADR-0002 条件 13・雛形の status の欄)。旧い構成の語彙は変えない。
 const ADR_STATUSES_V4 = new Set([...ADR_STATUSES, 'amended']);
 
-// 新しい構成 (v4) で、docs/person・ai・client の README.md を新しく作るときの目的の行 (G7)。読み手はフォルダが示すので、
-// 索引の行には読み手の表示を出さない。docs/ 直下の入口の 3 行は生成区間の外にあり、docs-graph は書き換えない。
-const ROLE_README_PURPOSE: ReadonlyMap<string, string> = new Map([
+// 新しい構成 (v4) で README.md を新しく作るときの目的の行 (G7)。キーは docs/ からのパス (`/` 区切り)。
+// 読み手はフォルダが示すので、索引の行には読み手の表示を出さない。docs/ 直下の入口の 3 行は生成区間の外にあり、
+// docs-graph は書き換えない。
+// person/decisions とその下は足さない: decision の record コマンドが README.md の手付かずを「(要記入)」で見分けるため。
+const README_PURPOSE: ReadonlyMap<string, string> = new Map([
   ['person', '人が確定させる文書。確定の前に人が全部読んで承認する (要件・設計・決定)'],
   ['ai', 'AI が書き、評価する AI が確定させる文書 (作り方の仕様と、作業の手引き)。人の承認は要らない (`humanPaths` で足したパスを除く)'],
   ['client', '顧客と合意して渡す文書 (提出物の章と提案書)。渡す前に人が全部読む'],
+  ['person/requirements', '要件の文書。`01-requirements.md` から始め、150 行を超えたらまとまりごとの文書へ分ける'],
+  ['person/design', '設計のうち、人が確定させる文書。全体共通は `shared/`、まとまりごとの文書はまとまりの名前のフォルダに置く'],
+  ['person/design/shared', '全体共通の設計の文書。入口は地図 (`00-map.md`)'],
 ]);
 
 // arc42 12 章 (https://arc42.org/overview/)。索引はフォルダ順ではなく章順に並べる。
@@ -1190,8 +1195,10 @@ class DocGraph {
     const block = `${DIR_INDEX_START}\n\n${table}\n\n${DIR_INDEX_END}`;
     if (existing === null) {
       const slug = relative(this.#docsDir, dir).replace(/[\\/]/g, '-') || 'docs';
-      // 新しい構成の docs/person・ai・client の README.md は、決まった目的の行で作る (G7)。ほかのフォルダは、書き手が埋める
-      const purpose = (this.#layout === 'v4' ? ROLE_README_PURPOSE.get(relative(this.#docsDir, dir)) : undefined) ?? '(要記入)';
+      // 新しい構成では、表にあるフォルダの README.md は決まった目的の行で作る (G7)。ほかのフォルダは、書き手が埋める。
+      // relative は Windows で `\` を返すので `/` にそろえる
+      const dirRel = relative(this.#docsDir, dir).split(sep).join('/');
+      const purpose = (this.#layout === 'v4' ? README_PURPOSE.get(dirRel) : undefined) ?? '(要記入)';
       return [
         '---',
         `id: ${slug}-index`,
