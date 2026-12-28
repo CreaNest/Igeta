@@ -37,9 +37,14 @@ export const decisionFingerprint = (root: string, relPath: string, text: string)
 
 const SEALED_STATUSES: ReadonlySet<string> = new Set(['accepted', 'amended', 'rejected']);
 
-/** DS6: 承認・改訂・却下の後は本文を変えない。対象は承認・改訂・却下の行だけで、移行前の行は含まない (DS9) */
-export function checkBodyUnchanged(args: { readonly status: string; readonly rows: readonly HistoryRow[]; readonly fingerprint: string }): Finding[] {
+/** DS6: 承認・改訂・却下の後は本文を変えない。改訂待ちの印があれば、違う本文は未承認の変更として通す */
+export function checkBodyUnchanged(args: { readonly status: string; readonly rows: readonly HistoryRow[]; readonly fingerprint: string; readonly isAmendmentPending: boolean }): Finding[] {
   const sealing = args.rows.filter((row) => ['承認', '改訂', '却下'].includes(row.event)).at(-1);
-  if (!SEALED_STATUSES.has(args.status) || sealing === undefined || sealing.fingerprint === args.fingerprint) return [];
-  return [{ rule: 'DS6', line: sealing.line, message: `承認後に本文が変わった (現在 ${args.fingerprint.slice(0, 19)}… / 履歴 ${sealing.fingerprint.slice(0, 19)}…)。直し方は decision-amend` }];
+  if (!SEALED_STATUSES.has(args.status) || sealing === undefined) return [];
+  const isSame = sealing.fingerprint === args.fingerprint;
+  if (args.isAmendmentPending) {
+    return isSame ? [{ rule: 'DS6', line: sealing.line, message: '本文が承認時と同じなのに awaiting がある (awaiting を消す)' }] : [];
+  }
+  if (isSame) return [];
+  return [{ rule: 'DS6', line: sealing.line, message: `承認後に本文が変わった (現在 ${args.fingerprint.slice(0, 19)}… / 履歴 ${sealing.fingerprint.slice(0, 19)}…)。直し方は \`awaiting\` を足した PR を出し、merge 後に decision-amend` }];
 }

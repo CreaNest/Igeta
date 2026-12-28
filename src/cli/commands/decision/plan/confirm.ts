@@ -2,7 +2,7 @@
 // PR の commit のどれかに今の本文の ADR があること。gh は GitHubPort 越しにだけ読む。
 
 import type { DecisionDoc } from '#decision/core';
-import { checkIntroducedBy, sameGithubName, createGitCommitReader, decisionFingerprint, parseEvidenceUrl } from '#decision/core';
+import { checkIntroducedBy, createGitCommitReader, decisionFingerprint, parseEvidenceUrl, sameGithubName } from '#decision/core';
 import type { Context, Step } from './types.js';
 import { cannotCheck, proceed, refuse } from './types.js';
 
@@ -38,6 +38,19 @@ export async function confirmMergedPull(context: Context, doc: DecisionDoc, by: 
   const found = findCommitWithBody(context, doc, candidates);
   if (!found.ok) return found;
   return proceed({ ...found.value, date: pull.value.mergedAt ?? context.request.today, url: evidence });
+}
+
+/** 根拠 commit の直前の本文が、最後の承認・改訂の本文のままか。違えば、未承認の改訂を承認済みにしない */
+export function confirmAmendsSealed(context: Context, doc: DecisionDoc, commit: string, sealedFingerprint: string): Step<string> {
+  const reader = createGitCommitReader(context.request.root);
+  try {
+    const before = reader.fingerprintAt(`${commit}^`, doc.id);
+    if (before.status === 'unverifiable') return cannotCheck(before.reason);
+    if (before.status === 'found' && before.fingerprint === sealedFingerprint) return proceed(commit);
+    return refuse('根拠の PR の前の本文が、最後の承認・改訂の本文と違う (承認されていない改訂が混ざっている)。承認時の本文に戻してからやり直す');
+  } finally {
+    reader.dispose();
+  }
 }
 
 function findCommitWithBody(context: Context, doc: DecisionDoc, candidates: readonly string[]): Step<{ commit: string; fingerprint: string }> {

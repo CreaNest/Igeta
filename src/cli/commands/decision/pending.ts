@@ -1,9 +1,9 @@
-// `igeta decision-pending` — 承認待ち (proposed) の ADR を、経過日数の降順で洗い出す。読むだけで何も書かない (テスト仕様 10)。
-// 実行すべき decision-accept の候補は出すが、書かない (実行時に gh で確かめる)。
+// `igeta decision-pending` — 承認待ち (proposed)・改訂待ちの ADR を、経過日数の降順で洗い出す。読むだけで何も書かない (テスト仕様 10)。
+// 実行すべき decision-accept・decision-amend の候補は出すが、書かない (実行時に gh で確かめる)。
 
 import { resolve } from 'node:path';
 import type { DecisionDoc } from '#decision/core';
-import { daysBetween, fail, firstSeen, todayInTokyo, loadDecisions, originSlug, readIsShallow } from '#decision/core';
+import { daysBetween, fail, firstSeen, isAmendmentPending, lastChanged, loadDecisions, originSlug, readIsShallow, todayInTokyo } from '#decision/core';
 import { ExitCode } from '#core/ExitCode.js';
 import { loadIgetaConfig } from '#core/IgetaConfig.js';
 import { parseArgs } from '#cli/Args.js';
@@ -20,10 +20,12 @@ export interface PendingEntry {
   readonly awaiting: string;
   readonly due: string;
   readonly waitedDays: number;
-  /** 経過日数を git の初めて現れた日から数えたか (false なら created から) */
+  /** 経過日数を git の commit の日付から数えたか (false なら created から) */
   readonly isFromGit: boolean;
   readonly isStale: boolean;
-  /** 初めて現れた commit の PR (`#12`)。件名に無ければ空 */
+  /** accepted・amended に awaiting が付いた、未承認の本文変更か */
+  readonly isAmendment: boolean;
+  /** 経過日数の起点にした commit の PR (`#12`)。件名に無ければ空 */
   readonly pull: string;
   readonly candidate: string;
 }
@@ -31,13 +33,14 @@ export interface PendingEntry {
 function entryOf(doc: DecisionDoc, env: { readonly root: string; readonly today: string; readonly staleDays: number; readonly slug: string; readonly fallbackBy: string; readonly isShallow: boolean }): PendingEntry {
   // 移行 (docs-migrate) の差戻しで proposed/ に置かれた ADR は、path を足した commit が移行の PR になる。
   // 承認した PR の候補は出さず (--evidence は承認した PR を手で指定する)、待ちは差戻しの日から数える。
-  const sentBack = doc.rows[0]?.event === '差戻し' ? doc.rows[0] : undefined;
-  const seen = sentBack === undefined ? firstSeen(env.root, doc.path, env.isShallow) : fail('差戻しの行から数える');
+  const isAmendment = isAmendmentPending(doc);
+  const sentBack = !isAmendment && doc.rows[0]?.event === '差戻し' ? doc.rows[0] : undefined;
+  const seen = isAmendment ? lastChanged(env.root, doc.path, env.isShallow) : sentBack === undefined ? firstSeen(env.root, doc.path, env.isShallow) : fail('差戻しの行から数える');
   const rawSince = sentBack?.date ?? (seen.ok ? seen.value.date : doc.created);
   const since = /^\d{4}-\d{2}-\d{2}$/.test(rawSince) ? rawSince : env.today;
   const pullNumber = seen.ok ? /\(#(\d+)\)/.exec(seen.value.subject)?.[1] : undefined;
   const by = doc.awaiting || env.fallbackBy;
-  const evidence = pullNumber !== undefined && env.slug !== '' ? `https://github.com/${env.slug}/pull/${pullNumber}` : '<承認した PR の URL>';
+  const evidence = pullNumber !== undefined && env.slug !== '' ? `https://github.com/${env.slug}/pull/${pullNumber}` : isAmendment ? '<改訂した PR の URL>' : '<承認した PR の URL>';
   const waitedDays = daysBetween(since, env.today);
   return {
     number: doc.number,
@@ -48,12 +51,13 @@ function entryOf(doc: DecisionDoc, env: { readonly root: string; readonly today:
     waitedDays,
     isFromGit: seen.ok || sentBack !== undefined,
     isStale: waitedDays > env.staleDays || (doc.due !== '' && doc.due < env.today),
+    isAmendment,
     pull: pullNumber === undefined ? '' : `#${pullNumber}`,
-    candidate: `igeta decision-accept ${doc.number} --by "${by}" --evidence ${evidence}`,
+    candidate: `igeta decision-${isAmendment ? 'amend' : 'accept'} ${doc.number} --by "${by}" --evidence ${evidence}`,
   };
 }
 
-/** proposed の ADR を、経過日数の降順 (同じなら番号順) で返す */
+/** proposed の ADR と改訂待ちの ADR を、経過日数の降順 (同じなら番号順) で返す */
 export function collectPending(args: { readonly root: string; readonly today: string; readonly staleDays?: number }): { readonly entries: readonly PendingEntry[]; readonly problem?: string } {
   const loaded = loadIgetaConfig(args.root);
   if ('violation' in loaded) return { entries: [], problem: loaded.violation.message };
@@ -68,7 +72,7 @@ export function collectPending(args: { readonly root: string; readonly today: st
     isShallow: !shallow.ok || shallow.value,
   };
   const entries = loadDecisions(args.root)
-    .filter((doc) => doc.status === 'proposed')
+    .filter((doc) => doc.status === 'proposed' || isAmendmentPending(doc))
     .map((doc) => entryOf(doc, env))
     .sort((a, b) => b.waitedDays - a.waitedDays || a.number.localeCompare(b.number));
   return { entries };
@@ -76,14 +80,14 @@ export function collectPending(args: { readonly root: string; readonly today: st
 
 function lineOf(entry: PendingEntry): string {
   const staleMark = entry.isStale ? '停滞 ' : '';
+  const kind = entry.isAmendment ? '改訂待ち ' : '';
   const since = entry.isFromGit ? '' : ' (created から)';
-  return `${staleMark}${entry.number} ${entry.title} | 持ち主 ${entry.awaiting || '—'} | 期限 ${entry.due || '—'} | ${entry.waitedDays} 日待ち${since} | PR ${entry.pull || '—'} | ${entry.candidate}`;
+  return `${staleMark}${kind}${entry.number} ${entry.title} | 持ち主 ${entry.awaiting || '—'} | 期限 ${entry.due || '—'} | ${entry.waitedDays} 日待ち${since} | PR ${entry.pull || '—'} | ${entry.candidate}`;
 }
-
 
 export class DecisionPendingCommand extends Command {
   readonly name = 'decision-pending';
-  readonly summary = '承認待ちの ADR を、経過日数の降順で洗い出す (読むだけ)。実行すべき decision-accept の候補を添える';
+  readonly summary = '承認待ち・改訂待ちの ADR を、経過日数の降順で洗い出す (読むだけ)。実行すべき decision-accept・decision-amend の候補を添える';
   override readonly usage = [
     '  igeta decision-pending [--json] [--stale-days N] [--root <dir>]',
     '',

@@ -2,6 +2,7 @@
 // 状態のフォルダが 1 つも無い repo (DS12) では、DS1・3・5・6 は当てず、DS11 は警告にとどめる。
 
 import type { DecisionDoc } from '../decision.js';
+import { isAmendmentPending } from '../decision.js';
 import { checkEvidenceShape } from '../evidence.js';
 import { checkBodyUnchanged } from '../fingerprint.js';
 import type { CommitReader } from '../git/commit-reader.js';
@@ -80,7 +81,7 @@ function checkEvidenceForm(doc: DecisionDoc, env: DocumentEnvironment): { findin
 export function checkDocument(doc: DecisionDoc, env: DocumentEnvironment): DocumentResult {
   const form = checkEvidenceForm(doc, env);
   const placement = env.isStrict ? [...checkPlacement(doc), ...checkStatusMatchesHistory(doc.status, doc.rows)] : [];
-  const body = env.isStrict ? checkBodyUnchanged({ status: doc.status, rows: doc.rows, fingerprint: env.fingerprint(doc.path, doc.text) }) : [];
+  const body = env.isStrict ? checkBodyUnchanged({ status: doc.status, rows: doc.rows, fingerprint: env.fingerprint(doc.path, doc.text), isAmendmentPending: isAmendmentPending(doc) }) : [];
   const exists = env.isStrict ? checkEvidenceExists(doc, env.reader) : { findings: [], unverifiable: [] };
   const seen = doc.status === 'proposed' ? firstSeen(env.root, doc.path, env.reader.isShallow()) : undefined;
   const waitingSince = seen?.ok === true ? { date: seen.value.date, isFromGit: true } : { date: doc.created || env.today, isFromGit: false };

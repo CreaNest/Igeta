@@ -1,5 +1,5 @@
 // node --test dist/checks/DecisionStatusCheck.history.test.js
-// 決定の状態の検査 (テスト仕様 10): 承認後の本文・一意・遷移・置換・再提案 (DS2・DS6〜DS10)。
+// 決定の状態の検査 (テスト仕様 10): 承認後の本文・一意・遷移・置換・再提案・改訂待ちの持ち主 (DS2・DS6〜DS11)。
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { appendHistoryRow, editFrontmatter } from '#decision/core';
@@ -16,6 +16,49 @@ describe('DecisionStatusCheck: 履歴と関係', () => {
     repo.write(info.path, repo.read(info.path).replace('決定の本文。', '決定の本文を変えた。'));
     repo.commit('edit body');
     assert.ok(hasRule(run(repo).messages, 'DS6'));
+  });
+
+  it('[TST-327] 本文を変えた改訂待ちの awaiting が approvers に無い名前なら DS11 の違反', () => {
+    const repo = makeRepo();
+    const info = landAccepted(repo, { number: '0001', slug: 'a' });
+    const text = repo.read(info.path).replace('決定の本文。', '決定の本文を変えた。');
+    repo.write(info.path, editFrontmatter(text, { awaiting: '知らない人' }));
+    repo.commit('unknown owner');
+    const result = run(repo);
+    assert.ok(hasRule(result.messages, 'DS11'));
+    assert.equal(result.warnings.filter((warning) => warning.includes('改訂待ち')).length, 1, result.warnings.join('\n'));
+  });
+
+  it('[TST-328] 本文が承認時のまま awaiting だけあれば DS6 の違反', () => {
+    const repo = makeRepo();
+    const info = landAccepted(repo, { number: '0001', slug: 'a' });
+    repo.write(info.path, editFrontmatter(repo.read(info.path), { awaiting: APPROVER.name }));
+    repo.commit('only awaiting');
+    assert.ok(hasRule(run(repo).messages, 'DS6'));
+  });
+
+  it('[TST-331] 改訂待ちの本文のまま awaiting だけ消すと DS6 の違反', () => {
+    const repo = makeRepo();
+    const info = landAccepted(repo, { number: '0001', slug: 'a' });
+    const changed = repo.read(info.path).replace('決定の本文。', '決定の本文を変えた。');
+    repo.write(info.path, editFrontmatter(changed, { awaiting: APPROVER.name }));
+    repo.commit('pending amendment');
+    repo.write(info.path, editFrontmatter(repo.read(info.path), { awaiting: undefined }));
+    repo.commit('remove awaiting');
+    assert.ok(hasRule(run(repo).messages, 'DS6'));
+  });
+
+  it('[TST-115] 改訂待ちの本文を承認時に戻して awaiting を消せば違反 0', () => {
+    const repo = makeRepo();
+    const info = landAccepted(repo, { number: '0001', slug: 'a' });
+    const accepted = repo.read(info.path);
+    repo.write(info.path, editFrontmatter(accepted.replace('決定の本文。', '決定の本文を変えた。'), { awaiting: APPROVER.name }));
+    repo.commit('pending amendment');
+    repo.write(info.path, accepted);
+    repo.commit('revert amendment');
+    const result = run(repo);
+    assert.deepEqual(result.messages, [], result.messages.join('\n'));
+    assert.deepEqual(result.warnings, [], result.warnings.join('\n'));
   });
 
   it('DS6 は事象 移行前 の行を対象外にする (移行前の行だけの ADR は本文が何でも DS4〜DS6 に当たらない)', () => {

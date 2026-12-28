@@ -31,8 +31,8 @@ describe('本文指紋', () => {
 
   it('DS6: 本文の指紋が最後の承認の行と違えば違反。却下の行も同じ', () => {
     const rows = [{ line: 5, date: 'd', event: '承認', before: 'proposed', after: 'accepted', by: '', evidence: '', commit: '', fingerprint: 'sha256:1', memo: '' }];
-    assert.equal(checkBodyUnchanged({ status: 'accepted', rows, fingerprint: 'sha256:2' }).length, 1);
-    assert.deepEqual(checkBodyUnchanged({ status: 'accepted', rows, fingerprint: 'sha256:1' }), []);
-    assert.deepEqual(checkBodyUnchanged({ status: 'proposed', rows: [], fingerprint: 'sha256:2' }), []);
+    assert.equal(checkBodyUnchanged({ status: 'accepted', rows, fingerprint: 'sha256:2', isAmendmentPending: false }).length, 1);
+    assert.deepEqual(checkBodyUnchanged({ status: 'accepted', rows, fingerprint: 'sha256:1', isAmendmentPending: false }), []);
+    assert.deepEqual(checkBodyUnchanged({ status: 'proposed', rows: [], fingerprint: 'sha256:2', isAmendmentPending: false }), []);
   });
 });

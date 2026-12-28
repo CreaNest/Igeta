@@ -1,4 +1,4 @@
-// repo の git を読む小さな道具: origin の名前と、ADR が初めて現れた日。git が使えない・浅い clone で辿れないときは失敗を返す。
+// repo の git を読む小さな道具: origin の名前と、ADR が初めて現れた日・最後に変わった日。git が使えない・浅い clone で辿れないときは失敗を返す。
 
 import type { Result } from '../history.js';
 import { fail, succeed } from '../history.js';
@@ -40,5 +40,21 @@ export function firstSeen(root: string, path: string, isShallow: boolean): Resul
   const log = git(root, ['log', '--diff-filter=A', '--format=%cs%x09%s', '--', path]);
   const earliest = log.ok ? log.value.trim().split('\n').at(-1) : undefined;
   const [date = '', subject = ''] = (earliest ?? '').split('\t');
+  return date === '' ? fail(`${path} が git の履歴に無い (commit 前)`) : succeed({ date, subject });
+}
+
+export interface LastChanged {
+  /** `YYYY-MM-DD` */
+  readonly date: string;
+  /** 最後に変えた commit の件名 (PR 番号 `(#12)` を含みうる) */
+  readonly subject: string;
+}
+
+/** その path を最後に変えた commit。浅い clone では、境界の向こうで変わっていても見えないので失敗にする */
+export function lastChanged(root: string, path: string, isShallow: boolean): Result<LastChanged> {
+  if (isShallow) return fail('浅い clone なので、最後に変えた commit を辿れない');
+  const log = git(root, ['log', '-1', '--format=%cs%x09%s', '--', path]);
+  const latest = log.ok ? log.value.trim().split('\n')[0] : undefined;
+  const [date = '', subject = ''] = (latest ?? '').split('\t');
   return date === '' ? fail(`${path} が git の履歴に無い (commit 前)`) : succeed({ date, subject });
 }

@@ -128,7 +128,7 @@ docs/
 
 ### 決定 (ADR) の状態
 
-ADR の状態は、フォルダで見分ける。状態を変えられるのは `igeta decision-*` だけで、承認・却下・置換のたびに、決めた人・日付・根拠 (merge 済みの PR) を ADR の「承認の履歴」に追記する。手書きで `accepted` にすると `docs-check` が落ちる。索引 (`docs/person/decisions/README.md`) は、承認待ち・承認済・却下・置換の 4 つの表で出る。
+ADR の状態は、フォルダで見分ける。状態を変えられるのは `igeta decision-*` だけで、承認・却下・置換のたびに、決めた人・日付・根拠 (merge 済みの PR) を ADR の「承認の履歴」に追記する。手書きで `accepted` にすると `docs-check` が落ちる。索引 (`docs/person/decisions/README.md`) は、承認待ち・承認済・却下・置換の 4 つの表で出る。改訂は `awaiting` を足した PR → merge → `decision-amend` の順で行い、merge する人の制限は GitHub の設定で行う (`igeta doctor` で確かめる)。
 
 ```mermaid
 flowchart LR

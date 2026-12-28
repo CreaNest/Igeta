@@ -112,10 +112,21 @@ Markdown に「解決できない」と明記され、コマンドは exit 1 で
 ADR の状態 (承認待ち・承認済・却下・置換) は、手で書き換えない。`igeta decision-*` だけが、下の手順で履歴 (決めた人・根拠・日付) を書き、フォルダを移し、索引を作り直す。
 
 1. AI が ADR を `proposed/` に `awaiting` (承認する人の名前) 付きで書き、PR を出す。人が PR を読んで merge する
-2. merge したら、AI は `igeta decision-pending` を実行して承認待ちを洗い出す。経過日数と、実行すべき `decision-accept` の候補が出る
+2. merge したら、AI は `igeta decision-pending` を実行して承認待ち・改訂待ちを洗い出す。経過日数と、実行すべき `decision-accept`・`decision-amend` の候補が出る
 3. AI は `igeta decision-accept <番号> --by <名前> --evidence <merge した PR の URL>` で記録する PR を出す。`gh` で、PR が merge 済みで、merge した人が `.igeta.json` の `decisions.approvers` の `github` と同じことを確かめる。却下は `decision-reject`、置換は `decision-supersede`、承認後の本文の改訂は `decision-amend`
 4. 記録の PR は `docs/person/` を触るので、人がもう一度読んで merge する
 
-人が見るのは、`docs/person/decisions/README.md` の 4 つの表 (承認待ち・承認済・却下・置換) と、承認待ちの警告 (持ち主・経過日数・期限)。承認済の表の根拠リンクから、承認した PR に飛べる。
+承認済みの ADR の本文を改訂するときは、次の順で行う。
+
+1. 改訂の PR: ADR の本文を直し、frontmatter に `awaiting: <承認する人>` を足し、`docs-graph` で索引を作り直す。CI は緑 (警告 1 件)
+2. `awaiting` の人が PR を読んで merge する。main も緑
+3. 記録の PR: `igeta decision-amend <番号> --by <名前> --evidence <手順 1 の PR の URL>`。改訂の行・`status: amended`・索引が書かれ、`awaiting` が消える。CI は緑
+4. 人が記録の PR を読んで merge する
+
+approver でない人が手順 2 を merge してしまったら、承認時の本文に戻して `awaiting` を消す PR を入れ、手順 1 からやり直す。
+改訂待ちの間は本文を重ねて変えない。改訂の PR は squash merge か merge commit で入れる (rebase merge は、ADR を変える commit が最後の 1 つだけのときのほかは、`decision-amend` が拒否する)。
+印のある改訂の PR は CI が緑になる。CI は承認者以外の merge を止めない。既定ブランチで CODEOWNERS の持ち主のレビューを必須にし、`npx igeta doctor` で確かめる。
+
+人が見るのは、`docs/person/decisions/README.md` の 4 つの表 (承認待ち・承認済・却下・置換) と、承認待ちの警告 (持ち主・経過日数・期限)・改訂待ちの警告。承認済の表の根拠リンクから、承認した PR に飛べる。
 
 機械が見ていないのは、merge した人が人であること (AI と同じ GitHub アカウントだと見分けられない) と、根拠の PR がその決定を承認する意図だったことの 2 つ。記録の PR を人が読むことで補う。
