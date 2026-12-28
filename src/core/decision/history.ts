@@ -3,7 +3,7 @@
 
 import { splitTableRow } from '../MarkdownTable.js';
 
-/** 検査の結果の取り出し口。null や undefined を返さず、失敗の理由を持たせる (FN-15) */
+/** 検査の結果の取り出し口。null や undefined を返さず、失敗の理由を持たせる */
 export type Result<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly reason: string };
 
 export const succeed = <T>(value: T): Result<T> => ({ ok: true, value });

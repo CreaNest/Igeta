@@ -323,7 +323,7 @@ ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピ�
 | `npx igeta decision-pending [--json] [--stale-days N]` | (読むだけ) | 承認待ちの ADR を経過日数の降順で出し、実行すべき `decision-accept` の候補を添える。merge した人が人かは確かめられない限界も毎回出す |
 | `npm run docs:lint` | Markdown 記法 | markdownlint 違反 |
 | `npm run check:domain-drift` | 図 ↔ 実装 | 図のクラスが実装に無い / 実装の export が図に無い |
-| `npm run secret-scan` | 機密混入 | ローカル絶対パス / メール / トークン形式 / 禁止語リストへの一致。`--internal-ids` を付けた時だけ社内制約 ID (`C-` + 3 桁) も |
+| `npm run secret-scan` | 機密混入 | ローカル絶対パス / メール / トークン形式 / 禁止語リストへの一致。`--internal-ids` を付けた時だけ社内制約 ID (`C-` + 3 桁) と 2 桁の規約番号も |
 | `npm run expand -- <templates の 1 単位の path> --app <name> --context … --aggregate …` | (生成) | `templates/backend/<変種>/` と `templates/frontend/<admin\|web>/` の 1 単位 (印の付いたフォルダ) を、鏡の path (`apps/<app>/backend/`・`apps/<app>/frontend/<admin\|web>/`) へ展開する。書く前に全部検査し、既存・置換後の同名・印の残りは 1 ファイルも書かず exit 1、名前の不足は exit 2。`--dry-run` あり |
 | `npm run check:templates-layout` | `templates/` の木 (Igeta 自身の repo だけ) | 第 1・第 2 階層の登録外・実体なし・9 個目・`check-templates` の変種との食い違い、と、変種ごとの雛形の中の置き場 (`igeta-check-layout`。rust は `--ext rs`)。全変種の違反を 1 回で出す |
 | `npm run check:templates -- [--variant hono\|nestjs\|rust\|frontend\|frontend-web] [--require-emulator]` | 雛形の自己検査 | 変種ごとに一時 dir へ展開・登録し、`npm ci` → 型 → テスト → 層の規則 → build (rust は `cargo build/test --locked`、cargo が無ければ Docker) を通す。落ちた手順は 1 件 = exit 1、Java・cargo と Docker など前提の道具が無ければ exit 2。CI は `templates.yml` で、必須チェックにはしない (報告だけ) |
@@ -345,7 +345,7 @@ ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピ�
 人間レビュー層があることを意味しない。決定台帳の長期アーカイブ方針・地図の内容の陳腐化はこの検査の
 対象外 (詳細は [人間レビュー層の読み方](templates/docs/ai/handbook/how-to/03-human-review.md) §7)。
 
-社内制約 ID の検出は `secret-scan --internal-ids` で明示的に有効にしたときだけ走る。非公開リポジトリでは
+社内制約 ID と 2 桁の規約番号の検出は `secret-scan --internal-ids` で明示的に有効にしたときだけ走る。非公開リポジトリでは
 規約 ID を本文から参照するのは正当なので既定 OFF、公開リポジトリでは漏洩なので ON にする。Igeta 自身は
 公開なので `package.json` の `secret-scan` スクリプトにこのフラグを入れてある。他の規則 (ローカル絶対パス /
 メール / トークン / 禁止語) は常に走り、このフラグの影響を受けない。
