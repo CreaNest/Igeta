@@ -38,8 +38,10 @@ function codeCoverage(index: TraceIndex, tags: readonly CodeTag[], config: Trace
 /** T9: 辺が片方の行にしか書かれていない。FN → SCR の書き漏れと strictEdges は違反、ほかは警告 */
 function oneSidedEdges(index: TraceIndex, config: TraceConfig): Finding[] {
   const sides = edgeSides(index.edges);
+  const reported = new Set<string>();
   return index.edges.flatMap((edge) => {
-    if ((sides.get(`${edge.up}|${edge.down}`)?.size ?? 0) > 1) return [];
+    const pair = `${edge.up}|${edge.down}`;
+    if ((sides.get(pair)?.size ?? 0) > 1 || reported.has(pair)) return [];
     const [up, down] = [index.nodes.get(edge.up), index.nodes.get(edge.down)];
     const owner = edge.declaredBy === 'up' ? up : down;
     if (up === undefined || down === undefined || owner === undefined) return [];
@@ -47,6 +49,8 @@ function oneSidedEdges(index: TraceIndex, config: TraceConfig): Finding[] {
     const level = config.strictEdges || isFunctionToScreen ? 'violation' : 'warning';
     const message = `${up.token} の下流に ${down.token} と書いてあるのは ${edge.declaredBy === 'up' ? up.token : down.token} の行だけで、相手の行に逆向きの欄が無い`;
     const other = edge.declaredBy === 'up' ? down : up;
+    // 同じ欄の重複や重複行で辺が増えても、利用者には同じ組の指摘を重ねて見せない
+    reported.add(pair);
     return [{ ...finding('T9', level, owner, message, `${edge.declaredBy}:${other.token}`), path: edge.path, line: edge.line }];
   });
 }

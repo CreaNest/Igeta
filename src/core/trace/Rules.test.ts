@@ -35,6 +35,21 @@ describe('TraceCheck: 規則 T1〜T6', () => {
     assert.deepEqual(found.map((f) => [f.level, f.id]), [['violation', 'FN-010']]);
   });
 
+  it('T9: 同じ欄に同じ下流が 2 回書かれていても、同じ組は 1 件だけ出す', () => {
+    const world = makeWorld({ fn: [['FN-010', 'REQ-101', 'SCR-101 SCR-101', 'API-001']], scr: [['SCR-101', '']] });
+    const found = byRule(findAll(world), 'T9');
+    assert.deepEqual(found.map((f) => [f.level, f.id, f.detail]), [['violation', 'FN-010', 'up:SCR-101']]);
+  });
+
+  it('T9: 同じ行の別の画面は別の組なので、2 件とも残す', () => {
+    const world = makeWorld({ fn: [['FN-010', 'REQ-101', 'SCR-101 SCR-102', 'API-001']], scr: [['SCR-101', ''], ['SCR-102', '']] });
+    const found = byRule(findAll(world), 'T9');
+    assert.deepEqual(found.map((f) => [f.level, f.id, f.detail]), [
+      ['violation', 'FN-010', 'up:SCR-101'],
+      ['violation', 'FN-010', 'up:SCR-102'],
+    ]);
+  });
+
   it('[TST-906] 書き間違い: 欄の FN-10 (3 桁でない) は ID として数えない', () => {
     const index = indexOf(makeWorld({ scr: [['SCR-101', 'FN-10']] }));
     assert.equal(index.dangling.length, 0);
