@@ -33,6 +33,12 @@ const messagesOf = async (templatesDir: string, registry?: TemplatesRegistry): P
   return found.map((item) => item.message);
 };
 
+// 試し用の registry による登録漏れの文を除き、雛形の中の結果だけを確かめる
+const innerResultsOf = (found: readonly { severity: string; message: string }[]) =>
+  found
+    .filter((item) => item.message.startsWith('['))
+    .map((item) => [item.severity, item.message] as const);
+
 after(() => roots.forEach((root) => rmSync(root, { recursive: true, force: true })));
 
 describe('TemplatesLayoutCheck (L1〜L3)', () => {
@@ -140,7 +146,7 @@ describe('TemplatesLayoutCheck (L1〜L3)', () => {
 
     const honoSrc = join(dir, 'backend', 'hono', 'src');
     const nestjsSrc = join(dir, 'backend', 'nestjs', 'src');
-    assert.deepEqual(found.map((item) => [item.severity, item.message]), [
+    assert.deepEqual(innerResultsOf(found), [
       ['cannot-check', `[hono] ENOENT: no such file or directory, scandir '${honoSrc}'。使い方: igeta-check-layout <dir> [--ext rs]`],
       ['violation', `[nestjs] ${nestjsSrc}: 本体が 8 本ある (上限 7)。まとまりごとにフォルダを分ける`],
     ]);
@@ -156,7 +162,7 @@ describe('TemplatesLayoutCheck (L1〜L3)', () => {
 
     const found = await new TemplatesLayoutCheck({ templatesDir: dir, registry }).run({ targetRoot: dir, igetaRoot: IGETA_ROOT });
 
-    assert.deepEqual(found.map((item) => [item.severity, item.message]), [
+    assert.deepEqual(innerResultsOf(found), [
       ['cannot-check', '[hono] --ext は ts,tsx,rs のどれか: swift。使い方: igeta-check-layout <dir> [--ext rs]'],
     ]);
   });
@@ -173,7 +179,7 @@ describe('TemplatesLayoutCheck (L1〜L3)', () => {
     const found = await new TemplatesLayoutCheck({ templatesDir: dir, registry }).run({ targetRoot: dir, igetaRoot: IGETA_ROOT });
 
     const src = join(dir, 'backend', 'rust', 'src');
-    assert.deepEqual(found.map((item) => [item.severity, item.message]), [
+    assert.deepEqual(innerResultsOf(found), [
       ['violation', `[rust] ${src}: 本体が 8 本ある (上限 7)。まとまりごとにフォルダを分ける`],
     ]);
   });
