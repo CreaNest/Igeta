@@ -1,16 +1,18 @@
 // node --test dist/generators/FingerprintRebaseModule.test.js
 // fingerprint-rebase: v2 の時代に書かれた由来 sidecar と合意台帳 (rebaseFixture) を、v3 へ載せ替える。
 // 節と行の両方・章と正本の両方がリンクを含む fixture で、載せ替えの条件と、載せ替えた後の検査の結果を確かめる。
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { AgreementCheck } from '../checks/AgreementCheck.js';
 import { ProvenanceCheck } from '../checks/ProvenanceCheck.js';
-import { appendLedgerEvent, ledgerPathFor } from '../core/AgreementLedger.js';
+import { CHAPTER_FINGERPRINT_TARGET, appendLedgerEvent, ledgerPathFor } from '../core/AgreementLedger.js';
 import type { AgreementEvent, AgreementExportEvent } from '../core/AgreementLedger.js';
 import { extractDeliveryBlocks } from '../core/DeliveryBlocks.js';
 import { computeFingerprint } from '../core/Fingerprint.js';
+import type { ChangeItem } from '../core/FingerprintRebase.js';
+import { describeKept } from '../core/FingerprintRebase.js';
 import { buildLinkTable } from '../core/LinkTable.js';
 import { sidecarPathFor } from '../core/ProvenanceSidecar.js';
 import { Report } from '../core/Report.js';
@@ -392,6 +394,12 @@ describe('fingerprint-rebase: 合意台帳', () => {
 });
 
 describe('fingerprint-rebase → 文書を動かす (docs-migrate が行う順序: 先に載せ替え、後でリンクを書き換える)', () => {
+  const movedLedger = 'docs/client/delivery/design-document/agreements.ledger.jsonl';
+  const chapterKeepTarget = `提出 1.0 01-reservation.md ${CHAPTER_FINGERPRINT_TARGET}`;
+  const sectionKeepTarget = `提出 1.0 01-reservation.md ${SECTION_FROM}`;
+  const ledgerKeeps = (result: ReturnType<typeof rebase>, target: string): readonly ChangeItem[] =>
+    result.kept.filter((item) => item.file === movedLedger && item.target === target);
+
   it('(f) 載せ替えてから、章・正本・提出物を動かしてリンクを書き換えても、provenance-check も agreement-check も ok のまま', () => {
     const repo = makeLegacyRepo();
     rebase(repo);
@@ -424,6 +432,107 @@ describe('fingerprint-rebase → 文書を動かす (docs-migrate が行う順�
     assert.match(provenance.report.format(), new RegExp(`${ANCHOR_SECTION}: stale`));
     const agreement = runAgreement(repo.root);
     assert.equal(agreement.report.exitCode, 1, agreement.report.format());
+  });
+
+  it('[TST-113] 載せ替え済みで変わっていない指紋は、動かした後に回し直しても何も出さず何も書かない', () => {
+    const repo = makeLegacyRepo();
+    rebase(repo);
+    const moved = relocate(repo);
+    const ledgerBefore = readLedgerBytes(moved);
+    const sidecarBefore = readFileSync(sidecarPathFor(moved.chapterPath), 'utf8');
+
+    const second = rebase(repo);
+    assert.deepEqual(second.rebased, []);
+    assert.deepEqual(second.kept, []);
+    assert.deepEqual(second.violations, []);
+    assert.equal(readLedgerBytes(moved), ledgerBefore);
+    assert.equal(readFileSync(sidecarPathFor(moved.chapterPath), 'utf8'), sidecarBefore);
+
+    const third = rebase(repo);
+    assert.deepEqual(third.rebased, []);
+    assert.deepEqual(third.kept, []);
+    assert.deepEqual(third.violations, []);
+    assert.equal(readLedgerBytes(moved), ledgerBefore);
+    assert.equal(readFileSync(sidecarPathFor(moved.chapterPath), 'utf8'), sidecarBefore);
+
+    const agreement = runAgreement(repo.root);
+    assert.equal(agreement.report.exitCode, 0, agreement.report.format());
+    assert.deepEqual(agreement.warnings, []);
+  });
+
+  it('[TST-113] 正本のリンクの書き方だけが変わった由来にも、回し直して何も出さない', () => {
+    const repo = makeLegacyRepo();
+    rebase(repo);
+    // 規約だけを動かすと、章だけでなく、由来が指す節 2. 補足 のリンクの相対パスも変わる
+    mkdirSync(join(repo.root, 'docs/rules'));
+    renameSync(join(repo.root, 'docs/requirements/policy.md'), join(repo.root, 'docs/rules/policy.md'));
+    const supplement = '詳しくは [規約](../rules/policy.md#キャンセル) と [外部](https://example.com/x) を参照。';
+    write(repo.root, 'docs/requirements/reservation.md', reservationDoc({ supplement }));
+    write(repo.root, CHAPTER, chapterDoc({ link2: '../../rules/policy.md' }));
+    const ledgerBefore = readLedgerBytes(repo);
+
+    const result = rebase(repo);
+    assert.deepEqual(result, { rebased: [], kept: [], violations: [] });
+    assert.equal(readLedgerBytes(repo), ledgerBefore);
+    assert.equal(runAgreement(repo.root).report.exitCode, 0);
+  });
+
+  it('[TST-113] 正本の本文が変わった由来だけに KEEP を出し、載せ替え済みの章の行は出さない', () => {
+    const repo = makeLegacyRepo();
+    rebase(repo);
+    const moved = relocate(repo);
+    const ledgerBefore = readLedgerBytes(moved);
+    write(repo.root, 'docs/ai/requirements/reservation.md', reservationDoc({ supplement: '別の本文。' }));
+
+    const result = rebase(repo);
+    assert.deepEqual(result.kept, [{ file: movedLedger, target: sectionKeepTarget, detail: describeKept('mismatch', 2) }]);
+    assert.deepEqual(result.rebased, []);
+    assert.deepEqual(result.violations, []);
+    assert.equal(readLedgerBytes(moved), ledgerBefore);
+  });
+
+  it('[TST-113] 章の本文が変わったときは chapterFingerprint だけに KEEP を出す', () => {
+    const repo = makeLegacyRepo();
+    rebase(repo);
+    const moved = relocate(repo);
+    const ledgerBefore = readLedgerBytes(moved);
+    writeFileSync(moved.chapterPath, readFileSync(moved.chapterPath, 'utf8').replace('補足です。', '補足です (改訂)。'));
+
+    const result = rebase(repo);
+    assert.deepEqual(result.kept, [{ file: movedLedger, target: chapterKeepTarget, detail: describeKept('mismatch', 2) }]);
+    assert.deepEqual(result.rebased, []);
+    assert.deepEqual(result.violations, []);
+    assert.equal(readLedgerBytes(moved), ledgerBefore);
+  });
+
+  it('[TST-113] 先に載せ替えずに動かしたときは、回し直しても同じ chapterFingerprint の KEEP が出て file は変わらない', () => {
+    const repo = makeLegacyRepo();
+    const moved = relocate(repo);
+    const first = rebase(repo);
+    const expectedChapterKeeps = [{ file: movedLedger, target: chapterKeepTarget, detail: describeKept('mismatch', 2) }];
+    assert.deepEqual(ledgerKeeps(first, chapterKeepTarget), expectedChapterKeeps);
+
+    const ledgerBefore = readLedgerBytes(moved);
+    const sidecarBefore = readFileSync(sidecarPathFor(moved.chapterPath), 'utf8');
+    const second = rebase(repo);
+    assert.deepEqual(second.kept, first.kept);
+    assert.deepEqual(ledgerKeeps(second, chapterKeepTarget), expectedChapterKeeps);
+    assert.equal(readLedgerBytes(moved), ledgerBefore);
+    assert.equal(readFileSync(sidecarPathFor(moved.chapterPath), 'utf8'), sidecarBefore);
+  });
+
+  it('[TST-113] 載せ替えの行の toVersion が今の版でなければ、chapterFingerprint の KEEP を出す', () => {
+    const repo = makeLegacyRepo();
+    rebase(repo);
+    const rows = parseLedgerLines(readLedgerBytes(repo));
+    const last = rows.at(-1);
+    if (last === undefined) throw new Error('載せ替えの行が無い');
+    last['toVersion'] = 99;
+    writeFileSync(ledgerPathFor(repo.submissionDir), `${rows.map((row) => JSON.stringify(row)).join('\n')}\n`);
+
+    relocate(repo);
+    const result = rebase(repo);
+    assert.deepEqual(result.kept, [{ file: movedLedger, target: chapterKeepTarget, detail: describeKept('mismatch', 2) }]);
   });
 });
 
