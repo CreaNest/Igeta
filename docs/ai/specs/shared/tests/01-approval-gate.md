@@ -40,7 +40,8 @@ relates_to: [adr-0002-role-boundary-invariants, test-init-scaffold]
 | R4 | 次のどれかなら検査不能 (終了コード 2) で、`ai` を返さない: 宛先が決まらない (環境変数が無い・ref が無い・共通の祖先が無い・ref の名前が不正) / 宛先が旧い構成 / git の repo でない・`--root` が repo の最上位でない / 宛先の `.igeta.json` が読めない (壊れている・glob が不正) / 差分の状態の文字が A・M・D・T 以外 / merge が衝突する・git が `merge-tree --write-tree` を持たない。glob に使える書き方は `*`・`?`・`[ ]`・`{a,b}` と、階層をまたぐ `**`。先頭の `!`・`\`・extglob・先頭と末尾の `/`・前後の空白・`..`・範囲 (`{1..3}`)・制御文字・空の文字列は不正 |
 | R5 | パスの照合は大文字と小文字を区別しない。`X/**` は `X` そのもの (ファイル・symlink・submodule) にも当たる。`**/AGENTS.md` は repo 直下にも当たる。名前の続き (`docs/personal/`) には当たらない。glob がパスの手前のフォルダに当たれば、その配下にも当たる (`humanPaths` の `src/core` は `src/core/**` と同じ。書き間違いで何も守らない設定を作らない) |
 | R6 | 終了コード: `ai` = 0 / `human` = 1 / 検査不能 = 2。標準出力の 1 行目は `human` か `ai`、続けて理由のパスを 1 行ずつ (`- <パス> (<理由>)`。`humanPaths` で当たったものは、その glob を添える。制御文字を含むパスは JSON の文字列で出す)。その後に空行を 1 つ置き、`宛先: <ref> (<先端の 12 桁>)・枝分かれの点: <12 桁>` の行 (`--ci` のときは、末尾に空白 1 つと `(--ci)` を付ける) を出す。`--base` のときは、次の行に「手元の確認用」である旨を出す |
-| R7 | `doctor` は、GitHub から既定ブランチの保護 (従来の保護と ruleset) を読み、次の 4 つを 1 つずつ出す: PR が必須 / CODEOWNERS の持ち主のレビューが必須 / 新しい push で承認を取り消す / GitHub が返す CODEOWNERS の誤りが 0 件。4 つともそろえば適合 (0)、1 つでも欠ければ違反 (1)。GitHub が「この契約では使えない」と返したときと、CODEOWNERS が無い (誤りの問い合わせが 404) ときも違反 (1)。`gh` が無い・権限が無くて読めない・60 秒で終わらないときは検査不能 (2)。時間切れでは `SIGKILL` で止めるので、`SIGTERM` を無視する `gh` でも時間切れで終わる。確かめないこと (持ち主が実在し書き込み権限を持つか・管理者の迂回・必須の検査・既定ブランチ以外の保護) を、適合のときも出力に書く |
+| R7 | `doctor` は、GitHub から既定ブランチの保護 (従来の保護と ruleset) を読み、次の 4 つを 1 つずつ出す: PR が必須 / CODEOWNERS の持ち主のレビューが必須 / 新しい push で承認を取り消す / GitHub が返す CODEOWNERS の誤りが 0 件。4 つともそろえば適合 (0)、1 つでも欠ければ違反 (1)。GitHub が「この契約では使えない」と返したときと、CODEOWNERS が無い (誤りの問い合わせが 404) ときも違反 (1)。`gh` が無い・権限が無くて読めない・60 秒で終わらないときは検査不能 (2)。時間切れでは `SIGKILL` で止めるので、`SIGTERM` を無視する `gh` でも時間切れで終わる。確かめないこと (持ち主が実在し書き込み権限を持つか・既定ブランチ以外の保護) を、適合のときも出力に書く。加えて R8 の 2 項目を出す |
+| R8 | `doctor` は R7 の 4 項目の後に `迂回を認めていない (管理者を含む)` と `検査の成功が必須` を 1 行ずつ出す。検査の成功は、従来の保護で `required_status_checks` がオブジェクトかつ `contexts` か `checks` が 1 件以上、または ruleset で `type` が `required_status_checks` かつ `parameters.required_status_checks` が 1 件以上なら満たす。迂回は、3 項目 (PR・持ち主のレビュー・push で承認取消) ごとに、それを要求し迂回できない源 (従来の保護は `enforce_admins.enabled` が true で `required_pull_request_reviews.bypass_pull_request_allowances` の `users`・`teams`・`apps` が空、ruleset は `bypass_actors` が空。1 件以上なら `bypass_mode` にかかわらず迂回できる) が 1 つでもあれば守られ、無ければ読めない源があれば検査不能、どちらも無ければ欠ける。同じ ruleset の複数の `pull_request` 規則は合わせ、要求されない項目は数えない。保護か ruleset の全体が無い・この契約では使えないときは、源が無いものとして数える。規則が効いている ruleset の詳細だけが取れないときは読めない。2 項目は欠けても警告だけで終了コードを変えず、読めなければ検査不能 (2)。`actor_id`・利用者名・team 名は出さない。API の項目名の出どころ: <https://docs.github.com/rest/branches/branch-protection#get-branch-protection> / <https://docs.github.com/rest/repos/rules#get-rules-for-a-branch> / <https://docs.github.com/rest/repos/rules#get-a-repository-ruleset> |
 
 ## 1. テストケース一覧
 
@@ -53,7 +54,10 @@ relates_to: [adr-0002-role-boundary-invariants, test-init-scaffold]
 | TST-105 | 結合 | 同上 | 枝を切った後で、宛先に `humanPaths: ["src/core/**"]` が足された | 古い枝で `src/core/a.ts` を変え、`--ci` | `human` (宛先の先端の設定で見る) | R2 |
 | TST-106 | 結合 | 手元と CI | 新しい構成 | `docs/person/new.md` を作り `git add` しない / 追跡済みの人の文書を書き換えて commit しない | `--base` ではどちらも `human`。`--ci` は commit の内容だけを見る (`ai`) | R1 |
 | TST-108 | 結合 | 配線 | build した CLI (`dist/cli.js`) と、新しい構成の git repo | 実プロセスで `approval-scope --ci` を、ai の変更・人の変更・宛先が決まらない状態で実行する。`doctor --help` を実行する | 終了コードが 0・1・2。`doctor` が登録されている | R6 |
-| TST-107 | 単体 | doctor | 4 つがそろった設定の応答 (従来の保護の形と ruleset の形) | 判定する | どちらも適合・0。出力に 4 つの項目と「確かめないこと」の 4 点 | R7 |
+| TST-107 | 単体 | doctor | 4 つがそろった設定の応答 (従来の保護の形と ruleset の形) | 判定する | どちらも適合・0。出力に 4 つの項目と、R8 の 2 項目と、「確かめないこと」の 2 点 | R7・R8 |
+| TST-109 | 単体 | doctor | 4 項目がそろい、迂回を認めず検査も必須の応答 (従来の保護の形と ruleset の形) | 判定する | 2 項目が `OK`・終了コード 0・標準エラーは空 | R8 |
+| TST-110 | 単体 | doctor | 4 項目はそろうが、管理者が迂回できる・迂回できる相手がいる・必須の検査が無い | 判定する | 欠けた項目が `WARN`。終了コードは 0・標準エラーは空・最後の `OK 保護ブランチ` の行も出る | R8 |
+| TST-111 | 単体 | doctor | 迂回できる設定と迂回できない設定が重なり、要求する項目が一部だけ違う | 判定する | 迂回できない源が要求する項目は守られる。迂回できる源だけが要求する項目があれば `WARN`。検査の必須は片方だけで `OK` | R8 |
 
 ## 2. 否定テスト (必須)
 
@@ -75,13 +79,15 @@ relates_to: [adr-0002-role-boundary-invariants, test-init-scaffold]
 | TST-314 | 宛先で移された文書 | 宛先で `docs/ai/x.md` が `docs/person/x.md` へ移された後、その前に切った枝が `docs/ai/x.md` を編集する | `human` (merge した結果の差分に `docs/person/x.md` が出る) |
 | TST-315 | merge できない | 宛先と HEAD が同じ行を別々に変えていて衝突する / git が `merge-tree --write-tree` を持たない (git の呼び出しを差し替える単体テスト) / 宛先のツリーに `.igeta.json` はあるが読み出しに失敗する (同) | どれも検査不能・2 |
 | TST-316 | フォルダ名だけの設定 | 宛先の `humanPaths` が `["src/core"]` (`/**` を付けない) で、変更が `src/core/a.ts` を変える | `human` (理由に glob) |
+| TST-317 | doctor: 迂回が読めない | ruleset の応答に `bypass_actors` が無い / `rulesets/42` が 404・403・契約の理由の 403。従来の保護が読めず、ruleset が 4 項目と 2 項目を満たす場合 | 読めないときは `??`・検査不能 2・`CANNOT-CHECK`・最後の `OK 保護ブランチ` の行は出ない。ruleset で判断できるときは 2 項目とも `OK`・0 |
+| TST-318 | doctor: 警告と違反の区別 | 4 項目が欠け、2 項目も欠ける。保護も ruleset も無い repo。GitHub が「この契約では使えない」と返す repo | 終了コードは 1 のまま。2 項目とも `WARN`。出力に `actor_id` の値と利用者名を出さない |
 
 ## 3. トレーサビリティ
 
 | 確認 | 結果 |
 |---|---|
-| ADR-0008 との対応 | 決定 1・3 = R1〜R6 / 決定 6 = R7 / 決定 4 (人のフォルダの生成物は人の文書だけから作る) は test-doc-graph/TST-306 / 決定 7 (AI は `仮` で起案) は機械で強制せず、`AGENTS.md` の雛形に書く (test-init-scaffold/TST-105) / CODEOWNERS の割り当ての点検は 06 の I14 |
-| いまの実装との差 | 0.5.0 で実装済み。次の版に回したもの: 強制の門 (ADR-0008 決定 5) / `doctor` の残りの項目 (管理者の迂回・必須の検査・既定ブランチ以外の保護) |
+| ADR-0008 との対応 | 決定 1・3 = R1〜R6 / 決定 6 = R7・R8 / 決定 4 (人のフォルダの生成物は人の文書だけから作る) は test-doc-graph/TST-306 / 決定 7 (AI は `仮` で起案) は機械で強制せず、`AGENTS.md` の雛形に書く (test-init-scaffold/TST-105) / CODEOWNERS の割り当ての点検は 06 の I14 |
+| いまの実装との差 | 0.5.0 で実装済み。次の版に回したもの: 強制の門 (ADR-0008 決定 5) / `doctor` の残りの項目 (既定ブランチ以外の保護) |
 | 消す実装 | `src/gate/ManifestChange.ts`・`ReadmeIndexException.ts` と、その呼び出し・テスト (`ManifestChange.test.ts`・`ReadmeIndexException.test.ts`・`ApprovalScopeManifest.test.ts`・`ApprovalScopeReadme.test.ts`)。中身で見分ける処理は持たない |
 | この版が保証しないもの | ADR-0008 の「限界」の一覧が正本 (ここには写さない)。見分けに固有のものは 3 つ: `--ci` は `origin` を宛先の repo と見る (fork の head を取り込んだ作業場では使わない) / GitHub の merge が、R1 (b) と同じ再配置をするかは確かめていない / `humanPaths` に ASCII 以外の文字を書いたときの文字の正規化 (NFC と NFD) は見ない |
 

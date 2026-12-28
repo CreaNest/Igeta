@@ -13,10 +13,11 @@ export interface DoctorCommandOptions {
 }
 
 /**
- * GitHub の保護が、人の承認を実際に求める設定かを点検する (ADR-0008 決定 6、テスト仕様 01 の R7)。
+ * GitHub の保護が、人の承認を実際に求める設定かを点検する (ADR-0008 決定 6、テスト仕様 01 の R7・R8)。
  * 既定ブランチの保護 (従来のブランチ保護と ruleset) と CODEOWNERS の誤りを gh で読み、4 つの項目を 1 つずつ出す。
+ * 迂回と必須の検査は警告なので終了コードを変えないが、読めなければ検査不能。
  * 終了コード: 0 = 4 つともそろっている / 1 = 欠けている (保護を置けない契約・CODEOWNERS が無いときも) /
- * 2 = gh が無い・権限が無くて読めない・60 秒で終わらないなどの検査不能。確かめないことは、点検が通ったときも出力に書く。
+ * 2 = gh が無い・権限が無くて読めない・60 秒で終わらないなどの検査不能。確かめないこと 2 点は、点検が通ったときも出力に書く。
  */
 export class DoctorCommand extends Command {
   readonly name = 'doctor';
@@ -26,9 +27,11 @@ export class DoctorCommand extends Command {
     '',
     '  既定ブランチの保護 (従来のブランチ保護と ruleset) と、GitHub が返す CODEOWNERS の誤りを読み、次の 4 つを出す:',
     '  PR が必須 / CODEOWNERS の持ち主のレビューが必須 / 新しい push で承認を取り消す / CODEOWNERS の誤りが 0 件',
+    '  続けて、迂回を認めていない (管理者を含む) / 検査の成功が必須 を出す。これらは警告で終了コードを変えないが、',
+    '  読めなければ検査不能 (2)',
     '  終了コード: 0 = 4 つともそろっている / 1 = 欠けている (保護を置けない契約・CODEOWNERS が無いときも) /',
     '              2 = gh が無い・権限が無くて読めない・60 秒で終わらない (検査不能。成功にはしない)',
-    '  確かめないこと (持ち主の実在と権限・管理者の迂回・必須の検査・既定ブランチ以外の保護) も、出力に書く',
+    '  確かめないこと (持ち主の実在と権限・既定ブランチ以外の保護) も、出力に書く',
   ];
 
   readonly #runGh: GhRunner;
@@ -58,6 +61,16 @@ export class DoctorCommand extends Command {
       } else if (item.state === 'missing') {
         ctx.stdout(`  NG ${item.label}: ${item.detail}`);
         report.add({ severity: 'violation', message: `保護ブランチ ${branch} は「${item.label}」を満たしていない: ${item.detail}` });
+      } else {
+        ctx.stdout(`  ?? ${item.label}: ${item.detail}`);
+        report.add({ severity: 'cannot-check', message: `保護ブランチ ${branch} の「${item.label}」を確かめられない: ${item.detail}` });
+      }
+    }
+    for (const item of read.report.extras) {
+      if (item.state === 'ok') {
+        ctx.stdout(`  OK ${item.label} (${item.detail})`);
+      } else if (item.state === 'missing') {
+        ctx.stdout(`  WARN ${item.label}: ${item.detail}`);
       } else {
         ctx.stdout(`  ?? ${item.label}: ${item.detail}`);
         report.add({ severity: 'cannot-check', message: `保護ブランチ ${branch} の「${item.label}」を確かめられない: ${item.detail}` });
