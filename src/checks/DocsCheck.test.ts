@@ -100,7 +100,10 @@ describe('DocsCheck: 新しい構成 (v4)', () => {
   it('置き場所・本数・AI の入口の違反が、1 回の検査で全部出る', async () => {
     const root = await makeV4Root();
     write(root, 'docs/stray.md', doc('guide', [], 'stray'));
-    for (let i = 1; i <= 15; i += 1) write(root, `docs/person/design/shared/${String(i + 1).padStart(2, '0')}-ops.md`, doc('operations', ['arc42: 7']));
+    for (let i = 1; i <= 15; i += 1) {
+      const text = doc('operations', ['arc42: 7', 'depends_on: [map]'], `ops-${i}`);
+      write(root, `docs/person/design/shared/${String(i + 1).padStart(2, '0')}-ops.md`, text);
+    }
     write(root, 'AGENTS.md', '# AGENTS.md\n\ndocs/person/ だけを書いた入口。\n');
     await writeIndexes(root);
     const result = await runDocsCheck(root);
