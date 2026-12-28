@@ -110,6 +110,17 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | TST-116 | 単体 | 置き場所 | docs/ 直下に文書・文書でないファイル・中身の在るフォルダ・中身の無いフォルダがあり、3 フォルダの有無が複数通り | `docs-check` | `docs/person` と `docs/ai` のどちらかが無い時だけ、4 件の違反の文に原因のフォルダが入る。`docs/common` の違反の文は変わらず、両方ある時と件数は同じ | G9 |
 | TST-117 | 結合 | 依存グラフの案内 | 新しい構成 (利用 repo・Igeta 自身・古い案内の生成物) と旧い構成 | `docs-graph`・`docs-check` | 新しい構成は実在する手引きと `npx igeta docs-graph` を書く。古い 2 行だけの生成物は `依存グラフが out of date` の違反 1 件で、`docs-graph` の後は違反 0 件。旧い構成の案内は変わらない | G13 |
 | TST-118 | 結合 | README.md の目的の行 | init 直後の repo。3 つの README.md が手書きの目的の行と「(要記入)」を持つ既存の repo。表に無いフォルダ (`docs/ai/specs/shared`) と、旧い構成の同じ名前のフォルダ (`docs/design/shared`) がある repo | `init`・`docs-graph`・`docs-check` | init 直後は全部の README.md に「(要記入)」が無く、3 フォルダの目的の行が G7 の表の文で、終了コード 0。既存の README.md の目的の行は書き換えない。表に無いフォルダと旧い構成は「(要記入)」で作る | G7 |
+| TST-119 | 結合 | 索引の収束 | 新しい構成を `docs-graph` で収束させた木。`decisions/README.md` に adr-index と dir-index の区間がある | `docs-check`。ADR を 1 本足して `docs-graph`・`docs-check` | 違反も警告も無い。ADR を足しても ADR 索引とディレクトリ索引が共存し、年の README.md にも出る | G5 |
+| TST-120 | 結合 | ADR が 0 本 | ADR を持たない新しい構成 | `docs-graph`・`docs-check` | `decisions/README.md` を求めず、`docs/adr/` を作らず、違反 0 件 | G5 |
+| TST-121 | 結合 | 旧い構成の ADR 索引 | 旧い構成の `docs/adr/` に ADR がある木。README.md が無い木、語彙の外の status、番号の重複 | `docs-graph`・`docs-check` | `docs/adr/README.md` にファイル名のリンクで出し、`docs/person/` は作らない。README.md が無い時の文・status の語彙・番号の重複はいままでどおり違反 | 適用範囲 |
+| TST-122 | 結合 | 置き場所の表どおり | kind・`context`・生成索引を表どおりに置いた 3 区分の木。`tasks`・`shared` の固定のフォルダと、まとまりの下位フォルダを持つ | `docs-check` | 正しい構成では違反も警告も無い。`tasks` の文書は contract.md という名前でも通り、context-contract を `tasks`・`shared` に置くと違反。`shared` の固定の文書は約束にならず、README.md は kind が無くてよい | audience-directories/REQ-102・audience-directories/REQ-103 |
+| TST-123 | 結合 | 構成の判定 | `person`・`ai`・`client` のうち 1 つだけがある docs に、直下の文書 | `docs-check` | 1 つだけでも新しい構成として検査し、直下の文書を違反にする | 適用範囲・ADR-0005 決定 1 |
+| TST-124 | 結合 | `context` を問わない場所と、まとまりの下位フォルダ | 要件・決定・実装タスク・提出物に `context` を書いた文書。まとまりの下位フォルダへ分けた手引き・実装タスク | `docs-check` | まとまりのフォルダを持たない場所の `context` は問わない。下位フォルダは、フォルダ名と `context` が一致すれば通り、食い違えば違反 | B1・audience-directories/REQ-103 |
+| TST-125 | 結合 | 数えないフォルダ | `docs/.cache/` と `docs/node_modules/` に Markdown | `docs-check` | 文書として数えず違反 0 件 | G9 |
+| TST-126 | 結合 | 未決の節でない物 | 見出しでない行・コードフェンス・HTML コメント・語の一部に未決の語。`person`・`client` の見出し。frontmatter のコメント | `docs-check` | どれも未決の節とみなさず違反 0 件 | G10 |
+| TST-127 | 結合 | 旧い構成の警告 | 旧い構成の docs に、新しい構成なら違反になる文書がある | 違反化前の版で `docs-check` (2 回) | 違反 0 件で警告 1 件。2 回走らせても 1 件。新しい構成では出ない。警告の文は移行コマンドを促す文 | 適用範囲・audience-directories/REQ-106 |
+| TST-128 | 結合 | 旧い構成のまとまりの境界 | 旧い構成に、まとまりをまたぐ参照・約束・地図・共有 kind・未割り当ての文書がある | `context-boundary-check` | 通す参照 (共有 kind・約束・地図・未割り当て同士) は違反にしない。内部への直接参照・depends_on・関連節・修飾 ID は違反。未割り当ては警告になる | 適用範囲 |
+| TST-129 | 結合 | 列の数がずれた行 | 要件の決まりの表に、列が多い行・少ない行・3 番目が `仮` で最後が `備考` の行。対照に列の数が合う `仮` の行 | `docs-graph` | 状態は最後のセルで決める。最後が `仮`・`未決` のずれた行は一覧に出て、決まりは 2 番目のセル。最後が `備考` の行は出ない。列の数が合う `仮` の行は出る | G6 |
 
 ## 2. 否定テスト (必須)
 
@@ -127,6 +138,13 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | TST-310 | 設定で逃がす | `sharedKinds` に kind を足して TST-309 を通そうとする | 違反のまま。警告が 1 件出る |
 | TST-311 | 無いまとまり | `context-files nothing` | 検査不能 |
 | TST-312 | 未決の節 | `ai/` の文書の見出しに、G10 でみなす形を複数書く | 見出しごとに 1 件の違反 |
+| TST-313 | 古い ADR 索引 (G5) | ADR の題名を直して再生成しない | 違反 |
+| TST-314 | ADR の番号の重複 (test-decision-status の DS2) と、語彙の外の status (文書体系の手引きの frontmatter の決まり) | 年のフォルダをまたいで同じ番号の ADR。新しい構成の ADR に語彙の外の status | 違反 |
+| TST-315 | 置き場所違い (audience-directories/REQ-103) | 違う kind の場所。区分の取り違え。置き場所の型の外のフォルダ。利用 repo に置かない kind。kind が無い・空・表に無い | 違反 |
+| TST-316 | フォルダ名のまとまりと `context` の食い違い (audience-directories/REQ-103) | まとまりのフォルダで `context` が違う・無記入。`shared` のフォルダで別のまとまりを名乗る | 違反 |
+| TST-317 | `docs/common/` が残る (ADR-0005 決定 1) | 新しい構成に `docs/common/`。旧い構成に `docs/common/` だけが残る (違反化前後の版) | 違反 1 件。中の文書は 1 本ずつ数えない。旧い構成の警告・違反とは別に出る |
+| TST-318 | 旧い構成を違反にする版 (audience-directories/REQ-106・ADR-0005 決定 1) | 旧い構成を、移行を促す指摘が違反になる版以上の Igeta で検査する | 警告でなく違反 1 件 |
+| TST-319 | 検査できない | docs/ が無い。旧い構成で Igeta の版を読めない。`sharedKinds` が配列でない | 検査不能 (警告にも違反にも倒さない) |
 
 ## 3. トレーサビリティ
 

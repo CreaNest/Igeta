@@ -1,7 +1,8 @@
 // node --test dist/checks/RoleBoundaryCheck.test.js
 // 確定させる人 (person / ai / client) の境界の検査。一時ディレクトリに 3 フォルダの構成を作り、
 // 正しい構成が通ること、違反がそれぞれ検出されること、旧い構成では警告だけが出ることを確かめる。
-// docs/ 直下と nonDocPaths (テスト仕様 04 の G9) の行は、`[TST-nnn]` で始まる名前の it が持つ。
+// テスト仕様 04 のうち、この file が持つ行 (TST-108・112・116・122〜127・308・312・315〜319) は、
+// `[TST-nnn]` で始まる名前の it が持つ。
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -131,13 +132,13 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
     writeValidTree(root);
   });
 
-  it('正しい構成 (3 区分・3 つのまとまり・生成索引つき) は違反も警告も出ない', () => {
+  it('[TST-122] 正しい構成 (3 区分・3 つのまとまり・生成索引つき) は違反も警告も出ない', () => {
     const result = run(root);
     assert.deepEqual(result.violations, []);
     assert.deepEqual(result.warnings, []);
   });
 
-  it('person・ai・client のうち 1 つしか無くても新しい構成として検査する', () => {
+  it('[TST-123] person・ai・client のうち 1 つしか無くても新しい構成として検査する', () => {
     const only = makeRoot();
     write(only, 'docs/ai/handbook/how-to/01-setup.md', doc('guide'));
     write(only, 'docs/stray.md', doc('guide'));
@@ -146,7 +147,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
   });
 
   describe('置き場所 (kind から導く場所と実際のパスの食い違い)', () => {
-    it('違う kind の場所に置いた文書だけが落ち、同じ場所の正しい文書は落ちない (複数のまとまり)', () => {
+    it('[TST-315] 違う kind の場所に置いた文書だけが落ち、同じ場所の正しい文書は落ちない (複数のまとまり)', () => {
       write(root, 'docs/person/design/reservation/flows/02-wrong.md', doc('api-spec', 'reservation'));
       write(root, 'docs/ai/specs/payment/api/02-wrong.md', doc('table-spec', 'payment'));
       const result = run(root);
@@ -160,7 +161,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       );
     });
 
-    it('person の kind を ai に、ai の kind を person に置くと落ちる (確定させる人の取り違え)', () => {
+    it('[TST-315] person の kind を ai に、ai の kind を person に置くと落ちる (確定させる人の取り違え)', () => {
       write(root, 'docs/ai/specs/shared/09-requirements.md', doc('requirements'));
       write(root, 'docs/person/design/shared/09-crosscutting.md', doc('crosscutting'));
       write(root, 'docs/client/proposals/2026/09-guide.md', doc('guide'));
@@ -172,7 +173,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       ]);
     });
 
-    it('ai/specs/tasks/ の tasks の文書は contract.md という名前でも通り、context-contract は tasks と shared のフォルダには置けない', () => {
+    it('[TST-122] ai/specs/tasks/ の tasks の文書は contract.md という名前でも通り、context-contract は tasks と shared のフォルダには置けない', () => {
       // tasks と shared は、まとまりではなく固定のフォルダ。tasks の文書の名前が contract.md でも、約束 (context-contract) ではない
       write(root, 'docs/ai/specs/tasks/contract.md', doc('tasks'));
       write(root, 'docs/ai/specs/tasks/shared/contract.md', doc('tasks'));
@@ -189,7 +190,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       );
     });
 
-    it('ai/specs/ の shared の固定の文書は、まとまりの約束にはならず、まとまりの下位フォルダの文書は shared でも通る', () => {
+    it('[TST-122] ai/specs/ の shared の固定の文書は、まとまりの約束にはならず、まとまりの下位フォルダの文書は shared でも通る', () => {
       write(root, 'docs/ai/specs/shared/03-messages.md', doc('messages'));
       write(root, 'docs/ai/specs/shared/api/01-common.md', doc('api-spec'));
       assert.deepEqual(run(root).violations, []);
@@ -198,7 +199,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.deepEqual(run(root).violations, []);
     });
 
-    it('置き場所の型の外 (まとまりの下位フォルダの名前違い・深すぎる・年でないフォルダ) は落ちる', () => {
+    it('[TST-315] 置き場所の型の外 (まとまりの下位フォルダの名前違い・深すぎる・年でないフォルダ) は落ちる', () => {
       write(root, 'docs/person/design/reservation/workflows/01-x.md', doc('business-flow', 'reservation'));
       write(root, 'docs/person/design/reservation/flows/sub/01-x.md', doc('business-flow', 'reservation'));
       write(root, 'docs/person/decisions/latest/0002-x.md', doc('adr'));
@@ -212,7 +213,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       ]);
     });
 
-    it('利用 repo には置かない kind (document-taxonomy など) は、どこに置いても落ちる', () => {
+    it('[TST-315] 利用 repo には置かない kind (document-taxonomy など) は、どこに置いても落ちる', () => {
       write(root, 'docs/ai/handbook/how-to/03-taxonomy.md', doc('document-taxonomy'));
       write(root, 'docs/ai/handbook/explanation/02-review.md', doc('human-review'));
       const result = run(root);
@@ -223,7 +224,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.match(messageOf(result, 'docs/ai/handbook/how-to/03-taxonomy.md'), /利用 repo には置かない/);
     });
 
-    it('kind が無い文書・表に無い kind は、置き場所を判定できないので落ちる', () => {
+    it('[TST-315] kind が無い文書・表に無い kind は、置き場所を判定できないので落ちる', () => {
       write(root, 'docs/person/design/shared/10-no-kind.md', doc(null, null));
       write(root, 'docs/person/design/shared/11-empty-kind.md', '---\nkind:\nid: x\n---\n# x\n');
       write(root, 'docs/ai/handbook/how-to/04-tutorial.md', doc('tutorial'));
@@ -239,7 +240,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.match(messageOf(result, 'docs/ai/handbook/how-to/04-tutorial.md'), /置き場所の表に無い kind: tutorial/);
     });
 
-    it('生成索引 (README.md) は kind が無くても落ちない', () => {
+    it('[TST-122] 生成索引 (README.md) は kind が無くても落ちない', () => {
       write(root, 'docs/person/design/payment/features/README.md', '# 索引\n');
       write(root, 'docs/ai/README.md', doc(null, null));
       assert.deepEqual(run(root).violations, []);
@@ -247,7 +248,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
   });
 
   describe('フォルダ名のまとまりと frontmatter の context', () => {
-    it('context が違う・無記入 (= shared) のとき、まとまりのフォルダの文書は落ちる', () => {
+    it('[TST-316] context が違う・無記入 (= shared) のとき、まとまりのフォルダの文書は落ちる', () => {
       write(root, 'docs/person/design/reservation/flows/02-other.md', doc('business-flow', 'payment'));
       write(root, 'docs/person/design/payment/features/02-nothing.md', doc('feature-brief'));
       write(root, 'docs/ai/specs/payment/api/02-other.md', doc('api-spec', 'reservation'));
@@ -267,7 +268,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       );
     });
 
-    it('shared のフォルダの文書は context 無記入か shared だけ。別のまとまりを名乗ると落ちる', () => {
+    it('[TST-316] shared のフォルダの文書は context 無記入か shared だけ。別のまとまりを名乗ると落ちる', () => {
       write(root, 'docs/person/design/shared/09-function-list-copy.md', doc('operations', 'shared'));
       write(root, 'docs/ai/specs/shared/09-claims-reservation.md', doc('messages', 'reservation'));
       const result = run(root);
@@ -275,7 +276,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.match(messageOf(result, 'docs/ai/specs/shared/09-claims-reservation.md'), /まとまり \(shared\).*context \(reservation\)/);
     });
 
-    it('まとまりのフォルダを持たない場所 (要件・決定・提出物・実装タスク) の context は問わない', () => {
+    it('[TST-124] まとまりのフォルダを持たない場所 (要件・決定・提出物・実装タスク) の context は問わない', () => {
       write(root, 'docs/person/requirements/03-payment.md', doc('requirements', 'payment'));
       write(root, 'docs/person/decisions/2026/0002-x.md', doc('adr', 'reservation'));
       write(root, 'docs/ai/specs/tasks/02-second.md', doc('tasks', 'payment'));
@@ -283,7 +284,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.deepEqual(run(root).violations, []);
     });
 
-    it('まとまりの下位フォルダへ分けた手引き・実装タスクは、フォルダ名と context が一致して通る', () => {
+    it('[TST-124] まとまりの下位フォルダへ分けた手引き・実装タスクは、フォルダ名と context が一致して通る', () => {
       write(root, 'docs/ai/specs/tasks/payment/01-x.md', doc('tasks', 'payment'));
       write(root, 'docs/ai/specs/tasks/shared/01-x.md', doc('tasks'));
       write(root, 'docs/ai/handbook/runbooks/reservation/01-x.md', doc('runbook', 'reservation'));
@@ -455,7 +456,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       }
     });
 
-    it('docs/common/ が残っていると 1 件の違反になり、中の文書を 1 本ずつは数えない', () => {
+    it('[TST-317] docs/common/ が残っていると 1 件の違反になり、中の文書を 1 本ずつは数えない', () => {
       write(root, 'docs/common/01-a.md', doc('glossary'));
       write(root, 'docs/common/sub/02-b.md', doc('explanation'));
       const result = run(root);
@@ -463,7 +464,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.match(result.violations[0]?.message ?? '', /docs\/common\/ が残っている/);
     });
 
-    it('docs/common/ だけが残っている (person・ai・client が無い) repo は、docs/common/ の違反 1 件と、旧い構成としての警告だけ', () => {
+    it('[TST-317] docs/common/ だけが残っている (person・ai・client が無い) repo は、docs/common/ の違反 1 件と、旧い構成としての警告だけ', () => {
       const v3 = makeRoot();
       write(v3, 'docs/common/01-a.md', doc('glossary'));
       write(v3, 'docs/product/01-requirements.md', doc('requirements'));
@@ -473,7 +474,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.deepEqual(result.warnings, [LEGACY_LAYOUT_MESSAGE]);
     });
 
-    it('docs/common/ だけが残っている repo は、旧い構成を違反にする版では、違反が 2 件 (docs/common/ と旧い構成)', () => {
+    it('[TST-317] docs/common/ だけが残っている repo は、旧い構成を違反にする版では、違反が 2 件 (docs/common/ と旧い構成)', () => {
       const v3 = makeRoot();
       write(v3, 'docs/common/01-a.md', doc('glossary'));
       const result = run(v3, igetaRootWithVersion(`${LEGACY_LAYOUT_VIOLATION_FROM_MAJOR}.0.0`));
@@ -483,7 +484,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.deepEqual(result.warnings, []);
     });
 
-    it('点で始まるフォルダと node_modules の Markdown は文書として数えない', () => {
+    it('[TST-125] 点で始まるフォルダと node_modules の Markdown は文書として数えない', () => {
       write(root, 'docs/.cache/01-x.md', '# cache\n');
       write(root, 'docs/node_modules/pkg/README.md', '# pkg\n');
       write(root, 'docs/node_modules/pkg/guide.md', '# pkg guide\n');
@@ -504,7 +505,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       '#### 3. 未決',
     ];
 
-    it('見出しに 未決・未確定・保留・要確認・宿題・TBD・TODO を含む節は、見出しごとに 1 件落ちる', () => {
+    it('[TST-312] 見出しに 未決・未確定・保留・要確認・宿題・TBD・TODO を含む節は、見出しごとに 1 件落ちる', () => {
       write(root, 'docs/ai/specs/shared/09-open.md', doc('crosscutting', null, headings.flatMap((heading) => [heading, '', '本文', ''])));
       const result = run(root);
       assert.equal(result.violations.length, headings.length);
@@ -517,7 +518,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       );
     });
 
-    it('見出しではない行・コードフェンス・HTML コメント・単語の一部は未決の節とみなさない', () => {
+    it('[TST-126] 見出しではない行・コードフェンス・HTML コメント・単語の一部は未決の節とみなさない', () => {
       write(
         root,
         'docs/ai/specs/shared/09-clean.md',
@@ -549,13 +550,13 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
       assert.deepEqual(run(root).violations, []);
     });
 
-    it('person・client の文書の見出しは検査しない (人の決めが要るものは person に書く)', () => {
+    it('[TST-126] person・client の文書の見出しは検査しない (人の決めが要るものは person に書く)', () => {
       write(root, 'docs/person/design/shared/09-open.md', doc('operations', null, ['## 未決事項', '', '## TBD']));
       write(root, 'docs/client/proposals/2026/09-open.md', doc('proposal', null, ['## 宿題']));
       assert.deepEqual(run(root).violations, []);
     });
 
-    it('frontmatter の中のコメント行 (# 未決) は見出しではない', () => {
+    it('[TST-126] frontmatter の中のコメント行 (# 未決) は見出しではない', () => {
       write(root, 'docs/ai/specs/shared/09-fm.md', '---\nkind: crosscutting\n# 未決の項目なし\n---\n\n# 題名\n');
       assert.deepEqual(run(root).violations, []);
     });
@@ -578,7 +579,7 @@ describe('RoleBoundaryCheck: 新しい構成 (v4)', () => {
     );
   });
 
-  it('docs/ が無ければ検査不能', () => {
+  it('[TST-319] docs/ が無ければ検査不能', () => {
     const empty = makeRoot();
     const result = run(empty);
     assert.equal(result.violations.length, 1);
@@ -597,7 +598,7 @@ describe('RoleBoundaryCheck: 旧い構成 (legacy)', () => {
     write(root, 'docs/design/detail/01-open.md', doc('crosscutting', null, ['## 未決事項']));
   }
 
-  it('違反は 1 件も出さず、移行を促す警告を 1 件だけ出す', () => {
+  it('[TST-127] 違反は 1 件も出さず、移行を促す警告を 1 件だけ出す', () => {
     const root = makeRoot();
     writeLegacyTree(root);
     const result = run(root, igetaRootWithVersion(`${LEGACY_LAYOUT_VIOLATION_FROM_MAJOR - 1}.9.9`));
@@ -606,7 +607,7 @@ describe('RoleBoundaryCheck: 旧い構成 (legacy)', () => {
     assert.equal(LEGACY_LAYOUT_MESSAGE, '旧い構成です。`igeta docs-migrate` を実行する');
   });
 
-  it('検査のたびに警告を 1 件出す (同じ検査を 2 回走らせても 2 件にならない)', () => {
+  it('[TST-127] 検査のたびに警告を 1 件出す (同じ検査を 2 回走らせても 2 件にならない)', () => {
     const root = makeRoot();
     writeLegacyTree(root);
     const igetaRoot = igetaRootWithVersion('0.4.0');
@@ -616,7 +617,7 @@ describe('RoleBoundaryCheck: 旧い構成 (legacy)', () => {
     assert.deepEqual(check.warnings, [LEGACY_LAYOUT_MESSAGE]);
   });
 
-  it('Igeta の版が LEGACY_LAYOUT_VIOLATION_FROM_MAJOR 以上なら、同じ指摘が違反になり、警告は出ない', () => {
+  it('[TST-318] Igeta の版が LEGACY_LAYOUT_VIOLATION_FROM_MAJOR 以上なら、同じ指摘が違反になり、警告は出ない', () => {
     const root = makeRoot();
     writeLegacyTree(root);
     for (const version of [`${LEGACY_LAYOUT_VIOLATION_FROM_MAJOR}.0.0`, `${LEGACY_LAYOUT_VIOLATION_FROM_MAJOR + 1}.3.1`]) {
@@ -628,7 +629,7 @@ describe('RoleBoundaryCheck: 旧い構成 (legacy)', () => {
     }
   });
 
-  it('Igeta の版を読めないときは、警告にも違反にも倒さず検査不能にする', () => {
+  it('[TST-319] Igeta の版を読めないときは、警告にも違反にも倒さず検査不能にする', () => {
     const root = makeRoot();
     writeLegacyTree(root);
     const noPackageJson = run(root, makeRoot());
@@ -639,7 +640,7 @@ describe('RoleBoundaryCheck: 旧い構成 (legacy)', () => {
     assert.equal(notSemver.violations[0]?.severity, 'cannot-check');
   });
 
-  it('旧い構成の検査は、新しい構成の repo では警告を出さない', () => {
+  it('[TST-127] 旧い構成の検査は、新しい構成の repo では警告を出さない', () => {
     const root = makeRoot();
     writeValidTree(root);
     assert.deepEqual(run(root).warnings, []);
