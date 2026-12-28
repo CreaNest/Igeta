@@ -41,7 +41,7 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | G4 | ADR の引用: status が `accepted`・`amended` の ADR (id が `adr-NNNN-…`) の番号を、`person/requirements/**` か `person/design/**` の決まりの行 (状態が `廃` の行を除く) のどれかが `ADR-NNNN` の形 (大文字。直前が英数字でなく、直後が数字でない) で持つ。無ければ違反 (ADR の 1 行目)。列の数が見出しと合わない行も、決まりの行として数える (列のずれは 03 の P3 が違反にする。G6 も同じ) |
 | G5 | ADR の索引は `docs/person/decisions/README.md` の `adr-index` 区間に出す。ADR があるのに README.md が無ければ違反。`docs-graph` が `decisions/README.md` を新しく作るときは、ADR が 1 本も無くても `adr-index` の区間を置く (何回回しても同じ結果になる)。手で書いた README.md に区間が無いときは、ADR の本数によらず、印を足すよう求めて止まる (いままでと同じ) |
 | G6 | 仮・未決の一覧: 決定台帳の `tentative-index` 区間に、`person/` の決まりの行で状態が `仮`・`未決` のものを並べる。列は `対象 ID` (修飾 ID)・`状態`・`場所` (`[パス:行](台帳からの相対パス#L行)`)・`決まり` (2 番目のセル)。順は、docs/ からのパスの文字コード順、同じ文書の中は行の順。`ai/`・`client/` からは集めない。0 件なら `_該当なし_`。列の数が見出しと合わない行の状態は、最後のセルの値で決める (ずれた行は 03 の P3 が違反にするので、直るまで一覧に出ないことがある)。`場所` のパスは repo の直下から書き、frontmatter の id が無い文書の修飾 ID はファイル名 (拡張子なし) にする。決定台帳の手書きの表 (DEC・OPEN) と「仮置き」の検査は変えない (OPEN の表は、まだどの文書の行にもなっていない論点に使う) |
-| G7 | 索引の行に読み手の表示と凡例を出さない (フォルダが示す)。`docs/person/`・`docs/ai/`・`docs/client/` の README.md を作るときの目的の行は、決まった文 (下の表)。docs/README.md の入口の 3 行は生成区間の外にあり、`docs-graph` は書き換えない |
+| G7 | 索引の行に読み手の表示と凡例を出さない (フォルダが示す)。`docs/person/`・`docs/ai/`・`docs/client/` と、`init` が置く 3 フォルダ (`docs/person/requirements/`・`docs/person/design/`・`docs/person/design/shared/`) の README.md を作るときの目的の行は、決まった文 (下の表)。ほかのフォルダは「(要記入)」で作り、既に在る README.md の目的の行は書き換えない。docs/README.md の入口の 3 行は生成区間の外にあり、`docs-graph` は書き換えない |
 | G8 | G1・G3・G4 は検査 (`docs-check`) のときだけ違反にする。索引を書くとき (`docs-graph`) は警告に留め、索引を書く (違反があっても索引は再生成できる) |
 | G9 | 置き場所: `.igeta.json` の `nonDocPaths` に当たるパスは置き場所の判定から外す。docs/ 直下にある、3 フォルダ・生成索引 2 本・`nonDocPaths` 以外のもの (文書でないファイルとフォルダを含む) は違反。中身が全部 `nonDocPaths` に当たるフォルダは違反にしない。frontmatter に Igeta の kind (置き場所の表にある kind) を書いた文書が `nonDocPaths` の下にあれば違反。点で始まる名前と `node_modules` は見ない。中身が無いフォルダは違反。`.igeta.json` を読めない・`nonDocPaths` が 3 フォルダに当たるときは、その違反だけを返す。`docs/person` と `docs/ai` のどちらかが無い repo では、docs/ 直下の違反の文に、新しい構成と判定した原因のフォルダを書く (判定・件数・終了コードは変えない) |
 | G10 | 未決の節: `ai/` の文書の見出しで、次の A・B に当たるものを未決の節とみなし、見出しの行ごとに 1 件の違反にする (ADR-0002 条件 11)。判定の前に、見出しの文から強調の記号 (`*`・`_`・backtick)・末尾の `#`・頭の番号 (`3.`・`3.1`・`3)`・`(a)`・`§3` など) を外す。英字は大文字と小文字を区別しない。A: `未決` (直後が `済` のものを除く)・`未確定`・`要確認`・`宿題`・`TBD`・`TODO` は、見出しのどこにあっても未決の節。`TBD`・`TODO` は、直前が英字でなく、複数形の `s` を許し、直後が英字でないものだけ。B: `保留` は節の題の形の時だけ。B1 は、題の全体が `保留`・`保留中` で、後ろに括弧書きか `:` で始まる補足が付いてもよい形。ただし、括弧か `:` の中身が英小文字・数字・`_` だけの識別子 1 つ (backtick で囲んでもよい) の時は、状態の名前なのでみなさない。括弧と `:` は半角と全角の両方。B2 は、`保留` (`保留中`・`保留にした`・`保留している` も) + `の` (無くてもよい) + `事項`・`項目`・`論点`・`課題`・`一覧`・`リスト`・`点`・`件` で終わる題。前に別の語が付いてもよく、後ろに括弧書きが付いてもよい |
@@ -75,6 +75,9 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | `docs/person/` | 人が確定させる文書。確定の前に人が全部読んで承認する (要件・設計・決定) |
 | `docs/ai/` | AI が書き、評価する AI が確定させる文書 (作り方の仕様と、作業の手引き)。人の承認は要らない (`humanPaths` で足したパスを除く) |
 | `docs/client/` | 顧客と合意して渡す文書 (提出物の章と提案書)。渡す前に人が全部読む |
+| `docs/person/requirements/` | 要件の文書。`01-requirements.md` から始め、150 行を超えたらまとまりごとの文書へ分ける |
+| `docs/person/design/` | 設計のうち、人が確定させる文書。全体共通は `shared/`、まとまりごとの文書はまとまりの名前のフォルダに置く |
+| `docs/person/design/shared/` | 全体共通の設計の文書。入口は地図 (`00-map.md`) |
 
 | # | まとまりの境界の規則 (`context-boundary-check`・`context-files`・`context-size`) |
 |---|---|
@@ -106,6 +109,7 @@ relates_to: [adr-0008-human-approval-scope, test-person-form]
 | TST-115 | 単体・結合 | 参照の読み違い | frontmatter に、5 項目でない項目の配列と、`depends_on` のコメント・継続行・1 つの値の書き方がある | `scanFrontmatterReferences` / `docs-check` / `context-boundary-check` | 5 項目だけを参照に数え、新しい構成ではどの書き方の `depends_on` も向きと境界の検査に載る。`external:` と旧い構成の読み方は変わらない | G2・B5 |
 | TST-116 | 単体 | 置き場所 | docs/ 直下に文書・文書でないファイル・中身の在るフォルダ・中身の無いフォルダがあり、3 フォルダの有無が複数通り | `docs-check` | `docs/person` と `docs/ai` のどちらかが無い時だけ、4 件の違反の文に原因のフォルダが入る。`docs/common` の違反の文は変わらず、両方ある時と件数は同じ | G9 |
 | TST-117 | 結合 | 依存グラフの案内 | 新しい構成 (利用 repo・Igeta 自身・古い案内の生成物) と旧い構成 | `docs-graph`・`docs-check` | 新しい構成は実在する手引きと `npx igeta docs-graph` を書く。古い 2 行だけの生成物は `依存グラフが out of date` の違反 1 件で、`docs-graph` の後は違反 0 件。旧い構成の案内は変わらない | G13 |
+| TST-118 | 結合 | README.md の目的の行 | init 直後の repo。3 つの README.md が手書きの目的の行と「(要記入)」を持つ既存の repo。表に無いフォルダ (`docs/ai/specs/shared`) と、旧い構成の同じ名前のフォルダ (`docs/design/shared`) がある repo | `init`・`docs-graph`・`docs-check` | init 直後は全部の README.md に「(要記入)」が無く、3 フォルダの目的の行が G7 の表の文で、終了コード 0。既存の README.md の目的の行は書き換えない。表に無いフォルダと旧い構成は「(要記入)」で作る | G7 |
 
 ## 2. 否定テスト (必須)
 
