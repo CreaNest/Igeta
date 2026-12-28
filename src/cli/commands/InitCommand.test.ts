@@ -278,6 +278,47 @@ describe('init: 置くもの (I1〜I4・I10)', () => {
     assert.deepEqual(new AgentsEntrypointCheck().run({ targetRoot: root, igetaRoot: IGETA_ROOT }), []);
   });
 
+  it('[TST-104] 触れ方ごとの AGENTS.md: 両方に触れていれば 1 字も変えず stdout にも出さず、片方だけなら入口の節を足して UPDATE を出す', async () => {
+    const unchanged: ReadonlyArray<readonly [string, string]> = [
+      [
+        '両方に触れている (末尾に改行あり)',
+        '# 既存の AGENTS.md\n\n`docs/person/` と `docs/ai/` の両方に触れている。\n',
+      ],
+      [
+        '両方に触れている (末尾に改行なし)',
+        '# 既存の AGENTS.md\n\n`docs/person` と `docs/ai` の両方に触れている。',
+      ],
+    ];
+    for (const [label, agents] of unchanged) {
+      const root = makeRoot();
+      write(root, 'AGENTS.md', agents);
+      const { code, stdout, stderr } = await runInit(root, ['--owner', OWNER]);
+      assert.equal(code, ExitCode.Ok, `${label}: ${stderr}`);
+      assert.equal(read(root, 'AGENTS.md'), agents, `${label}: 中身が変わった`);
+      assert.deepEqual(
+        stdout.split('\n').filter((line) => line.includes('AGENTS.md')),
+        [],
+        `${label}: stdout に AGENTS.md を含む行がある: ${stdout}`,
+      );
+      assert.deepEqual(new AgentsEntrypointCheck().run({ targetRoot: root, igetaRoot: IGETA_ROOT }), [], `${label}: AgentsEntrypointCheck の違反`);
+    }
+
+    const appended: ReadonlyArray<readonly [string, string]> = [
+      ['docs/person/ だけ', '# 既存の AGENTS.md\n\n`docs/person/` だけに触れている。\n'],
+      ['docs/ai/ だけ', '# 既存の AGENTS.md\n\n`docs/ai/` だけに触れている。\n'],
+    ];
+    for (const [label, agents] of appended) {
+      const root = makeRoot();
+      write(root, 'AGENTS.md', agents);
+      const { code, stdout, stderr } = await runInit(root, ['--owner', OWNER]);
+      assert.equal(code, ExitCode.Ok, `${label}: ${stderr}`);
+      const updated = read(root, 'AGENTS.md');
+      assert.ok(updated.startsWith(agents), `${label}: 置いた中身で始まらない: ${updated}`);
+      assert.ok(updated.slice(agents.length).includes('## 読む順'), `${label}: ## 読む順が足されていない: ${updated.slice(agents.length)}`);
+      assert.ok(stdout.split('\n').includes('UPDATE AGENTS.md'), `${label}: stdout: ${stdout}`);
+    }
+  });
+
   it('[TST-111] *.md @other だけの CODEOWNERS がある repo への init は、足りない行を前に足し、.md の持ち主は @other のままにする', async () => {
     const root = makeRoot();
     write(root, '.github/CODEOWNERS', '*.md @other\n');
