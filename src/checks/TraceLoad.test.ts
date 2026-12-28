@@ -38,6 +38,33 @@ describe('loadCodeFiles', () => {
     assert.deepEqual(loadCodeFiles(root, ['src/a.ts']).map((file) => file.path), ['src/a.ts']);
     assert.deepEqual(loadCodeFiles(root, ['nothing/**']), []);
   });
+
+  it('5 行のファイルは先頭の 2 行だけを返す', () => {
+    const root = repo({ 'src/a.ts': '1 行目\n2 行目\n3 行目\n4 行目\n5 行目\n' });
+    const [file] = loadCodeFiles(root, ['src/**']);
+    assert.deepEqual(file?.lines, ['1 行目', '2 行目']);
+  });
+
+  it('読み取りの単位の境をまたぐ UTF-8 の文字を壊さずに読む', () => {
+    // 1365 字で 4095 バイトなので、次の 3 バイトの字が 4096 バイトの境をまたぐ。
+    const first = 'あ'.repeat(1366);
+    const root = repo({ 'src/long.ts': `${first}\n2 行目\n3 行目` });
+    const [file] = loadCodeFiles(root, ['src/**']);
+    assert.deepEqual(file?.lines, [first, '2 行目']);
+  });
+
+  it('CRLF・空・改行の無いファイルでも全文を分けた先頭 2 要素と同じになる', () => {
+    const cases = [
+      ['src/crlf.ts', '1 行目\r\n2 行目\r\n3 行目\r\n'],
+      ['src/empty.ts', ''],
+      ['src/single.ts', '改行なし'],
+    ] as const;
+    const root = repo(Object.fromEntries(cases));
+    const files = loadCodeFiles(root, ['src/**']);
+    for (const [path, text] of cases) {
+      assert.deepEqual(files.find((file) => file.path === path)?.lines, text.split(/\r?\n/).slice(0, 2));
+    }
+  });
 });
 
 describe('isListedDoc', () => {

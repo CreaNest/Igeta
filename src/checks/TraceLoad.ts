@@ -1,6 +1,6 @@
 // TraceCheck が読む入力: docs/ の設計書と、trace.code の glob に当たるコードのファイル。
 
-import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { closeSync, openSync, readdirSync, readFileSync, readSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { contextOfV4 } from '../core/ContextGraph.js';
 import { readContext } from '../core/Context.js';
@@ -41,9 +41,40 @@ function fixedHead(glob: string): string {
   return (end === -1 ? segments : segments.slice(0, end)).join('/');
 }
 
+const READ_CHUNK_BYTES = 4096;
+
+function readFirstTwoLines(path: string): string[] {
+  const fd = openSync(path, 'r');
+  try {
+    const chunks: Buffer[] = [];
+    let newlines = 0;
+    let done = false;
+    while (!done) {
+      const chunk = Buffer.alloc(READ_CHUNK_BYTES);
+      const bytesRead = readSync(fd, chunk, 0, READ_CHUNK_BYTES, null);
+      if (bytesRead === 0) break;
+      let end = bytesRead;
+      for (let index = 0; index < bytesRead; index += 1) {
+        if (chunk[index] !== 0x0a) continue;
+        newlines += 1;
+        if (newlines === 2) {
+          end = index + 1;
+          done = true;
+          break;
+        }
+      }
+      chunks.push(chunk.subarray(0, end));
+    }
+    return Buffer.concat(chunks).toString('utf8').split(/\r?\n/).slice(0, 2);
+  } finally {
+    closeSync(fd);
+  }
+}
+
 /**
  * trace.code の glob に当たるファイル (repo 直下からの相対パス)。glob の固定の頭のフォルダから歩き、repo 全体は歩かない。
  * node_modules・dist・点で始まるフォルダは辿らない。シンボリックリンクは先を読み、同じ実体のフォルダは 1 度しか辿らない。
+ * lines は先頭の 2 行だけ。scanTags が shebang を考慮しても先頭の 2 行しか見ないため、残りは読まない。
  */
 export function loadCodeFiles(root: string, globs: readonly string[]): CodeFile[] {
   const found = new Map<string, CodeFile>();
@@ -57,7 +88,7 @@ export function loadCodeFiles(root: string, globs: readonly string[]): CodeFile[
       return; // 無い物・壊れたリンクは対象外
     }
     if (info.isFile()) {
-      if (globs.some((glob) => matchesGlob(path, glob))) found.set(path, { path, lines: readFileSync(absolute, 'utf8').split(/\r?\n/) });
+      if (globs.some((glob) => matchesGlob(path, glob))) found.set(path, { path, lines: readFirstTwoLines(absolute) });
       return;
     }
     const real = realpathSync(absolute);
