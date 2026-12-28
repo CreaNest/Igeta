@@ -352,6 +352,7 @@ ln -s ../../node_modules/igeta/skills/specify .claude/skills/specify   # コピ�
 
 `secret-scan` は `.git` / `node_modules` / `dist` / `coverage` 配下と、パッケージマネージャの lock ファイル
 (`package-lock.json` `npm-shrinkwrap.json` `pnpm-lock.yaml` `yarn.lock` `bun.lockb` `Cargo.lock` `poetry.lock` `Pipfile.lock` `composer.lock` `Gemfile.lock` `go.sum`) を走査しない。
+git worktree の直下に置かれるファイルの `.git` も同様に走査しない。
 
 **0.6.0 の破壊的変更**: `igeta scaffold` と、`igeta init` が書いていた npm script `scaffold` を削除した。`templates/api-module`・`api-shared-kernel`・`web-feature` も退役した。コード雛形の展開は `igeta expand` に一本化している (手順は `templates/README.md`)。`scaffold` の script を持つ既存の repo は、その行を消すか、`.igeta-version` で旧版に固定する。
 

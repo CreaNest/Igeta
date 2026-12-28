@@ -260,6 +260,17 @@ describe('SecretScanCheck', () => {
     assert.equal(report.exitCode, ExitCode.Ok, report.format());
   });
 
+  it('worktree の .git ファイルは走査せず、ほかのファイルは走査する', () => {
+    writeFile(root, '.git', 'gitdir: /Users/alice/project/main/.git/worktrees/feature\n');
+    writeFile(root, '.gitignore', '/Users/alice/project/leak\n');
+    const report = runCheck(root);
+    assert.equal(report.exitCode, ExitCode.Violation, report.format());
+    assert.equal(report.violations.length, 1, report.format());
+    assert.equal(report.violations[0]?.file, '.gitignore');
+    assert.equal(report.violations[0]?.line, 1);
+    assert.match(report.format(), /ローカル絶対パス\): \/Users\/alice\/project\/leak/);
+  });
+
   it('バイナリファイルは読み飛ばす', () => {
     writeFile(root, 'assets/logo.bin', 'ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8\u0000\u0001\n');
     const report = runCheck(root);
