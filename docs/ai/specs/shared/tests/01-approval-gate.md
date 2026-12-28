@@ -40,7 +40,7 @@ relates_to: [adr-0002-role-boundary-invariants, test-init-scaffold]
 | R4 | 次のどれかなら検査不能 (終了コード 2) で、`ai` を返さない: 宛先が決まらない (環境変数が無い・ref が無い・共通の祖先が無い・ref の名前が不正) / 宛先が旧い構成 / git の repo でない・`--root` が repo の最上位でない / 宛先の `.igeta.json` が読めない (壊れている・glob が不正) / 差分の状態の文字が A・M・D・T 以外 / merge が衝突する・git が `merge-tree --write-tree` を持たない。glob に使える書き方は `*`・`?`・`[ ]`・`{a,b}` と、階層をまたぐ `**`。先頭の `!`・`\`・extglob・先頭と末尾の `/`・前後の空白・`..`・範囲 (`{1..3}`)・制御文字・空の文字列は不正 |
 | R5 | パスの照合は大文字と小文字を区別しない。`X/**` は `X` そのもの (ファイル・symlink・submodule) にも当たる。`**/AGENTS.md` は repo 直下にも当たる。名前の続き (`docs/personal/`) には当たらない。glob がパスの手前のフォルダに当たれば、その配下にも当たる (`humanPaths` の `src/core` は `src/core/**` と同じ。書き間違いで何も守らない設定を作らない) |
 | R6 | 終了コード: `ai` = 0 / `human` = 1 / 検査不能 = 2。標準出力の 1 行目は `human` か `ai`、続けて理由のパスを 1 行ずつ (`- <パス> (<理由>)`。`humanPaths` で当たったものは、その glob を添える。制御文字を含むパスは JSON の文字列で出す)。その後に空行を 1 つ置き、`宛先: <ref> (<先端の 12 桁>)・枝分かれの点: <12 桁>` の行 (`--ci` のときは、末尾に空白 1 つと `(--ci)` を付ける) を出す。`--base` のときは、次の行に「手元の確認用」である旨を出す |
-| R7 | `doctor` は、GitHub から既定ブランチの保護 (従来の保護と ruleset) を読み、次の 4 つを 1 つずつ出す: PR が必須 / CODEOWNERS の持ち主のレビューが必須 / 新しい push で承認を取り消す / GitHub が返す CODEOWNERS の誤りが 0 件。4 つともそろえば適合 (0)、1 つでも欠ければ違反 (1)。GitHub が「この契約では使えない」と返したときと、CODEOWNERS が無い (誤りの問い合わせが 404) ときも違反 (1)。`gh` が無い・権限が無くて読めない・60 秒で終わらないときは検査不能 (2)。確かめないこと (持ち主が実在し書き込み権限を持つか・管理者の迂回・必須の検査・既定ブランチ以外の保護) を、適合のときも出力に書く |
+| R7 | `doctor` は、GitHub から既定ブランチの保護 (従来の保護と ruleset) を読み、次の 4 つを 1 つずつ出す: PR が必須 / CODEOWNERS の持ち主のレビューが必須 / 新しい push で承認を取り消す / GitHub が返す CODEOWNERS の誤りが 0 件。4 つともそろえば適合 (0)、1 つでも欠ければ違反 (1)。GitHub が「この契約では使えない」と返したときと、CODEOWNERS が無い (誤りの問い合わせが 404) ときも違反 (1)。`gh` が無い・権限が無くて読めない・60 秒で終わらないときは検査不能 (2)。時間切れでは `SIGKILL` で止めるので、`SIGTERM` を無視する `gh` でも時間切れで終わる。確かめないこと (持ち主が実在し書き込み権限を持つか・管理者の迂回・必須の検査・既定ブランチ以外の保護) を、適合のときも出力に書く |
 
 ## 1. テストケース一覧
 
@@ -71,7 +71,7 @@ relates_to: [adr-0002-role-boundary-invariants, test-init-scaffold]
 | TST-310 | フォルダを差し替える | `docs/person` を symlink か submodule に置き換える | `human` |
 | TST-311 | 設定が壊れている | 宛先の `.igeta.json` が JSON でない / `humanPaths` の glob が不正 / git の差分の出力に状態の文字 `U` が混ざる (出力を差し替える単体テスト) | 検査不能・2 |
 | TST-312 | doctor: 設定の欠け | 保護も ruleset も無い / 持ち主のレビューが任意 / 新しい push で承認を取り消さない / GitHub が CODEOWNERS の誤りを 1 件返す / CODEOWNERS が無い (404)、の 5 通り。GitHub が「この契約では使えない」と返す場合 | どれも違反・1 |
-| TST-313 | doctor: 読めない | `gh` が無い / 権限が無くて設定を読めない / `gh` が時間内に終わらない | 検査不能・2 (成功にしない) |
+| TST-313 | doctor: 読めない | `gh` が無い / 権限が無くて設定を読めない / `gh` が時間内に終わらない (`SIGTERM` を無視するものを含む) | 検査不能・2 (成功にしない) |
 | TST-314 | 宛先で移された文書 | 宛先で `docs/ai/x.md` が `docs/person/x.md` へ移された後、その前に切った枝が `docs/ai/x.md` を編集する | `human` (merge した結果の差分に `docs/person/x.md` が出る) |
 | TST-315 | merge できない | 宛先と HEAD が同じ行を別々に変えていて衝突する / git が `merge-tree --write-tree` を持たない (git の呼び出しを差し替える単体テスト) / 宛先のツリーに `.igeta.json` はあるが読み出しに失敗する (同) | どれも検査不能・2 |
 | TST-316 | フォルダ名だけの設定 | 宛先の `humanPaths` が `["src/core"]` (`/**` を付けない) で、変更が `src/core/a.ts` を変える | `human` (理由に glob) |
@@ -81,7 +81,7 @@ relates_to: [adr-0002-role-boundary-invariants, test-init-scaffold]
 | 確認 | 結果 |
 |---|---|
 | ADR-0008 との対応 | 決定 1・3 = R1〜R6 / 決定 6 = R7 / 決定 4 (人のフォルダの生成物は人の文書だけから作る) は test-doc-graph/TST-306 / 決定 7 (AI は `仮` で起案) は機械で強制せず、`AGENTS.md` の雛形に書く (test-init-scaffold/TST-105) / CODEOWNERS の割り当ての点検は 06 の I14 |
-| いまの実装との差 | 0.5.0 で実装済み。次の版に回したもの: 強制の門 (ADR-0008 決定 5) / `doctor` の残りの項目 (管理者の迂回・必須の検査・既定ブランチ以外の保護) / `doctor` が 60 秒で `gh` を止めるときの信号を `SIGKILL` にすること |
+| いまの実装との差 | 0.5.0 で実装済み。次の版に回したもの: 強制の門 (ADR-0008 決定 5) / `doctor` の残りの項目 (管理者の迂回・必須の検査・既定ブランチ以外の保護) |
 | 消す実装 | `src/gate/ManifestChange.ts`・`ReadmeIndexException.ts` と、その呼び出し・テスト (`ManifestChange.test.ts`・`ReadmeIndexException.test.ts`・`ApprovalScopeManifest.test.ts`・`ApprovalScopeReadme.test.ts`)。中身で見分ける処理は持たない |
 | この版が保証しないもの | ADR-0008 の「限界」の一覧が正本 (ここには写さない)。見分けに固有のものは 3 つ: `--ci` は `origin` を宛先の repo と見る (fork の head を取り込んだ作業場では使わない) / GitHub の merge が、R1 (b) と同じ再配置をするかは確かめていない / `humanPaths` に ASCII 以外の文字を書いたときの文字の正規化 (NFC と NFD) は見ない |
 
