@@ -72,17 +72,17 @@ const PATTERNS: readonly SecretPattern[] = [
   },
 ];
 
-/**
- * 社内制約 ID。公開リポジトリへ出れば漏洩だが、非公開リポジトリでは規約を指す正当な参照なので
- * 既定では走らせない。3 桁の ID と 2 桁の規約番号を桁数で分け、SEC-001 / XC-101 のような
- * 別体系と衝突しないよう直前の英数字を除く。
- */
 // 3 桁でない書き間違いの見本なので、この 2 ファイルの FN-10 だけを規約番号とみなさない。
 const INTERNAL_ID_TRACE_EXAMPLES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['docs/ai/specs/shared/tests/13-trace-check.md', new Set(['FN-10'])],
   ['src/core/trace/Rules.test.ts', new Set(['FN-10'])],
 ]);
 
+/**
+ * 社内制約 ID。公開リポジトリへ出れば漏洩だが、非公開リポジトリでは規約を指す正当な参照なので
+ * 既定では走らせない。3 桁の ID と 2 桁の規約番号を桁数で分け、SEC-001 / XC-101 のような
+ * 別体系と衝突しないよう直前の英数字を除く。
+ */
 const INTERNAL_ID_PATTERN: SecretPattern = {
   kind: '社内制約 ID',
   re: /(?<![A-Za-z0-9_-])(?:C-\d{3}|(?:FN|MD|NM|CM|TS|TE)-\d{2})(?!\d)/g,
