@@ -6,7 +6,9 @@
 //     kind が無い・表に無い kind も、置き場所を判定できないので違反
 //   - フォルダ名のまとまりと frontmatter の context が食い違う (context 無記入は shared)
 //   - docs/ 直下に、3 フォルダ・生成索引 2 本 (README.md・dependencies.md)・`.igeta.json` の nonDocPaths のどれにも
-//     属さないものがある (文書でないファイルとフォルダを含む。中身が全部 nonDocPaths に当たるフォルダは違反にしない)
+//     属さないものがある (文書でないファイルとフォルダを含む。中身が全部 nonDocPaths に当たるフォルダは違反にしない)。
+//     docs/person と docs/ai の両方がある通常の構成を除き、判定の理由が分かるよう、文の末尾に
+//     新しい構成と判定した原因のフォルダを書く
 //   - nonDocPaths の下に、frontmatter へ Igeta の kind を書いた文書がある (kind を書いた文書は免除できない。ADR-0003 決定 6)
 //   - docs/common/ が残っている (v3 の構成)
 //   - ai/ の文書の見出しに、未決の節とみなすものがある (未決は person の「決めてほしいこと」に集める)
@@ -162,12 +164,25 @@ function listFilesUnder(dirAbs: string, repoPath: string): readonly string[] {
 const TOP_LEVEL_HINT = '3 フォルダのどれかへ移すか、.igeta.json の nonDocPaths に足す';
 
 /**
+ * 新しい構成と判定した原因のフォルダ。person と ai が揃っていれば通常の構成なので空にし、
+ * 欠けているときだけ、client だけを持つ旧い構成に見える repo でも判定の理由を違反の文から読めるようにする。
+ */
+function newLayoutCauseSuffix(docsDir: string): string {
+  const present = ROLES.filter((role) => isDirectory(join(docsDir, role)));
+  if ((present.includes('person') && present.includes('ai')) || present.length === 0) return '';
+  return `。${present.map((role) => `docs/${role}/`).join('・')} が在るので、新しい構成と判定した`;
+}
+
+/**
  * docs/ 直下に置いてよいのは、3 フォルダ・生成索引 2 本 (README.md・dependencies.md)・nonDocPaths に当たるものだけ (G9)。
  * 文書でないファイルとフォルダも違反にする。中身が全部 nonDocPaths に当たるフォルダは違反にしない (中身が無いフォルダは、
  * 当たる中身が無いので違反)。docs/common/ は、フォルダの違反 1 件を別に出す。
+ * person と ai のどちらかが無いときだけ、誤って新しい構成に見える原因を利用者が追えるよう、4 種の違反の文に同じ末尾を足す。
  */
 function checkDocsTopLevel(docsDir: string, targetRoot: string, isNonDoc: (repoPath: string) => boolean): Violation[] {
   const violations: Violation[] = [];
+  const causeSuffix = newLayoutCauseSuffix(docsDir);
+  const withLayoutCause = (message: string): string => `${message}${causeSuffix}`;
   for (const entry of readdirSync(docsDir, { withFileTypes: true })) {
     const name = entry.name;
     if (isSkippedName(name)) continue;
@@ -177,8 +192,17 @@ function checkDocsTopLevel(docsDir: string, targetRoot: string, isNonDoc: (repoP
     if (!entry.isDirectory()) {
       violations.push(
         name.endsWith('.md')
-          ? { severity: 'violation', message: 'docs/ 直下の person・ai・client のどれにも属さない文書 (置き場所の表のパスへ移す)', file, line: 1 }
-          : { severity: 'violation', message: `docs/ 直下の person・ai・client のどれにも属さないファイル (${TOP_LEVEL_HINT})`, file },
+          ? {
+              severity: 'violation',
+              message: withLayoutCause('docs/ 直下の person・ai・client のどれにも属さない文書 (置き場所の表のパスへ移す)'),
+              file,
+              line: 1,
+            }
+          : {
+              severity: 'violation',
+              message: withLayoutCause(`docs/ 直下の person・ai・client のどれにも属さないファイル (${TOP_LEVEL_HINT})`),
+              file,
+            },
       );
       continue;
     }
@@ -187,10 +211,11 @@ function checkDocsTopLevel(docsDir: string, targetRoot: string, isNonDoc: (repoP
     if (contents.length > 0 && outside === undefined) continue;
     violations.push({
       severity: 'violation',
-      message:
+      message: withLayoutCause(
         outside === undefined
           ? 'docs/ 直下の person・ai・client のどれにも属さないフォルダ (中身が無い。消すか、.igeta.json の nonDocPaths に足す)'
           : `docs/ 直下の person・ai・client のどれにも属さないフォルダ (中の ${outside} が nonDocPaths に当たらない。${TOP_LEVEL_HINT})`,
+      ),
       file,
     });
   }
