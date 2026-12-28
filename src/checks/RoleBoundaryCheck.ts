@@ -9,7 +9,7 @@
 //     属さないものがある (文書でないファイルとフォルダを含む。中身が全部 nonDocPaths に当たるフォルダは違反にしない)
 //   - nonDocPaths の下に、frontmatter へ Igeta の kind を書いた文書がある (kind を書いた文書は免除できない。ADR-0003 決定 6)
 //   - docs/common/ が残っている (v3 の構成)
-//   - ai/ の文書の見出しに、未決を表す語を含む節がある (未決は person の「決めてほしいこと」に集める)
+//   - ai/ の文書の見出しに、未決の節とみなすものがある (未決は person の「決めてほしいこと」に集める)
 // 旧い構成 (person・ai・client が 1 つも無い) の repo では違反を出さず、「移行してください」という警告を 1 件だけ
 // 出す。Igeta の版が LEGACY_LAYOUT_VIOLATION_FROM_MAJOR 以上になったら、同じ指摘を違反にする (検査の強さは構成の
 // 実在と Igeta の版だけで決まり、利用 repo の設定では変えられない。ADR-0005)。旧い構成に docs/common/ だけがある
@@ -18,7 +18,7 @@
 // docs/ 直下の生成索引 (README.md・dependencies.md) と各フォルダの README.md は対象外。
 // `.igeta.json` の nonDocPaths (ADR-0003 決定 6) は、新しい構成の repo でだけ読む。読めない・3 フォルダの配下に当たる
 // 設定は、置き場所を判定できないので、その違反だけを返す。旧い構成の repo では読まない。
-// Spec: docs/ai/specs/shared/tests/04-doc-graph.md の G9。
+// Spec: docs/ai/specs/shared/tests/04-doc-graph.md の G9・G10。
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -33,6 +33,7 @@ import type { Violation } from '../core/Report.js';
 import { detectLayout, isGeneratedIndex, matchPlacement, placementOf, ROLES, roleOfPath } from '../core/Role.js';
 import { enforcementFromVersion } from '../core/Version.js';
 import { matchesGlob } from '../gate/PathGlob.js';
+import { isUndecidedHeading } from './UndecidedHeading.js';
 
 /** 旧い構成を、警告から違反に上げる Igeta のメジャー版 (ADR-0005 決定 1) */
 export const LEGACY_LAYOUT_VIOLATION_FROM_MAJOR = 1;
@@ -40,11 +41,6 @@ export const LEGACY_LAYOUT_VIOLATION_FROM_MAJOR = 1;
 // 旧い構成の警告の文。移行コマンドの案内 (テスト仕様 04 の適用範囲の文と 1 字も違わない)
 export const LEGACY_LAYOUT_MESSAGE = '旧い構成です。`igeta docs-migrate` を実行する';
 
-/**
- * ai/ の文書の見出しに置かない語 (ADR-0002 条件 11)。TBD・TODO は、他の英単語の一部 (Mastodon など) と
- * 取り違えないよう、直前が英字でないものだけを取る。
- */
-const UNDECIDED_HEADING_RE = /未決|未確定|保留|要確認|宿題|(?<![A-Za-z])(?:tbd|todo)s?(?![A-Za-z])/i;
 const HEADING_RE = /^\s{0,3}#{1,6}\s+(.*?)\s*$/;
 
 /** 未決の節の違反の文の頭 (docs-migrate の完了条件は、この違反を書き直す段の作業の列へ回す)。 */
@@ -218,14 +214,14 @@ function checkNonDocKind(abs: string, file: string): Violation[] {
   ];
 }
 
-/** ai/ の文書の、見出しに未決の語を含む節を検査する (条件 11)。コードフェンス・コメント・生成区間の中は見ない */
+/** ai/ の文書の、未決の節とみなす見出しを検査する (条件 11)。コードフェンス・コメント・生成区間の中は見ない */
 function checkUndecidedHeadings(lines: readonly string[], bodyStart: number, file: string): Violation[] {
   const kinds = classifyLines(lines);
   const violations: Violation[] = [];
   for (let i = bodyStart; i < lines.length; i += 1) {
     if (kinds[i] !== 'body') continue;
     const heading = HEADING_RE.exec(lines[i] ?? '')?.[1];
-    if (heading === undefined || !UNDECIDED_HEADING_RE.test(heading)) continue;
+    if (heading === undefined || !isUndecidedHeading(heading)) continue;
     violations.push({
       severity: 'violation',
       message: `${UNDECIDED_HEADING_MESSAGE}: 「${heading}」 (人の決めが要るものは person の「決めてほしいこと」に書き、ai はその ID を引く)`,
