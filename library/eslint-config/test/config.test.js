@@ -17,54 +17,54 @@ async function lint({ file, configs, lintAs }) {
   return result?.messages.map((message) => message.ruleId) ?? [];
 }
 
-// [規約 ID, 落ちるはずの規則, fixture, 別名で掛ける path (任意)]
+// [求める事, 落ちるはずの規則, fixture, 別名で掛ける path (任意)]
 const VIOLATION_ROWS = [
-  ['MD-01', 'max-lines', 'md-01-max-lines.ts'],
-  ['FN-07', 'max-lines-per-function', 'fn-07-max-lines-per-function.ts'],
-  ['FN-07', 'max-depth', 'fn-07-max-depth.ts'],
-  ['FN-05', 'max-params', 'fn-05-max-params.ts'],
-  ['FN-04', 'no-param-reassign', 'fn-04-no-param-reassign.ts'],
-  ['FN-08', 'no-else-return', 'fn-08-no-else-return.ts'],
-  ['FN-09', 'no-negated-condition', 'fn-09-no-negated-condition.ts'],
-  ['FN-11', 'prefer-const', 'fn-11-prefer-const.ts'],
-  ['FN-11', 'no-var', 'fn-11-no-var.ts'],
-  ['CM-04', 'no-warning-comments', 'cm-04-no-warning-comments.ts'],
-  ['NM-08', 'unicorn/prevent-abbreviations', 'nm-08-prevent-abbreviations.ts'],
-  ['NM-03', 'no-restricted-syntax', 'nm-03-boolean-name-literal.ts'],
-  ['NM-03', 'no-restricted-syntax', 'nm-03-boolean-name-annotation.ts'],
-  ['NM-03', 'no-restricted-syntax', 'nm-03-boolean-name-property.ts'],
-  ['NM-09', 'id-length', 'nm-09-id-length-parameter.ts'],
-  ['FN-12', 'no-nested-ternary', 'fn-12-no-nested-ternary.ts'],
-  ['FN-12', 'max-len', 'fn-12-max-len.ts'],
-  ['NM-09', 'id-length', 'nm-09-id-length.ts'],
-  ['NM-06', '@typescript-eslint/naming-convention', 'nm-06-naming-convention-type.ts'],
-  ['NM-06', '@typescript-eslint/naming-convention', 'nm-06-naming-convention-function.ts'],
-  ['NM-06', '@typescript-eslint/naming-convention', 'nm-06-naming-convention-variable.ts'],
-  ['MD-07', 'import/extensions', 'md-07-import-extensions.ts'],
-  ['MD-07', 'no-restricted-imports', 'md-07-no-restricted-imports.ts'],
-  ['CM-05', 'jsdoc/require-jsdoc', 'cm-05-require-jsdoc-function.ts'],
-  ['CM-05', 'jsdoc/require-jsdoc', 'cm-05-require-jsdoc-type.ts'],
-  ['CM-05', 'jsdoc/require-jsdoc', 'cm-05-require-jsdoc-class.ts'],
-  ['CM-05', 'jsdoc/require-jsdoc', 'cm-05-require-jsdoc-arrow.ts'],
-  ['NM-10', '@typescript-eslint/no-magic-numbers', 'nm-10-no-magic-numbers.ts'],
-  ['FN-06', 'no-restricted-syntax', 'fn-06-no-restricted-syntax-annotation.ts'],
-  ['FN-06', 'no-restricted-syntax', 'fn-06-no-restricted-syntax-default.ts'],
-  ['TS-01', '@typescript-eslint/no-explicit-any', 'ts-01-no-explicit-any.ts'],
-  ['TS-02', '@typescript-eslint/consistent-type-assertions', 'ts-02-consistent-type-assertions.ts'],
-  ['TS-03', 'import/no-default-export', 'ts-03-no-default-export.ts'],
-  ['TS-05', 'unicorn/filename-case', 'ts-05-filename-case.ts', 'itemRepository.ts'],
-  ['TS-06', '@typescript-eslint/consistent-type-imports', 'ts-06-consistent-type-imports.ts'],
-  ['TS-07', 'promise/prefer-await-to-then', 'ts-07-prefer-await-to-then.ts'],
-  ['TE-02', 'vitest/max-expects', 'te-02-max-expects.spec.ts'],
-  ['TE-03', 'vitest/max-nested-describe', 'te-03-max-nested-describe.spec.ts'],
-  ['TE-03', 'vitest/no-conditional-tests', 'te-03-no-conditional-tests.spec.ts'],
-  ['TE-04', 'vitest/no-disabled-tests', 'te-04-no-disabled-tests.spec.ts'],
-  ['TE-04', 'vitest/expect-expect', 'te-04-expect-expect.spec.ts'],
+  ['1 ファイルは 150 行まで', 'max-lines', 'max-lines.ts'],
+  ['1 関数は 40 行まで', 'max-lines-per-function', 'max-lines-per-function.ts'],
+  ['入れ子は 3 段まで', 'max-depth', 'max-depth.ts'],
+  ['引数は 3 つまで', 'max-params', 'max-params.ts'],
+  ['引数を書き換えない', 'no-param-reassign', 'no-param-reassign.ts'],
+  ['return の後の else は畳む', 'no-else-return', 'no-else-return.ts'],
+  ['条件は肯定形で書く', 'no-negated-condition', 'no-negated-condition.ts'],
+  ['再代入しない変数は const にする', 'prefer-const', 'prefer-const.ts'],
+  ['var は使わない', 'no-var', 'no-var.ts'],
+  ['TODO・FIXME を残さない', 'no-warning-comments', 'no-warning-comments.ts'],
+  ['略語は広げる', 'unicorn/prevent-abbreviations', 'prevent-abbreviations.ts'],
+  ['真偽値は is / has / can / should で始める', 'no-restricted-syntax', 'boolean-name-literal.ts'],
+  ['真偽値は is / has / can / should で始める', 'no-restricted-syntax', 'boolean-name-annotation.ts'],
+  ['真偽値は is / has / can / should で始める', 'no-restricted-syntax', 'boolean-name-property.ts'],
+  ['引数の名前は 3 文字以上にする', 'id-length', 'id-length-parameter.ts'],
+  ['三項演算子は入れ子にしない', 'no-nested-ternary', 'no-nested-ternary.ts'],
+  ['1 行は 120 桁まで', 'max-len', 'max-len.ts'],
+  ['名前は 3 文字以上にする', 'id-length', 'id-length.ts'],
+  ['型は PascalCase にする', '@typescript-eslint/naming-convention', 'naming-convention-type.ts'],
+  ['関数は camelCase にする', '@typescript-eslint/naming-convention', 'naming-convention-function.ts'],
+  ['変数は camelCase か UPPER_CASE にする', '@typescript-eslint/naming-convention', 'naming-convention-variable.ts'],
+  ['TS の import に拡張子を付けない', 'import/extensions', 'import-extensions.ts'],
+  ['相対 import は ../ 1 段まで', 'no-restricted-imports', 'no-restricted-imports.ts'],
+  ['公開関数に JSDoc を付ける', 'jsdoc/require-jsdoc', 'require-jsdoc-function.ts'],
+  ['公開型に JSDoc を付ける', 'jsdoc/require-jsdoc', 'require-jsdoc-type.ts'],
+  ['公開クラスに JSDoc を付ける', 'jsdoc/require-jsdoc', 'require-jsdoc-class.ts'],
+  ['公開アロー関数に JSDoc を付ける', 'jsdoc/require-jsdoc', 'require-jsdoc-arrow.ts'],
+  ['数値に名前を付ける', '@typescript-eslint/no-magic-numbers', 'no-magic-numbers.ts'],
+  ['boolean の引数を作らない', 'no-restricted-syntax', 'no-restricted-syntax-annotation.ts'],
+  ['boolean の引数を作らない', 'no-restricted-syntax', 'no-restricted-syntax-default.ts'],
+  ['any を使わない', '@typescript-eslint/no-explicit-any', 'no-explicit-any.ts'],
+  ['型アサーションを使わない', '@typescript-eslint/consistent-type-assertions', 'consistent-type-assertions.ts'],
+  ['default export を使わない', 'import/no-default-export', 'no-default-export.ts'],
+  ['ファイル名は kebab-case にする', 'unicorn/filename-case', 'filename-case.ts', 'itemRepository.ts'],
+  ['型だけの import は import type にする', '@typescript-eslint/consistent-type-imports', 'consistent-type-imports.ts'],
+  ['then ではなく async / await を使う', 'promise/prefer-await-to-then', 'prefer-await-to-then.ts'],
+  ['1 テストの expect は 3 つまで', 'vitest/max-expects', 'max-expects.spec.ts'],
+  ['describe の入れ子は 2 段まで', 'vitest/max-nested-describe', 'max-nested-describe.spec.ts'],
+  ['条件でテストを分けない', 'vitest/no-conditional-tests', 'no-conditional-tests.spec.ts'],
+  ['テストを止めたままにしない', 'vitest/no-disabled-tests', 'no-disabled-tests.spec.ts'],
+  ['各テストに expect を書く', 'vitest/expect-expect', 'expect-expect.spec.ts'],
 ];
 
 describe('違反した fixture は規則で落ちる', () => {
-  for (const [standardId, ruleId, file, lintAs] of VIOLATION_ROWS) {
-    it(`${standardId} ${ruleId} (${file})`, async () => {
+  for (const [requirement, ruleId, file, lintAs] of VIOLATION_ROWS) {
+    it(`${requirement} ${ruleId} (${file})`, async () => {
       const ruleIds = await lint({ file, lintAs, configs: [...base, ...tests] });
 
       assert.ok(ruleIds.includes(ruleId), `${ruleId} が出ない: ${ruleIds.join(', ')}`);
@@ -75,13 +75,13 @@ describe('違反した fixture は規則で落ちる', () => {
 describe('tests は base の 2 規則だけを緩める', () => {
   const RELAXED = ['max-lines-per-function', '@typescript-eslint/no-magic-numbers'];
 
-  it('FN-07・NM-10 base だけで掛けると、テストの fixture は 2 規則とも落ちる', async () => {
+  it('base だけで掛けると、テストの fixture は 2 規則とも落ちる', async () => {
     const ruleIds = await lint({ file: 'relaxed-in-tests.spec.ts', configs: base });
 
     assert.deepEqual(RELAXED.filter((ruleId) => !ruleIds.includes(ruleId)), []);
   });
 
-  it('FN-07・NM-10 tests を足すと、同じ fixture で 2 規則とも落ちない', async () => {
+  it('tests を足すと、同じ fixture で 2 規則とも落ちない', async () => {
     const ruleIds = await lint({ file: 'relaxed-in-tests.spec.ts', configs: [...base, ...tests] });
 
     assert.deepEqual(RELAXED.filter((ruleId) => ruleIds.includes(ruleId)), []);
@@ -89,7 +89,7 @@ describe('tests は base の 2 規則だけを緩める', () => {
 });
 
 describe('規約に沿った書き方は落ちない', () => {
-  it('TS-02 `as const` は許される', async () => {
+  it('`as const` は許される', async () => {
     const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: base });
     const [result] = await eslint.lintText('/** 種類。 */\nexport const KINDS = [\'base\'] as const;\n', {
       filePath: path.join(VIOLATIONS, 'as-const.ts'),
@@ -98,14 +98,14 @@ describe('規約に沿った書き方は落ちない', () => {
     assert.deepEqual(result?.messages, []);
   });
 
-  it('TS-05 .tsx の部品は PascalCase のファイル名でよい', async () => {
+  it('.tsx の部品は PascalCase のファイル名でよい', async () => {
     const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: base });
     const [result] = await eslint.lintText('export {};\n', { filePath: path.join(VIOLATIONS, 'ItemCard.tsx') });
 
     assert.deepEqual(result?.messages, []);
   });
 
-  it('NM-08 許可リストの id・db・ok・err・props・args・env は略語として扱わない', async () => {
+  it('許可リストの id・db・ok・err・props・args・env は略語として扱わない', async () => {
     const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: base });
     const source = '/** 見本。 */\nexport const props = [1];\n/** 見本。 */\nexport const args = [1];\n/** 見本。 */\nexport const env = [1];\n';
     const [result] = await eslint.lintText(source, { filePath: path.join(VIOLATIONS, 'allowed-names.ts') });
@@ -113,7 +113,7 @@ describe('規約に沿った書き方は落ちない', () => {
     assert.deepEqual(result?.messages, []);
   });
 
-  it('NM-09 object の key は 2 文字以下でもよい (外部の語彙)', async () => {
+  it('object の key は 2 文字以下でもよい (外部の語彙)', async () => {
     const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: base });
     const source = 'export const migration = { up: "create", down: "drop" };\n';
     const [result] = await eslint.lintText(source, { filePath: path.join(VIOLATIONS, 'keys.ts') });
@@ -121,23 +121,23 @@ describe('規約に沿った書き方は落ちない', () => {
     assert.deepEqual(result?.messages, []);
   });
 
-  it('MD-07 .css・.json の import は拡張子つきでよい', async () => {
+  it('.css・.json の import は拡張子つきでよい', async () => {
     const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: base });
-    const [result] = await eslint.lintText(readFileSync(path.join(VIOLATIONS, 'md-07-allowed-assets.ts'), 'utf8'), {
-      filePath: path.join(VIOLATIONS, 'md-07-allowed-assets.ts'),
+    const [result] = await eslint.lintText(readFileSync(path.join(VIOLATIONS, 'allowed-assets.ts'), 'utf8'), {
+      filePath: path.join(VIOLATIONS, 'allowed-assets.ts'),
     });
 
     assert.deepEqual(result?.messages.filter((message) => message.ruleId === 'import/extensions'), []);
   });
 
-  it('NM-03 定数は IS_PROD の形でよい', async () => {
+  it('定数は IS_PROD の形でよい', async () => {
     const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: base });
     const [result] = await eslint.lintText('export const IS_PROD = true;\n', { filePath: path.join(VIOLATIONS, 'const.ts') });
 
     assert.deepEqual(result?.messages, []);
   });
 
-  it('NM-03 is で始まる真偽値の名前は許される', async () => {
+  it('is で始まる真偽値の名前は許される', async () => {
     const eslint = new ESLint({ cwd: ROOT, overrideConfigFile: true, overrideConfig: base });
     const [result] = await eslint.lintText('export const isOpen = true;\n', { filePath: path.join(VIOLATIONS, 'named.ts') });
 

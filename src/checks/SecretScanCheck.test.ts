@@ -284,4 +284,46 @@ describe('SecretScanCheck', () => {
     const report = runCheck(root);
     assert.equal(report.exitCode, ExitCode.Ok, report.format());
   });
+
+  it('2 桁の規約番号は internalIds で行番号つきで検出し、既定では検出しない', () => {
+    for (const id of ['FN-10', 'MD-10', 'NM-10', 'CM-10', 'TS-10', 'TE-10']) {
+      const caseRoot = makeRoot();
+      writeFile(caseRoot, `docs/${id}.md`, `前段\n参照: ${id}\n`);
+
+      const off = runCheck(caseRoot);
+      assert.equal(off.exitCode, ExitCode.Ok, off.format());
+
+      const on = runCheck(caseRoot, { internalIds: true });
+      assert.equal(on.exitCode, ExitCode.Violation, on.format());
+      assert.match(on.format(), new RegExp(`社内制約 ID\\): ${id}`));
+      assert.match(on.format(), new RegExp(`docs/${id}\\.md:2`));
+    }
+  });
+
+  it('桁数の違う ID・別体系の ID・英数字やハイフンに続く形は検出しない', () => {
+    writeFile(
+      root,
+      'docs/ids.md',
+      ['FN-010 TS-123 FN-1', 'XFN-10 A-FN-10', 'UTF-16 PBI-01 TST-94'].join('\n'),
+    );
+
+    const report = runCheck(root, { internalIds: true });
+    assert.equal(report.exitCode, ExitCode.Ok, report.format());
+    assert.ok(report.isEmpty);
+  });
+
+  it('FN-10 は書き間違いの見本の 2 ファイルだけ見逃し、ほかの path と FN-11 は検出する', () => {
+    const exampleFiles = ['docs/ai/specs/shared/tests/13-trace-check.md', 'src/core/trace/Rules.test.ts'];
+    for (const file of exampleFiles) writeFile(root, file, '例: FN-10 と FN-11\n');
+    writeFile(root, 'docs/other.md', '例: FN-10\n');
+
+    const report = runCheck(root, { internalIds: true });
+    assert.equal(report.exitCode, ExitCode.Violation, report.format());
+    assert.equal(report.violations.length, 3, report.format());
+    for (const file of exampleFiles) {
+      assert.equal(report.violations.filter((violation) => violation.file === file && violation.message.includes('FN-10')).length, 0);
+      assert.equal(report.violations.filter((violation) => violation.file === file && violation.message.includes('FN-11')).length, 1);
+    }
+    assert.equal(report.violations.filter((violation) => violation.file === 'docs/other.md' && violation.message.includes('FN-10')).length, 1);
+  });
 });

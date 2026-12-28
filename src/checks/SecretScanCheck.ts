@@ -43,6 +43,8 @@ interface SecretPattern {
   readonly redact: boolean;
   /** 一致しても機密でない値。機械が書く定型値を除くためだけに使う。 */
   readonly allow?: RegExp;
+  /** ファイルと値の両方が合うときだけ見逃す、仕様上の見本。 */
+  readonly exemptByFile?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 /** 常に走る規則。どのリポジトリでも漏れてはいけない値だけを置く。 */
@@ -72,12 +74,20 @@ const PATTERNS: readonly SecretPattern[] = [
 
 /**
  * 社内制約 ID。公開リポジトリへ出れば漏洩だが、非公開リポジトリでは規約を指す正当な参照なので
- * 既定では走らせない。SEC-001 / XC-101 のような別体系と衝突しないよう直前の英数字を除く。
+ * 既定では走らせない。3 桁の ID と 2 桁の規約番号を桁数で分け、SEC-001 / XC-101 のような
+ * 別体系と衝突しないよう直前の英数字を除く。
  */
+// 3 桁でない書き間違いの見本なので、この 2 ファイルの FN-10 だけを規約番号とみなさない。
+const INTERNAL_ID_TRACE_EXAMPLES: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ['docs/ai/specs/shared/tests/13-trace-check.md', new Set(['FN-10'])],
+  ['src/core/trace/Rules.test.ts', new Set(['FN-10'])],
+]);
+
 const INTERNAL_ID_PATTERN: SecretPattern = {
   kind: '社内制約 ID',
-  re: /(?<![A-Za-z0-9_-])C-\d{3}(?!\d)/g,
+  re: /(?<![A-Za-z0-9_-])(?:C-\d{3}|(?:FN|MD|NM|CM|TS|TE)-\d{2})(?!\d)/g,
   redact: false,
+  exemptByFile: INTERNAL_ID_TRACE_EXAMPLES,
 };
 
 export interface SecretScanOptions {
@@ -198,7 +208,8 @@ function scanLine(
     let matched: RegExpExecArray | null = pattern.re.exec(line);
     while (matched !== null) {
       const value = matched[0];
-      if (!isPlaceholder(value, line) && pattern.allow?.test(value) !== true) {
+      const exempt = pattern.exemptByFile?.get(file)?.has(value) === true;
+      if (!exempt && !isPlaceholder(value, line) && pattern.allow?.test(value) !== true) {
         found.push({
           severity: 'violation',
           file,

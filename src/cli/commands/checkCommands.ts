@@ -92,7 +92,7 @@ export class SecretScanCommand extends CheckCommand {
   override readonly usage = [
     '  --root <dir>        対象リポジトリ (既定: カレントディレクトリ)',
     '  --deny-list <file>  追加の禁止語リスト (既定: <root>/deny-list/names.txt)',
-    '  --internal-ids      社内制約 ID (C- + 3 桁) も検出する。公開リポジトリ向けの任意規則で既定 OFF',
+    '  --internal-ids      社内制約 ID (C- + 3 桁) と 2 桁の規約番号も検出する。公開リポジトリ向けの任意規則で既定 OFF',
   ];
 
   protected override readonly argSpec = {

@@ -24,8 +24,8 @@ function createTree(files) {
 
 after(() => roots.forEach((root) => rmSync(root, { recursive: true, force: true })));
 
-describe('MD-11 置き場の検査', () => {
-  it('MD-11 本体が 8 本ある folder は落ちる', () => {
+describe('置き場の検査', () => {
+  it('本体が 8 本ある folder は落ちる', () => {
     const root = createTree(['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts', 'h.ts']);
 
     const violations = findLayoutViolations(root);
@@ -33,13 +33,13 @@ describe('MD-11 置き場の検査', () => {
     assert.equal(violations.filter((message) => message.includes('本体が 8 本')).length, 1);
   });
 
-  it('MD-11 本体が 7 本の folder は落ちない', () => {
+  it('本体が 7 本の folder は落ちない', () => {
     const root = createTree(['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts']);
 
     assert.deepEqual(findLayoutViolations(root), []);
   });
 
-  it('MD-11 接頭辞を 3 本が共有する folder は落ちる', () => {
+  it('接頭辞を 3 本が共有する folder は落ちる', () => {
     const root = createTree(['contract-rows.ts', 'contract-types.ts', 'contract-failure.ts', 'other.ts']);
 
     const violations = findLayoutViolations(root);
@@ -47,13 +47,13 @@ describe('MD-11 置き場の検査', () => {
     assert.equal(violations.filter((message) => message.includes('接頭辞 contract を 3 本')).length, 1);
   });
 
-  it('MD-11 接頭辞の共有が 2 本までなら落ちない', () => {
+  it('接頭辞の共有が 2 本までなら落ちない', () => {
     const root = createTree(['in-memory-store.ts', 'in-memory-runner.ts', 'other.ts']);
 
     assert.deepEqual(findLayoutViolations(root), []);
   });
 
-  it('MD-11 utils という folder は落ちる', () => {
+  it('utils という folder は落ちる', () => {
     const root = createTree(['utils/format.ts', 'a.ts']);
 
     const violations = findLayoutViolations(root);
@@ -61,14 +61,14 @@ describe('MD-11 置き場の検査', () => {
     assert.equal(violations.filter((message) => message.includes('utils は作らない')).length, 1);
   });
 
-  it('MD-11 spec は本体に数えず、index.ts は接頭辞に数えない', () => {
+  it('spec は本体に数えず、index.ts は接頭辞に数えない', () => {
     const files = ['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'a.spec.ts', 'b.spec.ts', 'c.test.ts', 'index.ts'];
     const root = createTree(files);
 
     assert.deepEqual(findLayoutViolations(root), []);
   });
 
-  it('MD-11 深い folder の違反も見つける', () => {
+  it('深い folder の違反も見つける', () => {
     const root = createTree(['outer/inner/x-a.ts', 'outer/inner/x-b.ts', 'outer/inner/x-c.ts']);
 
     const violations = findLayoutViolations(root);
@@ -76,7 +76,7 @@ describe('MD-11 置き場の検査', () => {
     assert.equal(violations.length, 1);
   });
 
-  it('MD-11 CLI は違反があると終了コード 1、無いと 0 で終わる', () => {
+  it('CLI は違反があると終了コード 1、無いと 0 で終わる', () => {
     const violating = createTree(['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts', 'h.ts']);
     const clean = createTree(['a.ts']);
 
@@ -87,7 +87,7 @@ describe('MD-11 置き場の検査', () => {
     assert.equal(cleanResult.status, 0);
   });
 
-  it('MD-11 bin のリンク経由で呼んでも CLI が走り、違反で終了コード 1 になる', () => {
+  it('bin のリンク経由で呼んでも CLI が走り、違反で終了コード 1 になる', () => {
     const violating = createTree(['a.ts', 'b.ts', 'c.ts', 'd.ts', 'e.ts', 'f.ts', 'g.ts', 'h.ts']);
     const linkRoot = createTree([]);
     const link = path.join(linkRoot, 'igeta-check-layout');

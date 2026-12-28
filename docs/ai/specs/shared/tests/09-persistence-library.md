@@ -34,7 +34,7 @@ relates_to: []
 | R2 | 実行環境が無いときの skip は手元だけ許す。CI は `REQUIRE_EMULATOR=1`・`REQUIRE_POSTGRES=1` で落とす (サイレント縮退禁止) |
 | R3 | 契約の fixture (`createEntity`・`filterByState`・`isSameContent`) は実装者が渡す。本文 (C1〜C12) は 3 つの実装で同じ。`setup` は契約の最初 (`beforeAll`) に 1 回だけ呼び、失敗したら skip でなく落とす。終わりに `teardown` (`close`) を呼ぶ。各 it は `newId` の id だけを使う |
 | R6 | 任意の項目 (値が無いことがある項目) は、Mapper の record の値が undefined なら null として保存する。読むときは null が Mapper に渡る。Firestore・Postgres・InMemory で同じ |
-| R7 | `as` は TS-02 の例外として 4 か所だけ許す (理由つき eslint-disable)。型を持たない保存データを Mapper に渡す境界 (`core/stored-values.ts`・`firestore/stored-record.ts`・`postgres/generic-database.ts` の 1 か所) と、Kysely の汎用基底の境界 (`postgres/generic-database.ts` の 1 か所) だけ |
+| R7 | `as` は型アサーション (`as`) を禁じる規則の例外として 4 か所だけ許す (理由つき eslint-disable)。型を持たない保存データを Mapper に渡す境界 (`core/stored-values.ts`・`firestore/stored-record.ts`・`postgres/generic-database.ts` の 1 か所) と、Kysely の汎用基底の境界 (`postgres/generic-database.ts` の 1 か所) だけ |
 | R5 | 契約は `newId` で作った id を全部覚え、最後に `remove` で消す。共有の DB に行を溜めない |
 | R4 | 期待結果は kind・件数・値・終了状態で書く。「正しく動く」は書かない |
 
