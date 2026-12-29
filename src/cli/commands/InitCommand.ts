@@ -133,10 +133,20 @@ const NEXT_STEPS: readonly string[] = [
 interface PackagePlan {
   readonly content: string;
   readonly conflicts: readonly string[];
+  readonly stops: readonly string[];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function jsonTypeName(value: unknown): '文字列' | '配列' | '数' | '真偽値' | 'null' {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return '配列';
+  if (typeof value === 'string') return '文字列';
+  if (typeof value === 'number') return '数';
+  if (typeof value === 'boolean') return '真偽値';
+  throw new Error('package.json の値の種類を判別できない');
 }
 
 /** 今日の日付 (手元の時刻で YYYY-MM-DD) */
@@ -239,6 +249,7 @@ async function generateIndexes(ctx: CheckContext): Promise<readonly Violation[]>
  */
 function planPackageJson(path: string, dependencySpec: string, fallbackName: string): PackagePlan {
   const conflicts: string[] = [];
+  const stops: string[] = [];
   let pkg: Record<string, unknown>;
 
   if (existsSync(path)) {
@@ -251,21 +262,30 @@ function planPackageJson(path: string, dependencySpec: string, fallbackName: str
 
   const scriptsValue = pkg['scripts'];
   const scripts: Record<string, unknown> = isRecord(scriptsValue) ? { ...scriptsValue } : {};
-  for (const [key, value] of Object.entries(SCRIPTS)) {
-    const existing = scripts[key];
-    if (existing === undefined) scripts[key] = value;
-    else if (existing !== value) conflicts.push(`package.json scripts.${key}`);
+  if (scriptsValue !== undefined && !isRecord(scriptsValue)) {
+    stops.push(`package.json の scripts がオブジェクトでない (${jsonTypeName(scriptsValue)})`);
+  } else {
+    for (const [key, value] of Object.entries(SCRIPTS)) {
+      const existing = scripts[key];
+      if (existing === undefined) scripts[key] = value;
+      else if (existing !== value) conflicts.push(`package.json scripts.${key}`);
+    }
   }
 
   const devDepsValue = pkg['devDependencies'];
   const devDeps: Record<string, unknown> = isRecord(devDepsValue) ? { ...devDepsValue } : {};
-  const existingDep = devDeps['igeta'];
-  if (existingDep === undefined) devDeps['igeta'] = dependencySpec;
-  else if (existingDep !== dependencySpec) conflicts.push('package.json devDependencies.igeta');
+  if (devDepsValue !== undefined && !isRecord(devDepsValue)) {
+    stops.push(`package.json の devDependencies がオブジェクトでない (${jsonTypeName(devDepsValue)})`);
+  } else {
+    const existingDep = devDeps['igeta'];
+    if (existingDep === undefined) devDeps['igeta'] = dependencySpec;
+    else if (existingDep !== dependencySpec) conflicts.push('package.json devDependencies.igeta');
+  }
 
   return {
     content: `${JSON.stringify({ ...pkg, scripts, devDependencies: devDeps }, null, 2)}\n`,
     conflicts,
+    stops,
   };
 }
 
@@ -342,7 +362,7 @@ export class InitCommand extends Command {
       ...files.filter((file) => existsSync(join(targetRoot, file.relPath))).map((file) => file.relPath),
       ...packagePlan.conflicts,
     ];
-    const stops = 'stops' in approval ? approval.stops : [];
+    const stops = [...packagePlan.stops, ...('stops' in approval ? approval.stops : [])];
     if (conflicts.length > 0 || stops.length > 0) {
       for (const conflict of conflicts) ctx.stderr(`CONFLICT ${conflict} は既にある`);
       for (const stop of stops) ctx.stderr(`STOP ${stop}`);
