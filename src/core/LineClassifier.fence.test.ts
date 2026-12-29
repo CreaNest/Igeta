@@ -2,10 +2,19 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeFingerprint } from './Fingerprint.js';
-import { classifyLines } from './LineClassifier.js';
+import { classifyLines, codeFencesOf } from './LineClassifier.js';
 
 const flags = (lines: readonly string[]): string =>
   classifyLines(lines).map((kind) => (kind === 'code-fence' ? 'F' : '.')).join('');
+
+const fenceShapes = (lines: readonly string[]): readonly object[] =>
+  codeFencesOf(lines).map((fence) => ({
+    start: fence.start,
+    endExclusive: fence.endExclusive,
+    info: fence.info,
+    closed: fence.closed,
+    body: [...fence.body],
+  }));
 
 describe('classifyLines: コードフェンスの境界', () => {
   it('[TST-130] tab・info・four・list の境界を CommonMark のとおりに読む', () => {
@@ -52,6 +61,61 @@ describe('classifyLines: コードフェンスの境界', () => {
       'code-fence',
       'code-fence',
       'html-comment',
+    ]);
+  });
+});
+
+describe('codeFencesOf', () => {
+  it('[TST-133] 閉じた・閉じない・空の中身・開きの行だけのフェンスを返す', () => {
+    assert.deepEqual(fenceShapes(['```ts', 'a', 'b', '```', 'x']), [
+      { start: 0, endExclusive: 4, info: 'ts', closed: true, body: ['a', 'b'] },
+    ]);
+    assert.deepEqual(fenceShapes(['```', 'a']), [
+      { start: 0, endExclusive: 2, info: '', closed: false, body: ['a'] },
+    ]);
+    assert.deepEqual(fenceShapes(['```', '```', 'x']), [
+      { start: 0, endExclusive: 2, info: '', closed: true, body: [] },
+    ]);
+    assert.deepEqual(fenceShapes(['```', '', '']), [
+      { start: 0, endExclusive: 2, info: '', closed: false, body: [''] },
+    ]);
+    assert.deepEqual(fenceShapes(['```']), [
+      { start: 0, endExclusive: 1, info: '', closed: false, body: [] },
+    ]);
+  });
+
+  it('[TST-133] 中身の最後の空行を残し、字下げ 4 つの閉じに見える行では閉じない', () => {
+    assert.deepEqual(fenceShapes(['```', 'a', '', '```']), [
+      { start: 0, endExclusive: 4, info: '', closed: true, body: ['a', ''] },
+    ]);
+    assert.deepEqual(fenceShapes(['```', 'a', '    ```']), [
+      { start: 0, endExclusive: 3, info: '', closed: false, body: ['a', '    ```'] },
+    ]);
+  });
+
+  it('[TST-133] リストの中では字下げを引き、項目の終わりで切れる', () => {
+    assert.deepEqual(fenceShapes(['1. x', '', '    ```ts', '      a', '    ```', '', '## b']), [
+      { start: 2, endExclusive: 5, info: 'ts', closed: true, body: ['  a'] },
+    ]);
+    assert.deepEqual(fenceShapes(['1. x', '', '    ```', '    a', '## b']), [
+      { start: 2, endExclusive: 4, info: '', closed: false, body: ['a'] },
+    ]);
+  });
+
+  it('[TST-133] 隣り合うフェンス・info・CR を読み、引用の中は返さない', () => {
+    assert.deepEqual(fenceShapes(['```a', 'x', '```', '~~~b', 'y', '~~~']), [
+      { start: 0, endExclusive: 3, info: 'a', closed: true, body: ['x'] },
+      { start: 3, endExclusive: 6, info: 'b', closed: true, body: ['y'] },
+    ]);
+    assert.deepEqual(fenceShapes(['> ```', '> a', '> ```']), []);
+    assert.deepEqual(fenceShapes(['```mermaid extra', 'x', '```']), [
+      { start: 0, endExclusive: 3, info: 'mermaid extra', closed: true, body: ['x'] },
+    ]);
+    assert.deepEqual(fenceShapes(['``` mermaid ', 'x', '```']), [
+      { start: 0, endExclusive: 3, info: 'mermaid', closed: true, body: ['x'] },
+    ]);
+    assert.deepEqual(fenceShapes(['```ts\r', 'a\r', '```\r']), [
+      { start: 0, endExclusive: 3, info: 'ts', closed: true, body: ['a'] },
     ]);
   });
 });

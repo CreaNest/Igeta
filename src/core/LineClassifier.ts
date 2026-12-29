@@ -16,6 +16,50 @@ export type LineKind = 'autogen' | 'html-comment' | 'code-fence' | 'body';
 const markdown = new MarkdownIt('commonmark', { html: false, maxNesting: 100 });
 markdown.core.ruler.enableOnly(['normalize', 'block']);
 
+export interface CodeFence {
+  /** 開きの行 (0 始まり) */
+  readonly start: number;
+  /** フェンスの最後の行の次 (0 始まり) */
+  readonly endExclusive: number;
+  /** 開きの行の記号の後ろの文 */
+  readonly info: string;
+  readonly closed: boolean;
+  /** 中身の行。リストの中では、項目の字下げを引いた物 */
+  readonly body: readonly string[];
+}
+
+/** token.content を行に分ける。末尾の改行は行の終わりであって、さらに空の行がある意味ではない */
+function contentLinesOf(content: string): readonly string[] {
+  const lines = content.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  return lines;
+}
+
+/** 文書とリストの項目の中のコードフェンスを出現順に返す。引用の中は返さない */
+export function codeFencesOf(lines: readonly string[]): readonly CodeFence[] {
+  // markdown-it は単独の CR も改行と数えるため、残すと後ろの行の番号がずれる
+  const source = lines.map((line) => line.replaceAll('\r', '')).join('\n');
+  const fences: CodeFence[] = [];
+  let blockquoteDepth = 0;
+  for (const token of markdown.parse(source, {})) {
+    if (token.type === 'blockquote_open') {
+      blockquoteDepth += 1;
+      continue;
+    }
+    if (token.type === 'blockquote_close') {
+      blockquoteDepth = Math.max(0, blockquoteDepth - 1);
+      continue;
+    }
+    if (token.type !== 'fence' || blockquoteDepth > 0 || token.map === null) continue;
+    const [start, end] = token.map;
+    const body = contentLinesOf(token.content);
+    // 行数で決める。字下げ 4 つの ``` は閉じに見えても中身なので、最後の行の文字では決められない
+    const closed = body.length === end - start - 2;
+    fences.push({ start, endExclusive: end, info: token.info.trim(), closed, body });
+  }
+  return fences;
+}
+
 /**
  * 各行を 4 種類に分類する。複数行にまたがる区間 (コードフェンス・HTML コメント・AUTOGEN) は
  * ここで状態を追う。コードフェンスの境界は CommonMark のとおりに読む (仕様 04 の G14)。
@@ -31,7 +75,10 @@ export function classifyLines(lines: readonly string[]): readonly LineKind[] {
 
 /** 行の分類と、その行の頭で HTML コメントが開いていたか。classifyLines と bodyTextOf が同じ状態を使うための 1 回の走査 */
 function scanLines(lines: readonly string[]): readonly { readonly kind: LineKind; readonly isCommentOpenAtStart: boolean }[] {
-  const fencedLines = fenceLineNumbers(lines);
+  const fencedLines = new Set<number>();
+  for (const fence of codeFencesOf(lines)) {
+    for (let line = fence.start; line < fence.endExclusive; line += 1) fencedLines.add(line);
+  }
   let inAutogen = false;
   let inComment = false;
   return lines.map((rawLine, index) => {
@@ -77,28 +124,6 @@ function scanLines(lines: readonly string[]): readonly { readonly kind: LineKind
     if (commented) return 'html-comment';
     return 'body';
   }
-}
-
-// 引用の中の読み方を変えないため、blockquote の深さを数える。
-function fenceLineNumbers(lines: readonly string[]): ReadonlySet<number> {
-  // markdown-it は単独の CR も改行と数えるため、残すと後ろの行の番号がずれる
-  const source = lines.map((line) => line.replaceAll('\r', '')).join('\n');
-  const fenced = new Set<number>();
-  let blockquoteDepth = 0;
-  for (const token of markdown.parse(source, {})) {
-    if (token.type === 'blockquote_open') {
-      blockquoteDepth += 1;
-      continue;
-    }
-    if (token.type === 'blockquote_close') {
-      blockquoteDepth = Math.max(0, blockquoteDepth - 1);
-      continue;
-    }
-    if (token.type !== 'fence' || blockquoteDepth > 0 || token.map === null) continue;
-    const [start, end] = token.map;
-    for (let line = start; line < end; line += 1) fenced.add(line);
-  }
-  return fenced;
 }
 
 /**
