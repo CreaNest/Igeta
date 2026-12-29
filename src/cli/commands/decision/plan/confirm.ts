@@ -3,6 +3,7 @@
 
 import type { DecisionDoc } from '#decision/core';
 import { checkIntroducedBy, sameGithubName, createGitCommitReader, decisionFingerprint, parseEvidenceUrl } from '#decision/core';
+import type { PullInfo } from '../port.js';
 import type { Context, Step } from './types.js';
 import { cannotCheck, proceed, refuse } from './types.js';
 
@@ -19,8 +20,8 @@ export interface Confirmed {
   readonly url: string;
 }
 
-/** merge 済みの PR の、merge した人と、PR の commit のどれかに今の本文があること */
-export async function confirmMergedPull(context: Context, doc: DecisionDoc, by: string | undefined, evidence: string): Promise<Step<Confirmed>> {
+/** 根拠の URL の PR が merge 済みで、merge した人が --by の承認者であること */
+export async function readMergedPull(context: Context, by: string | undefined, evidence: string): Promise<Step<{ readonly number: number; readonly pull: PullInfo }>> {
   const url = parseEvidenceUrl(evidence);
   if (!url.ok) return refuse(url.reason);
   if (url.value.kind !== 'pull') return refuse(`根拠は merge 済みの PR の URL (${evidence})`);
@@ -32,15 +33,24 @@ export async function confirmMergedPull(context: Context, doc: DecisionDoc, by: 
   if (!pull.ok) return cannotCheck(pull.reason);
   if (pull.value.state !== 'merged') return refuse(`PR #${number} は merge されていない (${pull.value.state})`);
   if (!sameGithubName(pull.value.mergedBy ?? '', github.value)) return refuse(`PR #${number} を merge した人 (${pull.value.mergedBy ?? '不明'}) が --by "${by ?? ''}" の github (${github.value}) と違う`);
-  const commits = await context.request.port.pullCommits(context.slug, number);
-  if (!commits.ok) return cannotCheck(commits.reason);
-  const candidates = [...new Set([pull.value.mergeCommit ?? '', ...[...commits.value].reverse()].filter((sha) => sha !== ''))];
-  const found = findCommitWithBody(context, doc, candidates);
-  if (!found.ok) return found;
-  return proceed({ ...found.value, date: pull.value.mergedAt ?? context.request.today, url: evidence });
+  return proceed({ number, pull: pull.value });
 }
 
-function findCommitWithBody(context: Context, doc: DecisionDoc, candidates: readonly string[]): Step<{ commit: string; fingerprint: string }> {
+/** merge 済みの PR の、merge した人と、PR の commit のどれかに今の本文があること */
+export async function confirmMergedPull(context: Context, doc: DecisionDoc, by: string | undefined, evidence: string): Promise<Step<Confirmed>> {
+  const merged = await readMergedPull(context, by, evidence);
+  if (!merged.ok) return merged;
+  const { number, pull } = merged.value;
+  const commits = await context.request.port.pullCommits(context.slug, number);
+  if (!commits.ok) return cannotCheck(commits.reason);
+  const candidates = [...new Set([pull.mergeCommit ?? '', ...[...commits.value].reverse()].filter((sha) => sha !== ''))];
+  const found = findCommitWithBody(context, doc, candidates);
+  if (!found.ok) return found;
+  return proceed({ ...found.value, date: pull.mergedAt ?? context.request.today, url: evidence });
+}
+
+/** candidates のうち、今の本文を入れた commit */
+export function findCommitWithBody(context: Context, doc: DecisionDoc, candidates: readonly string[]): Step<{ commit: string; fingerprint: string }> {
   const fingerprint = decisionFingerprint(context.request.root, doc.path, doc.text);
   const reader = createGitCommitReader(context.request.root);
   try {

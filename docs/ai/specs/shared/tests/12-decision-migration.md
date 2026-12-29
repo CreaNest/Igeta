@@ -34,6 +34,7 @@ relates_to: [test-decision-status]
 |---|---|---|
 | `pull(repo, number)` | `state` (`open`・`closed`・`merged`)・`author`・`mergedBy`・`closedBy`・`mergeCommit`・`mergedAt`・`closedAt` (どちらも任意。履歴の日付に使う。無ければ記録した日) | `pull/19: { state: 'merged', mergedBy: 'ceo-gh', mergeCommit: '<一時 repo の sha>' }` |
 | `pullCommits(repo, number)` | その PR の commit の sha の配列 | `pull/19: ['<sha>', …]` (一時 repo で作った commit) |
+| `commitPulls(repo, sha)` | その commit が属する PR の番号の配列。rebase merge で載せ直した commit も、その PR に属する | `'<sha>': [19]`。書かなければ `mergeCommit` と `pullCommits` から引く |
 | `issue(repo, number)` | `state`・`closedBy`・`closedAt` (任意) | `issue/7: { state: 'closed', closedBy: 'ceo-gh' }` |
 
 無い fixture は「見つからない」(検査不能 2)。`gh` が無い環境は、この口が検査不能を返す (test-decision-status/TST-321)。

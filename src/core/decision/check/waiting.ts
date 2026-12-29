@@ -1,6 +1,7 @@
-// DS11: 承認待ち (proposed) の持ち主 (awaiting) と、待ち日数・期限の警告。日付で変わるものは違反にせず警告にする。
+// DS11: 承認待ち (proposed)・改訂待ち (accepted・amended の awaiting) の持ち主と、待ち日数・期限の警告。日付で変わるものは違反にせず警告にする。
 
 import type { DecisionDoc } from '../decision.js';
+import { isAmendmentPending } from '../decision.js';
 import type { Finding } from '../history.js';
 
 const NO_VALUE = '—';
@@ -21,6 +22,14 @@ export interface WaitingContext {
 
 /** DS11: 持ち主 (awaiting) が要る。経過日数が staleDays を超える・期限を過ぎたら警告 (当日は超過にしない) */
 export function checkWaiting(doc: DecisionDoc, context: WaitingContext): { readonly findings: Finding[]; readonly warnings: string[] } {
+  if (isAmendmentPending(doc)) {
+    if (!context.isStrict) return { findings: [], warnings: [] };
+    const problems = context.approverNames.includes(doc.awaiting) ? [] : [`awaiting "${doc.awaiting}" が approvers の名前に無い`];
+    return {
+      findings: problems.map((message) => ({ rule: 'DS11', line: 1, message })),
+      warnings: [`DS11 ADR-${doc.number}: 改訂待ち・持ち主 ${doc.awaiting} (本文は未承認。merge 後に decision-amend)`],
+    };
+  }
   if (doc.status !== 'proposed') return { findings: [], warnings: [] };
   const problems: string[] = [];
   if (doc.awaiting === '') problems.push('proposed の ADR は awaiting (持ち主) が要る');

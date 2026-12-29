@@ -3,9 +3,10 @@
 
 import { basename } from 'node:path';
 import type { DecisionDoc, HistoryRow, NewHistoryRow } from '#decision/core';
-import { DECISIONS_DIR, appendHistoryRow, decisionFingerprint, editFrontmatter, loadDecisions, originSlug } from '#decision/core';
+import { DECISIONS_DIR, appendHistoryRow, decisionFingerprint, editFrontmatter, isAmendmentPending, loadDecisions, originSlug } from '#decision/core';
 import { loadIgetaConfig } from '#core/IgetaConfig.js';
 import { dirtyProblem, gitRepoProblem } from '#generators/DocsMigrateRepo.js';
+import { confirmAmendment } from './plan/confirm-amendment.js';
 import { confirmMergedPull, confirmRejection } from './plan/confirm.js';
 import type { Change, Context, RecordRequest, Step } from './plan/types.js';
 import { cannotCheck, proceed, refuse } from './plan/types.js';
@@ -67,10 +68,10 @@ async function planAmend(context: Context, doc: DecisionDoc): Promise<Step<Chang
   const sealing = doc.rows.filter((candidate: HistoryRow) => ['承認', '改訂'].includes(candidate.event)).at(-1);
   const fingerprint = decisionFingerprint(context.request.root, doc.path, doc.text);
   if (sealing?.fingerprint === fingerprint) return refuse(`${doc.id}: 本文が最後の承認・改訂から変わっていない (amend するものが無い)`);
-  const confirmed = await confirmMergedPull(context, doc, by, evidence ?? '');
+  const confirmed = await (sealing === undefined ? confirmMergedPull(context, doc, by, evidence ?? '') : confirmAmendment(context, doc, sealing.fingerprint));
   if (!confirmed.ok) return confirmed;
   const newRow = row({ date: confirmed.value.date, event: '改訂', before: doc.status, after: 'amended', by: by ?? '', evidence: confirmed.value.url, commit: confirmed.value.commit, fingerprint: confirmed.value.fingerprint });
-  return proceed([build(doc, { newRow, folder: '', frontmatter: { status: 'amended' } })]);
+  return proceed([build(doc, { newRow, folder: '', frontmatter: { status: 'amended', awaiting: undefined } })]);
 }
 
 async function planReject(context: Context, doc: DecisionDoc): Promise<Step<Change[]>> {
@@ -86,6 +87,8 @@ function planSupersede(context: Context, old: DecisionDoc): Step<Change[]> {
   const replacement = findDecision(context.docs, context.request.byAdr ?? '');
   if (!replacement.ok) return replacement;
   const next = replacement.value;
+  const pending = [old, next].find((doc) => isAmendmentPending(doc));
+  if (pending !== undefined) return refuse(`${pending.id}: 改訂待ちの ADR は supersede できない (decision-amend で記録するか、承認時の本文に戻す)`);
   if (next.status !== 'accepted' && next.status !== 'amended') return refuse(`${next.id}: 置く側は accepted か amended でなければならない (${next.status})`);
   if (old.status !== 'accepted' && old.status !== 'amended') return refuse(`${old.id}: ${old.status} から superseded へは遷移できない`);
   const approval = next.rows.filter((candidate: HistoryRow) => candidate.event === '承認').at(-1);

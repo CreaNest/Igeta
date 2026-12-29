@@ -28,5 +28,7 @@ export interface GitHubPort {
   pull(repo: string, number: number): Promise<Result<PullInfo>>;
   /** その PR の commit の sha (古い順) */
   pullCommits(repo: string, number: number): Promise<Result<readonly string[]>>;
+  /** その commit が属する PR の番号。merge 済みの PR の commit は、載せ直されて sha が変わっていても、その PR に属する */
+  commitPulls(repo: string, sha: string): Promise<Result<readonly number[]>>;
   issue(repo: string, number: number): Promise<Result<IssueInfo>>;
 }

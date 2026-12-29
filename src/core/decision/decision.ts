@@ -53,6 +53,9 @@ export function parseDecision(path: string, text: string): { readonly doc: Decis
   };
 }
 
+/** 承認済・改訂済の ADR に付いた awaiting は、未承認の本文変更 (改訂待ち) の印 */
+export const isAmendmentPending = (doc: Pick<DecisionDoc, 'status' | 'awaiting'>): boolean => ['accepted', 'amended'].includes(doc.status) && doc.awaiting !== '';
+
 /** frontmatter の項目を足す・直す・消す (undefined で消す)。他の行は触らない */
 export function editFrontmatter(text: string, changes: Readonly<Record<string, string | undefined>>): string {
   const lines = text.split('\n');

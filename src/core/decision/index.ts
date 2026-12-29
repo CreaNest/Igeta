@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { isDirectory, listDocFiles } from '../DocFiles.js';
 import { splitTableRow } from '../MarkdownTable.js';
-import { parseDecision } from './decision.js';
+import { isAmendmentPending, parseDecision } from './decision.js';
 import type { DecisionDoc } from './decision.js';
 import { DECISIONS_DIR } from './folder.js';
 import type { Finding, HistoryRow } from './history.js';
@@ -75,7 +75,8 @@ export function renderDecisionIndex(docs: readonly DecisionDoc[], linkOf: LinkOf
     const members = sorted.filter((doc) => section.statuses.includes(doc.status));
     const header = ['#', 'タイトル', '状態', ...section.columns];
     const body = members.map((doc) => {
-      const label = doc.status === 'amended' ? `${section.mark} ${section.word} (改訂)` : `${section.mark} ${section.word}`;
+      const suffix = isAmendmentPending(doc) ? ' (改訂待ち)' : doc.status === 'amended' ? ' (改訂)' : '';
+      const label = `${section.mark} ${section.word}${suffix}`;
       return `| [${doc.number}](${linkOf(doc)}) | ${orDash(doc.title)} | ${label} | ${cellsOf(section, doc, byId, linkOf).join(' | ')} |`;
     });
     const table = members.length === 0 ? '_該当なし_' : [`| ${header.join(' | ')} |`, `|${header.map(() => '---').join('|')}|`, ...body].join('\n');
