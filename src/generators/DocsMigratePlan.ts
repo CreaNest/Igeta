@@ -8,7 +8,7 @@ import type { ApprovalWrite } from './ApprovalFilesModule.js';
 import { DEFAULT_IGETA_CONFIG, loadIgetaConfig } from '../core/IgetaConfig.js';
 import { MAX_DOCS_PER_FOLDER } from '../checks/FolderSizeCheck.js';
 import { listRepoFiles } from '../checks/AgentsEntrypointCheck.js';
-import { placementOf } from '../core/Role.js';
+import { isGeneratedGraph, placementOf } from '../core/Role.js';
 import { scalar } from '../core/Frontmatter.js';
 import { SHARED_CONTEXT } from '../core/Context.js';
 import { findLedgerDirs, readLedger } from '../core/AgreementLedger.js';
@@ -496,6 +496,18 @@ export function planMigration(req: MigrateRequest): Plan {
   }
   for (const path of creates.keys()) {
     if (owners.has(path) || existsSync(join(root, path))) stop('S4', path, '作る先に既にファイルがある');
+  }
+  const dependenciesPath = join(root, 'docs', 'dependencies.md');
+  let generatedDependencies = false;
+  if (existsSync(dependenciesPath)) {
+    try {
+      generatedDependencies = isGeneratedGraph(readFileSync(dependenciesPath, 'utf8'));
+    } catch {
+      generatedDependencies = false;
+    }
+    if (!generatedDependencies) {
+      stop('S4', 'docs/dependencies.md', '人が書いた文書が、生成する索引と同じ場所にある。別の名前へ移してから実行する');
+    }
   }
 
   const newPathOf = (oldPath: string): string => {
