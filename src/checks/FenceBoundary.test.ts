@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 
 import { IGETA_ROOT } from '../core/Paths.js';
 import type { Violation } from '../core/Report.js';
+import { DocGraphCheck } from './DocGraphCheck.js';
 import { DocTemplateCheck, type DocTemplateResult } from './DocTemplateCheck.js';
 import { RoleBoundaryCheck, UNDECIDED_HEADING_MESSAGE } from './RoleBoundaryCheck.js';
 
@@ -60,6 +61,56 @@ describe('RoleBoundaryCheck: コードフェンスの境界', () => {
       'docs/ai/specs/shared/02-info.md:8',
     ]);
     assert.deepEqual(violations, undecidedOnly(violations));
+  });
+});
+
+describe('DocGraphCheck: 本文リンクのコードフェンスの境界', () => {
+  it('[TST-134] フェンスの中と AUTOGEN 区間の切れたリンクは違反にせず、フェンスでない所と HTML コメントの中は違反にする', async () => {
+    const root = makeRoot();
+    write(
+      root,
+      'docs/design/01-tab.md',
+      roleDoc(['\t```', '[tab-open](./missing-tab-open.md)', '\t```', '[tab-body](./missing-tab-body.md)']),
+    );
+    write(
+      root,
+      'docs/design/02-info.md',
+      roleDoc([' ``` a`b', '[info-out](./missing-info-out.md)', ' ``` ', '[info-in](./missing-info-in.md)', ' ``` ']),
+    );
+    write(
+      root,
+      'docs/design/03-four.md',
+      roleDoc(['````', '```', '[four-in](./missing-four-in.md)', '```', '````', '[four-out](./missing-four-out.md)']),
+    );
+    write(
+      root,
+      'docs/design/04-list.md',
+      roleDoc(['1. x', '', '    ```', '    [list-in](./missing-list-in.md)', '    ```', '', '[list-out](./missing-list-out.md)']),
+    );
+    write(
+      root,
+      'docs/design/05-comment-autogen.md',
+      roleDoc([
+        '<!-- [comment](./missing-comment.md) -->',
+        '<!-- AUTOGEN:sample:start -->',
+        '[generated](./missing-generated.md)',
+        '<!-- AUTOGEN:sample:end -->',
+      ]),
+    );
+
+    const violations = await new DocGraphCheck().run({ targetRoot: root, igetaRoot: IGETA_ROOT });
+    const links = violations.filter((violation) => violation.message.startsWith('[link]'));
+    assert.deepEqual(
+      links.map((violation) => `${posix(violation.file)}:${violation.line ?? 0}`),
+      [
+        'docs/design/01-tab.md:8',
+        'docs/design/01-tab.md:10',
+        'docs/design/02-info.md:8',
+        'docs/design/03-four.md:12',
+        'docs/design/04-list.md:13',
+        'docs/design/05-comment-autogen.md:7',
+      ],
+    );
   });
 });
 

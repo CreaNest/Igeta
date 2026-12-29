@@ -734,31 +734,12 @@ const AUDIENCE_LEGEND =
  */
 function collectBodyLinks(content: string): Array<{ line: number; target: string }> {
   const out: Array<{ line: number; target: string }> = [];
-  let fence: string | null = null;
-  let inAutogen = false;
   const lines = content.split('\n');
+  const kinds = classifyLines(lines);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (line === undefined) continue;
-    const f = line.match(/^\s{0,3}(`{3,}|~{3,})/);
-    if (f) {
-      const marker = f[1]?.[0];
-      if (marker !== undefined) {
-        if (fence === null) fence = marker;
-        else if (marker === fence) fence = null;
-      }
-      continue;
-    }
-    if (fence !== null) continue;
-    if (/<!--\s*AUTOGEN[A-Za-z:-]*:start/.test(line)) {
-      inAutogen = true;
-      continue;
-    }
-    if (/<!--\s*AUTOGEN[A-Za-z:-]*:end/.test(line)) {
-      inAutogen = false;
-      continue;
-    }
-    if (inAutogen) continue;
+    if (kinds[i] === 'code-fence' || kinds[i] === 'autogen') continue;
     const text = line.replace(/`[^`]*`/g, (m) => ' '.repeat(m.length));
     for (const m of text.matchAll(BODY_LINK_RE)) {
       const target = m[1];
