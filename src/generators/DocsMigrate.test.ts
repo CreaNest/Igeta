@@ -1,14 +1,16 @@
 // node --test dist/generators/DocsMigrate.test.js
-// `igeta docs-migrate` の受入 (テスト仕様 07 の表: TST-101〜112・TST-301〜312)。一時フォルダの git repo に実際に走らせて確かめる。
+// `igeta docs-migrate` の受入 (テスト仕様 07 の表: TST-101〜112・TST-301〜313)。一時フォルダの git repo に実際に走らせて確かめる。
 // 持ち主は架空の @lead。案件名・個人情報は無い。
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 
 import { AgentsEntrypointCheck } from '../checks/AgentsEntrypointCheck.js';
+import { DocGraphCheck } from '../checks/DocGraphCheck.js';
 import { IGETA_ROOT } from '../core/Paths.js';
+import { isGeneratedGraph } from '../core/Role.js';
 import { computeFingerprint } from '../core/Fingerprint.js';
 import { buildLinkTable } from '../core/LinkTable.js';
 import type { ProvenanceEntry } from '../core/ProvenanceSidecar.js';
@@ -31,6 +33,17 @@ function gitOver(root: string): void {
 }
 
 const commitCount = (root: string): string => git(root, ['rev-list', '--count', 'HEAD']).trim();
+
+/** docs-graph が実際に書いた dependencies.md。食い違いを防ぐため、印は文字で作らない */
+async function generatedGraphText(): Promise<string> {
+  const root = makeGitRepo({});
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const violations = await new DocGraphCheck({ write: true }).run({ targetRoot: root, igetaRoot: IGETA_ROOT });
+  assert.deepEqual(violations, []);
+  const generated = readFileSync(join(root, 'docs/dependencies.md'), 'utf8');
+  assert.equal(isGeneratedGraph(generated), true);
+  return generated;
+}
 
 describe('docs-migrate (テスト仕様 07)', () => {
   it('TST-101 旧い構成を移す: 3 フォルダの外に文書が無い・人の決定の README がある・終了 0・commit も add もしない', async () => {
@@ -544,6 +557,47 @@ describe('docs-migrate (テスト仕様 07)', () => {
     const bodyAfter = (readFileSync(join(root, 'docs/person/requirements/02-audience-directories.md'), 'utf8').split('---\n').slice(2).join('---\n')).trim();
     assert.equal(bodyAfter, bodyBefore);
     assert.equal(filesIn(root, 'docs').filter((path) => !path.endsWith('.md')).length, nonDocBefore.length);
+  });
+
+  it('TST-313 人が書いた docs/dependencies.md は S4 で止まり、別の名前なら進み、生成物なら作り直す', async () => {
+    const handwritten = '# 依存関係\n\n手書きの索引。\n';
+    const root = makeGitRepo({ ...OLD_LAYOUT, 'docs/dependencies.md': handwritten });
+    const before = snapshot(root);
+    const result = await runMigrate(root, OWNER);
+    assert.equal(result.code, 2, result.out.join('\n'));
+    assert.equal(
+      result.out.filter((line) => line.startsWith('STOP S4: docs/dependencies.md — ')).length,
+      1,
+      result.out.join('\n'),
+    );
+    assert.deepEqual(snapshot(root), before);
+    const dryRun = await runMigrate(root, [...OWNER, '--dry-run']);
+    assert.equal(dryRun.code, 2, dryRun.out.join('\n'));
+    assert.equal(
+      dryRun.out.filter((line) => line.startsWith('STOP S4: docs/dependencies.md — ')).length,
+      1,
+      dryRun.out.join('\n'),
+    );
+    assert.deepEqual(snapshot(root), before);
+
+    const renamedRoot = makeGitRepo({
+      ...OLD_LAYOUT,
+      'docs/product/99-dependencies-notes.md': doc(
+        { id: 'dependencies-notes', kind: 'requirements', status: 'draft', depends_on: ['requirements'] },
+        handwritten,
+      ),
+    });
+    const renamed = await runMigrate(renamedRoot, OWNER);
+    assert.equal(renamed.code, 0, renamed.err.join('\n'));
+    assert.equal(renamed.out.some((line) => line.startsWith('STOP S4: docs/dependencies.md')), false);
+
+    const generated = await generatedGraphText();
+    const generatedRoot = makeGitRepo({ ...OLD_LAYOUT, 'docs/dependencies.md': generated });
+    const regenerated = await runMigrate(generatedRoot, OWNER);
+    assert.equal(regenerated.code, 0, regenerated.err.join('\n'));
+    const rewritten = readFileSync(join(generatedRoot, 'docs/dependencies.md'), 'utf8');
+    assert.equal(isGeneratedGraph(rewritten), true);
+    assert.notEqual(rewritten, generated, '生成物の索引が作り直されていない');
   });
 });
 

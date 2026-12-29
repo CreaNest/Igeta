@@ -3,7 +3,7 @@
 // 置くもの (I1): .igeta-version / docs/README.md (入口の 3 行と索引の区間) / 人の文書 4 本 (地図・用語集・要件・決定台帳。雛形から) /
 // docs/person/decisions/README.md / markdownlint の設定 2 本 / AGENTS.md と .github/CODEOWNERS (ApprovalFilesModule) /
 // package.json の scripts と依存。置いた後に索引を生成する。
-// 何も書かずに終わる場合: --owner が無い・形が違う (I5) / docs/ に README.md 以外の文書がある (I6) /
+// 何も書かずに終わる場合: --owner が無い・形が違う (I5) / docs/ に README.md と生成物の dependencies.md 以外の文書がある (I6・I19) /
 // 置き先が folder か切れた symlink、または祖先が folder でない (I16) / 置くファイルが既にある・承認の割り当てを足せない (I7・I8)。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -18,6 +18,7 @@ import { classifyLines } from '../../core/LineClassifier.js';
 import { findTables } from '../../core/MarkdownTable.js';
 import type { Violation } from '../../core/Report.js';
 import { Report } from '../../core/Report.js';
+import { isGeneratedGraph } from '../../core/Role.js';
 import { IGETA_VERSION_FILE, readIgetaVersion } from '../../core/Version.js';
 import { blockedDestinations } from '../../core/WritableDestinations.js';
 import { ApprovalFilesModule, isOwnerForm } from '../../generators/ApprovalFilesModule.js';
@@ -301,6 +302,16 @@ function generatedIndexDestinations(files: readonly PlannedFile[]): readonly str
   return [...destinations];
 }
 
+/** docs/ 直下の dependencies.md が、作り直してよい生成物か。読めないものは人の文書として残す */
+function isGeneratedDependencies(docsDir: string, docsRelPath: string): boolean {
+  if (docsRelPath !== 'dependencies.md') return false;
+  try {
+    return isGeneratedGraph(readFileSync(join(docsDir, docsRelPath), 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
 export class InitCommand extends Command {
   readonly name = 'init';
   readonly summary = '対象リポジトリに Igeta の検査配線と、3 フォルダの docs 骨格・承認の割り当てを入れる';
@@ -321,7 +332,9 @@ export class InitCommand extends Command {
 
     // 旧い docs がある repo は、I7 の衝突より先にここで止める (I6)
     const docsDir = join(targetRoot, 'docs');
-    const legacyDocs = isDirectory(docsDir) ? listDocFiles(docsDir).filter((file) => basename(file) !== 'README.md') : [];
+    const legacyDocs = isDirectory(docsDir)
+      ? listDocFiles(docsDir).filter((file) => basename(file) !== 'README.md' && !isGeneratedDependencies(docsDir, file))
+      : [];
     if (legacyDocs.length > 0) {
       ctx.stderr(`STOP docs/ に README.md 以外の文書がある (例: docs/${legacyDocs[0] ?? ''})。何も書いていない。`);
       ctx.stderr(MIGRATION_GUIDANCE);
