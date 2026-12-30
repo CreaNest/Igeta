@@ -387,6 +387,16 @@ describe('テスト仕様 03 §1 テストケース一覧', () => {
     write(root, 'docs/ai/handbook/how-to/02-comments.md', titled('comments', 'guide', ['<!-- 1 行 -->', '<!--', '複数行', '-->']));
     assert.deepEqual(run(root), { violations: [], warnings: [] });
   });
+
+  it('[TST-110] 決まりの表の直後の箇条書きは表に入らず違反 0 件。文章の行は表の行なので違反で、文に空行の案内が入る', () => {
+    const decisionTable = ['| ID | 決まり | 状態 |', '|---|---|---|', ...rowsOf('BF')];
+    const bullet = runWith(BOOKING, booking([...MERMAID, ...decisionTable, '- 箇条書き']));
+    assert.deepEqual(bullet.violations, [], describeAll(bullet));
+
+    const text = runWith(BOOKING, booking([...MERMAID, ...decisionTable, '文章の行']));
+    assert.equal(text.violations.length, 1, describeAll(text));
+    assert.match(text.violations[0]?.message ?? '', /空行を挟む/);
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -394,7 +394,7 @@ function checkDecisionRows(tables: readonly MarkdownTable[], add: Add): void {
       const first = row.cells[0] ?? '';
       const id = idOf(first);
       if (id === null) {
-        add(row.line, `決まりの表の行の最初のセルが ID の形ではない: 「${first}」 (英大文字で始まる接頭辞 + - + 数字 3 桁だけ。例: BF-113)`);
+        add(row.line, `決まりの表の行の最初のセルが ID の形ではない: 「${first}」 (英大文字で始まる接頭辞 + - + 数字 3 桁だけ。例: BF-113)。表の直後に文章を書くときは空行を挟む`);
       } else if (row.cells.length !== table.headers.length) {
         add(row.line, `${id} の行の列数 (${row.cells.length}) が見出しの列数 (${table.headers.length}) と違う (最後の列が「${STATE_COLUMN}」になっていない)`);
       } else if (!DECISION_STATES.includes(row.cells[row.cells.length - 1] ?? '')) {

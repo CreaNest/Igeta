@@ -2,7 +2,7 @@ import type { Dirent } from 'node:fs';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { collectRowDefinedTokens } from '../core/IdDefinitions.js';
-import { bodyTextOf } from '../core/LineClassifier.js';
+import { bodyTextOf, codeFencesOf } from '../core/LineClassifier.js';
 import { isTaskLineCandidate, parseTaskLine } from '../core/TaskLine.js';
 
 /**
@@ -150,20 +150,14 @@ function parseTasks(docs: readonly DocRecord[]): ParseTasksResult {
 function findAmbiguousWords(docs: readonly DocRecord[], words: readonly string[]): AnalyzeFinding[] {
   const findings: AnalyzeFinding[] = [];
   for (const doc of docs) {
-    let fence: string | null = null;
     const bodyStart = bodyStartOf(doc.lines);
+    const fencedLines = new Set<number>();
+    for (const fence of codeFencesOf(doc.lines.slice(bodyStart))) {
+      for (let line = fence.start; line < fence.endExclusive; line += 1) fencedLines.add(line + bodyStart);
+    }
     for (let i = bodyStart; i < doc.lines.length; i += 1) {
+      if (fencedLines.has(i)) continue;
       const line = doc.lines[i] ?? '';
-      const fenceMatch = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-      if (fenceMatch) {
-        const marker = fenceMatch[1]?.[0];
-        if (marker !== undefined) {
-          if (fence === null) fence = marker;
-          else if (marker === fence) fence = null;
-        }
-        continue;
-      }
-      if (fence !== null) continue;
       for (const word of words) {
         if (!line.includes(word)) continue;
         findings.push({

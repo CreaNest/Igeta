@@ -1,12 +1,13 @@
 // docs-migrate のリンクの読み取りと書き換え (テスト仕様 07 の M12・M13・M16 C1)。
 // 対象は Markdown のリンク `[文字](行き先)` と画像 `![代替](行き先)` だけ。コードフェンス・コードスパン・
 // 生成区間 (AUTOGEN) の中は、リンクとして扱わない (書き換えもしない)。
-// 指紋の正規化 v3 (core/Fingerprint.ts) と同じ形のリンクを見る。
+// 指紋の正規化 v3 (core/Fingerprint.ts) と同じ形のリンクを見る。フェンスの境界だけは描画に合わせ、
+// 指紋の読み方とは違う (指紋の側は、記録済みの値を守るため変えない)。
 
 import { posix } from 'node:path';
+import { codeFencesOf } from '../core/LineClassifier.js';
 
 const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
-const FENCE_RE = /^\s{0,3}(`{3,}|~{3,})/;
 const AUTOGEN_START_RE = /<!--\s*AUTOGEN:[^>]*:start/;
 const AUTOGEN_END_RE = /<!--\s*AUTOGEN:[^>]*:end\s*-->/;
 const CODE_SPAN_RE = /(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)/g;
@@ -33,16 +34,17 @@ const maskCodeSpans = (line: string): string => line.replace(CODE_SPAN_RE, (span
  */
 export function scanLinkHits(text: string): LinkHit[] {
   const hits: LinkHit[] = [];
-  let inFence = false;
   const lines = text.split('\n');
   const generated = autogenMask(lines);
+  // 生成区間の中の ``` が、区間の外の行をフェンスにしないよう、境界を読む時だけ区間の行を空にする
+  const fenceInput = lines.map((line, index) => (generated[index] ? '' : line));
+  const fencedLines = new Set<number>();
+  for (const fence of codeFencesOf(fenceInput)) {
+    for (let line = fence.start; line < fence.endExclusive; line += 1) fencedLines.add(line);
+  }
   lines.forEach((line, index) => {
     if (generated[index]) return;
-    if (FENCE_RE.test(line)) {
-      inFence = !inFence;
-      return;
-    }
-    if (inFence) return;
+    if (fencedLines.has(index)) return;
     const masked = maskCodeSpans(line);
     for (const match of masked.matchAll(LINK_RE)) {
       const head = match[1] ?? '';
