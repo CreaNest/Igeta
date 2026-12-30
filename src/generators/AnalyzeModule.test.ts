@@ -249,4 +249,43 @@ describe('AnalyzeModule', () => {
     assert.ok(!result.findings.some((f) => f.kind === 'パース失敗'), result.markdown);
     assert.match(result.markdown, /FN → タスク: 3\/3/);
   });
+
+  it('[TST-135] フェンスの中の曖昧語は出ず、フェンスでない所の曖昧語は正しい行番号で出る (テスト仕様 04)', () => {
+    const lines = [
+      '---',
+      'id: requirements',
+      'kind: requirements',
+      '---',
+      '',
+      '\t``` 速い (タブの偽フェンス)',
+      '``` a`b 速い (info の偽フェンス)',
+      '',
+      '````',
+      '速い (4 つの記号のフェンスの中)',
+      '```',
+      '速い (3 つの記号では閉じない)',
+      '````',
+      '',
+      '- 項目',
+      '',
+      '    ```',
+      '    速い (リストの中のフェンス)',
+      '    ```',
+      '',
+      '> 速い (引用の中でも拾う)',
+      '',
+      '速い (最後の外側)',
+      '',
+    ];
+    writeDoc(root, 'product/requirements.md', lines.join('\n'));
+    const lineOf = (marker: string): number => lines.findIndex((line) => line.includes(marker)) + 1;
+    const result = new AnalyzeModule({ targetRoot: root, ambiguousWords: ['速い'] }).analyze();
+    const hits = result.findings.filter((f) => f.kind === '曖昧語' && f.id === '速い');
+    const file = join('docs', 'product', 'requirements.md');
+    assert.deepEqual(
+      hits.map((hit) => hit.location),
+      ['タブの偽フェンス', 'info の偽フェンス', '引用の中でも拾う', '最後の外側'].map((marker) => `${file}:${lineOf(marker)}`),
+      result.markdown,
+    );
+  });
 });
